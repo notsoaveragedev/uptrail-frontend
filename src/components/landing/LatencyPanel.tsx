@@ -14,7 +14,7 @@ export function LatencyPanel() {
   const isNarrow = useMediaQuery("(max-width: 40rem)");
   const [range, setRange] = useState<TimeRange>("24h");
   const history = useMemo(() => buildResponseHistory(CHART_MONITOR, range), [range]);
-  const height = isNarrow ? 200 : 360;
+  const height = isNarrow ? 200 : 300;
 
   return (
     <div ref={ref} className="flex flex-col gap-4">

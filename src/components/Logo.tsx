@@ -12,7 +12,7 @@ const SIDE = 3.8;
 export function Logo() {
   return (
     <span className="flex items-center gap-2 text-ink">
-      <svg aria-hidden viewBox="0 3 24 18" className="h-4.5 w-6 text-accent" fill="currentColor">
+      <svg aria-hidden viewBox="0 3 24 18" className="h-4.5 w-6 text-brand" fill="currentColor">
         {DIAMONDS.map(([x, y]) => (
           <rect
             key={`${x}-${y}`}

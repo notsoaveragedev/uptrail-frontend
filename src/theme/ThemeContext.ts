@@ -10,6 +10,7 @@ type ThemeContextValue = {
   preference: ThemePreference;
   toggleMode: () => void;
   setPreference: (preference: ThemePreference) => void;
+  setForcedMode: (mode: ThemeMode | null) => void;
 };
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);

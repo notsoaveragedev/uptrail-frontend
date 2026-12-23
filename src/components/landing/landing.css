@@ -1,0 +1,92 @@
+@layer components {
+  .sky-wash {
+    position: absolute;
+    inset: -12%;
+    z-index: -1;
+    background:
+      radial-gradient(58% 78% at 104% 96%, rgb(148 213 241 / 0.95), rgb(202 234 248 / 0.55) 45%, transparent 100%),
+      radial-gradient(46% 52% at -4% 104%, rgb(148 213 241 / 0.75), rgb(202 234 248 / 0.4) 50%, transparent 100%),
+      radial-gradient(60% 26% at 50% 104%, rgb(148 213 241 / 0.55), transparent 100%);
+    animation: sky-drift 18s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  .crop-marks {
+    --mark: repeating-linear-gradient(90deg, var(--line) 0 0.25rem, transparent 0.25rem 0.5rem);
+    --mark-down: repeating-linear-gradient(180deg, var(--line) 0 0.25rem, transparent 0.25rem 0.5rem);
+
+    @media (min-width: 64rem) {
+      padding: 4.5rem 4rem;
+      background:
+        var(--mark) 0 2.5rem / 100% 1px no-repeat,
+        var(--mark) 0 calc(100% - 2.5rem) / 100% 1px no-repeat,
+        var(--mark-down) 2rem 0 / 1px 100% no-repeat,
+        var(--mark-down) calc(100% - 2rem) 0 / 1px 100% no-repeat;
+    }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(0.875rem);
+    transition:
+      opacity 0.6s,
+      transform 0.85s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .reveal[data-shown="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .enter {
+    animation: landing-enter 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .wire-pulse {
+    stroke-dasharray: 12 88;
+    stroke-dashoffset: 12;
+    animation: wire-pulse 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite backwards;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.25rem 0.4375rem;
+    border-radius: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  @keyframes wire-pulse {
+    to {
+      stroke-dashoffset: -88;
+    }
+  }
+
+  @keyframes sky-drift {
+    from {
+      transform: translate(-2%, 1.2%) scale(1.03);
+    }
+
+    to {
+      transform: translate(2.4%, -1.5%) scale(1.1);
+    }
+  }
+
+  @keyframes landing-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.375rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

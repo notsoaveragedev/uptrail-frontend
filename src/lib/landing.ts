@@ -8,11 +8,11 @@ import { buildStatusSnapshot } from "@/mocks/statusSnapshot";
 import { STATUS_PAGES } from "@/mocks/statusPages";
 import { PLAN_NAMES, planHighlights, PRO_PRICE_CENTS } from "./plans";
 import { statusTrail } from "./status";
-import { BOARD_MONITORS, type BoardMonitor } from "./statusBoard";
 
 export const NAV_LINKS = [
-  { href: "#product", label: "Product" },
   { href: "#alerts", label: "Alerts" },
+  { href: "#gateway", label: "LLM gateway" },
+  { href: "#product", label: "Diagnostics" },
   { href: "#status-pages", label: "Status pages" },
   { href: "#developers", label: "Developers" },
   { href: "#pricing", label: "Pricing" },
@@ -50,46 +50,7 @@ export const DEMO_PLACEHOLDER_RESULT: TestResult = {
 
 const LIVE_TRAIL_LENGTH = 24;
 
-function liveWindow(checks: MonitorStatus[], offset: number) {
-  const shift = offset % checks.length;
-  return [...checks.slice(shift), ...checks.slice(0, shift)].slice(-LIVE_TRAIL_LENGTH);
-}
-
-export type StoryPhase = "healthy" | "down" | "resolved";
-
-const STORY: StoryPhase[] = ["healthy", "healthy", "down", "down", "down", "resolved", "resolved"];
-
-export const HERO_STATIC_STEP = 4;
-
-export function storyPhase(step: number) {
-  return STORY[((step % STORY.length) + STORY.length) % STORY.length];
-}
-
-const HERO_ROWS = BOARD_MONITORS.slice(0, 5);
-
-export function heroBoard(step: number): BoardMonitor[] {
-  const [checkout, ...others] = HERO_ROWS;
-  const isDown = storyPhase(step) === "down";
-  const checks = Array.from({ length: LIVE_TRAIL_LENGTH }, (_, index) =>
-    storyPhase(step - (LIVE_TRAIL_LENGTH - 1 - index)) === "down" ? "down" : "up",
-  );
-
-  return [
-    { ...checkout, status: isDown ? "down" : "up", latency: isDown ? "503" : "212 ms", checks },
-    ...others.map((monitor) => ({ ...monitor, checks: liveWindow(monitor.checks, step) })),
-  ];
-}
-
 export const CHART_MONITOR = MONITORS[0];
-
-export const HERO_LATENCY = [232, 228, 241, 236, 219, 224, 214, 209, 221, 216, 214];
-
-export const LANDING_FACTS = [
-  { value: "30 s", label: "Check interval", detail: "From every region, on Pro" },
-  { value: "3", label: "Regions", detail: "Mumbai, Frankfurt, Virginia" },
-  { value: "< 60 s", label: "Failure to alert", detail: "Confirmed by two regions" },
-  { value: "90 d", label: "Status history", detail: "On every public page" },
-];
 
 export const REGION_CHECKS: { code: RegionCode; city: string; latency: string; checks: MonitorStatus[] }[] = [
   { code: "BOM", city: "Mumbai", latency: "118 ms", checks: statusTrail(LIVE_TRAIL_LENGTH, "up") },
@@ -136,20 +97,6 @@ export const AUDIT_LINES = [
   { time: "13:55", actor: "arjun@shopnest.in", action: "role.assign", detail: "rohan → Editor" },
   { time: "13:41", actor: "meera@shopnest.in", action: "api_key.create", detail: "ci-deploy, monitors:write" },
 ];
-
-export const PIPELINE_RAIL = statusTrail(
-  120,
-  "up",
-  Object.fromEntries(Array.from({ length: 34 }, (_, index) => [74 + index, index < 2 ? "degraded" : "down"])),
-);
-
-export const ESCALATION = [
-  { after: "+0m", channel: "Email", target: "on-call" },
-  { after: "+10m", channel: "Slack", target: "#ops" },
-  { after: "+30m", channel: "Discord", target: "#incidents" },
-];
-
-export const PIPELINE_RULE = "status == down in ≥ 2 regions for 30s";
 
 export const STATUS_EXAMPLES = STATUS_PAGES.map((page) => page.slug);
 
@@ -206,14 +153,13 @@ export const PLANS = [
   },
 ] as const;
 
-export const FINAL_TRAIL = statusTrail(180, "up", { 71: "degraded", 72: "degraded", 133: "down" });
-
 export const FOOTER_COLUMNS = [
   {
     title: "Product",
     links: [
-      { label: "Live checks", href: "#product" },
+      { label: "Try a check", href: "#try" },
       { label: "Alerts", href: "#alerts" },
+      { label: "LLM gateway", href: "#gateway" },
       { label: "Status pages", href: "#status-pages" },
       { label: "Pricing", href: "#pricing" },
     ],

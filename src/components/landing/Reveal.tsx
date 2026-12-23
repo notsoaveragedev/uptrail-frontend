@@ -3,10 +3,10 @@ import { useInView } from "@/hooks/useInView";
 
 export function Reveal({ className = "", children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref);
+  const isShown = useInView(ref);
 
   return (
-    <div ref={ref} data-in-view={isInView} className={`reveal ${className}`}>
+    <div ref={ref} data-shown={isShown} className={`reveal ${className}`}>
       {children}
     </div>
   );

@@ -7,7 +7,7 @@ export function RoleExplorer() {
   const [role, setRole] = useState<LandingRole>("Editor");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="flex flex-col gap-8">
       <div className="flex min-w-0 flex-col gap-3">
         <Segmented aria-label="Role" block value={role} onChange={setRole} options={[...ROLES]} />
         <ul className="flex flex-col divide-y divide-line rounded-md border border-line">
@@ -31,7 +31,7 @@ export function RoleExplorer() {
         </ul>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
-        <p className="flex h-8 items-center text-caps font-semibold tracking-widest text-subtle uppercase">Audit log</p>
+        <p className="font-medium text-muted">Every change lands in the audit log</p>
         <ol className="flex flex-col divide-y divide-line rounded-md border border-line bg-panel font-mono text-xs">
           {AUDIT_LINES.map((line) => (
             <li key={line.time} className="flex flex-col gap-1 px-3 py-2.5">

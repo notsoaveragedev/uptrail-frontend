@@ -1,0 +1,62 @@
+@layer components {
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--accent-soft);
+    box-shadow: inset 2px 0 0 var(--sky);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .stage[data-status="active"]::before {
+    opacity: 1;
+  }
+
+  .stage > * {
+    position: relative;
+  }
+
+  .stage-label {
+    transition: color 0.25s;
+  }
+
+  .stage:is([data-status="idle"], [data-status="skipped"]) .stage-label {
+    color: var(--subtle);
+  }
+
+  .stage-pulse {
+    animation: stage-pulse 1.2s ease-out infinite;
+  }
+
+  .payload-mask {
+    border-radius: 0.25rem;
+    padding: 0.125rem 0.3125rem;
+    background: linear-gradient(var(--degraded-soft), var(--degraded-soft)) no-repeat left / 100% 100%;
+    color: var(--degraded);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    animation: payload-wipe 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  @keyframes stage-pulse {
+    from {
+      box-shadow: 0 0 0 0 rgb(41 171 226 / 0.45);
+    }
+
+    to {
+      box-shadow: 0 0 0 0.625rem rgb(41 171 226 / 0);
+    }
+  }
+
+  @keyframes payload-wipe {
+    from {
+      background-size: 0% 100%;
+      color: transparent;
+    }
+
+    60% {
+      color: transparent;
+    }
+  }
+}

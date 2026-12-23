@@ -1,0 +1,88 @@
+@layer components {
+  .pipeline-stage {
+    --grid: #f0f3f7;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background-size: 1.5rem 1.5rem;
+
+    @media (min-width: 64rem) {
+      display: block;
+      height: 33rem;
+      padding: 0;
+    }
+  }
+
+  .pipeline-node {
+    --light: var(--line-strong);
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: #fff;
+    transition: border-color 0.3s;
+
+    @media (min-width: 64rem) {
+      position: absolute;
+      top: var(--y);
+      left: var(--x);
+      width: var(--width);
+      transform: translateY(-50%);
+    }
+  }
+
+  .pipeline-node[data-wide="true"] {
+    grid-column: span 2;
+  }
+
+  .pipeline-node[data-tone="active"] {
+    --light: var(--sky);
+  }
+
+  .pipeline-node[data-tone="up"] {
+    --light: var(--up);
+  }
+
+  .pipeline-node[data-tone="down"] {
+    --light: var(--down);
+    border-color: color-mix(in oklab, var(--down) 55%, var(--line));
+  }
+
+  .pipeline-node[data-tone="degraded"] {
+    --light: var(--degraded);
+    border-color: color-mix(in oklab, var(--degraded) 55%, var(--line));
+  }
+
+  .node-light {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--light);
+    transition: background-color 0.3s;
+  }
+
+  .hold-meter > span {
+    width: 0.1875rem;
+    border-radius: 1px;
+    background: var(--line);
+    transition: background-color 0.15s;
+  }
+
+  .hold-meter[data-holding="true"] > span {
+    background: var(--sky);
+  }
+
+  .stage-tab-active::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .alert-demo[data-running="false"] .wire-pulse {
+    animation-play-state: paused;
+  }
+}

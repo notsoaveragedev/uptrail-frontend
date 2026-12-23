@@ -1,52 +1,54 @@
-import { useRef, useState } from "react";
-import { AlertPipeline } from "@/components/landing/AlertPipeline";
+import { useState } from "react";
+import { AlertFeature } from "@/components/landing/alerts/AlertFeature";
+import { ClosingScene } from "@/components/landing/ClosingScene";
 import { DemoCheck } from "@/components/landing/DemoCheck";
 import { DeveloperSection } from "@/components/landing/DeveloperSection";
-import { FactsBand } from "@/components/landing/FactsBand";
-import { FinalCta } from "@/components/landing/FinalCta";
-import { Hero } from "@/components/landing/Hero";
-import { LandingFooter } from "@/components/landing/LandingFooter";
+import { FactsRow } from "@/components/landing/facts/FactsRow";
+import { GatewayFeature } from "@/components/landing/gateway/GatewayFeature";
+import { Hero } from "@/components/landing/hero/Hero";
+import { LandingFooter } from "@/components/landing/footer/LandingFooter";
 import { LandingHeader } from "@/components/landing/LandingHeader";
-import { PricingPlans } from "@/components/landing/PricingPlans";
-import { ProductBento } from "@/components/landing/ProductBento";
-import { StatusPageShowcase } from "@/components/landing/StatusPageShowcase";
-import { useInView } from "@/hooks/useInView";
+import "@/components/landing/landing.css";
+import { PricingTable } from "@/components/landing/PricingTable";
+import { ProductFeature } from "@/components/landing/product/ProductFeature";
+import { StatusCompare } from "@/components/landing/StatusCompare";
 import { hasActiveSession } from "@/lib/session";
+import { LandingTheme } from "@/theme/LandingTheme";
 
 export function LandingPage() {
   const [isSignedIn] = useState(hasActiveSession);
-  const topRef = useRef<HTMLDivElement>(null);
-  const isAtTop = useInView(topRef, { once: false, rootMargin: "0px" });
 
   return (
-    <div data-page="landing" className="min-h-dvh bg-canvas">
-      <title>Uptrail · Uptime monitoring and free status pages</title>
-      <meta
-        name="description"
-        content="Uptrail monitors your websites and APIs from three regions, alerts the right people with rule-based alerts, and gives every project a free public status page."
-      />
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
-      >
-        Skip to content
-      </a>
-      <div ref={topRef} aria-hidden className="absolute top-0 h-px w-px" />
-      <LandingHeader isSignedIn={isSignedIn} isScrolled={!isAtTop} />
+    <LandingTheme>
+      <div data-page="landing" className="min-h-dvh bg-canvas font-sans text-ink">
+        <title>Uptrail · Uptime and LLM monitoring</title>
+        <meta
+          name="description"
+          content="Uptrail watches your sites, APIs and LLM calls from three regions, alerts the right person, and gives every project a free public status page."
+        />
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
+        >
+          Skip to content
+        </a>
+        <LandingHeader isSignedIn={isSignedIn} />
 
-      <main id="main">
-        <Hero isSignedIn={isSignedIn} />
-        <DemoCheck />
-        <FactsBand />
-        <ProductBento />
-        <AlertPipeline />
-        <StatusPageShowcase />
-        <DeveloperSection />
-        <PricingPlans isSignedIn={isSignedIn} />
-        <FinalCta isSignedIn={isSignedIn} />
-      </main>
+        <main id="main">
+          <Hero isSignedIn={isSignedIn} />
+          <FactsRow />
+          <AlertFeature />
+          <GatewayFeature />
+          <ProductFeature />
+          <StatusCompare />
+          <DemoCheck />
+          <DeveloperSection />
+          <PricingTable isSignedIn={isSignedIn} />
+          <ClosingScene isSignedIn={isSignedIn} />
+        </main>
 
-      <LandingFooter isSignedIn={isSignedIn} />
-    </div>
+        <LandingFooter isSignedIn={isSignedIn} />
+      </div>
+    </LandingTheme>
   );
 }

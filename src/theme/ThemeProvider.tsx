@@ -1,5 +1,5 @@
 import { App as AntApp, ConfigProvider } from "antd";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Loader } from "@/components/ui/Loader";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStoredState } from "@/hooks/useStoredState";
@@ -23,7 +23,8 @@ function resolve(preference: ThemePreference, prefersLight: boolean): ThemeMode 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setStoredPreference] = useStoredState(THEME_STORAGE_KEY, readPreference());
   const prefersLight = useMediaQuery(LIGHT_QUERY);
-  const mode = resolve(preference, prefersLight);
+  const [forcedMode, setForcedMode] = useState<ThemeMode | null>(() => (location.pathname === "/" ? "light" : null));
+  const mode = forcedMode ?? resolve(preference, prefersLight);
 
   useEffect(() => {
     document.documentElement.dataset.theme = mode;
@@ -34,7 +35,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       document.documentElement.dataset.theme = resolve(next, prefersLight);
       setStoredPreference(next);
     }
-    return { mode, preference, setPreference, toggleMode: () => setPreference(mode === "dark" ? "light" : "dark") };
+    return {
+      mode,
+      preference,
+      setPreference,
+      setForcedMode,
+      toggleMode: () => setPreference(mode === "dark" ? "light" : "dark"),
+    };
   }, [mode, preference, prefersLight, setStoredPreference]);
   const antdTheme = useMemo(() => getAntdTheme(mode), [mode]);
 

@@ -58,7 +58,7 @@ export function ForbiddenScreen({ permission = null, isFullPage = false }: Forbi
         <span className="font-mono text-caps font-semibold tracking-widest text-subtle uppercase">
           403 · Access denied
         </span>
-        <h1 className="display-stretch mt-3 max-w-xl text-display font-semibold tracking-tight sm:text-headline">
+        <h1 className="display mt-3 max-w-xl text-display font-semibold tracking-tight sm:text-headline">
           This page is above your pay grade.
         </h1>
         <p className="mt-4 max-w-md text-body text-pretty text-muted">
