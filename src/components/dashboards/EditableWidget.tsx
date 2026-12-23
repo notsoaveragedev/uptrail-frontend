@@ -28,9 +28,9 @@ type EditableWidgetProps = {
 };
 
 function borderClass(isSelected: boolean, isFlashing: boolean) {
-  if (isFlashing) return "border-accent transition-colors duration-700";
-  if (isSelected) return "border-ink";
-  return "border-line hover:border-line-strong";
+  if (isFlashing) return "rounded-lg border border-accent transition-colors duration-700";
+  if (isSelected) return "rounded-lg border border-ink";
+  return "rounded-lg border border-line hover:border-line-strong";
 }
 
 export function EditableWidget({

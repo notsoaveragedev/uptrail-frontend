@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "antd";
 import { Suspense } from "react";
-import { LuPencil } from "react-icons/lu";
+import { LuLink, LuPencil } from "react-icons/lu";
 import { useParams, useSearchParams } from "react-router";
 import { dashboardQuery } from "@/api/dashboards";
 import { DashboardGrid } from "@/components/dashboards/DashboardGrid";
 import { DashboardHeader } from "@/components/dashboards/DashboardHeader";
 import { DashboardSkeleton } from "@/components/dashboards/DashboardSkeleton";
 import { useDashboardRefresh } from "@/components/dashboards/useDashboardRefresh";
-import { ViewControls } from "@/components/dashboards/ViewControls";
+import { ViewToolbar } from "@/components/dashboards/ViewToolbar";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
+import { useCopy } from "@/hooks/useCopy";
 import { useInterval } from "@/hooks/useInterval";
 import { useSearchParam } from "@/hooks/useSearchParam";
 import { DASHBOARD_RANGES, refreshSeconds, refreshValue, REFRESH_VALUES } from "@/lib/dashboards";
@@ -38,6 +39,7 @@ function DashboardScreen({ dashboard }: { dashboard: Dashboard }) {
     replace: true,
   });
   const { refreshedAt, refreshAll, refreshWidget } = useDashboardRefresh();
+  const copy = useCopy();
   const refreshMs = refreshSeconds(refresh);
 
   useInterval(refreshAll, isEditing || refreshMs === null ? null : refreshMs * 1000);
@@ -51,37 +53,46 @@ function DashboardScreen({ dashboard }: { dashboard: Dashboard }) {
       <title>{`${dashboard.name} · Uptrail`}</title>
       {isEditing ? (
         <Suspense fallback={<DashboardSkeleton />}>
-          <DashboardEditor
-            dashboard={dashboard}
-            range={range}
-            refreshedAt={refreshedAt}
-            onExit={() => setEditing(false)}
-          />
+          <DashboardEditor dashboard={dashboard} range={range} onExit={() => setEditing(false)} />
         </Suspense>
       ) : (
         <div className="flex flex-col gap-5 pb-8">
           <DashboardHeader
             dashboard={dashboard}
-            refreshedAt={refreshedAt}
             actions={
-              <ViewControls
-                dashboardId={dashboard.id}
-                range={range}
-                onRangeChange={setRange}
-                refresh={refresh}
-                onRefreshChange={setRefresh}
-                onRefreshNow={refreshAll}
-                onEdit={() => setEditing(true)}
-              />
+              <>
+                <Button
+                  icon={<LuLink />}
+                  onClick={() =>
+                    copy(window.location.href, "Link copied", "It opens this dashboard with the same range.")
+                  }
+                >
+                  Share
+                </Button>
+                <Button type="primary" icon={<LuPencil />} onClick={() => setEditing(true)}>
+                  Edit
+                </Button>
+              </>
             }
           />
           <SectionErrorBoundary>
             {dashboard.widgets.length > 0 ? (
-              <DashboardGrid
-                dashboard={dashboard}
-                range={range}
-                onRefreshWidget={(widget) => refreshWidget(widget, range)}
-              />
+              <div className="grid-lines overflow-hidden rounded-lg border border-line bg-panel">
+                <ViewToolbar
+                  dashboard={dashboard}
+                  range={range}
+                  onRangeChange={setRange}
+                  refresh={refresh}
+                  onRefreshChange={setRefresh}
+                  onRefreshNow={refreshAll}
+                  refreshedAt={refreshedAt}
+                />
+                <DashboardGrid
+                  dashboard={dashboard}
+                  range={range}
+                  onRefreshWidget={(widget) => refreshWidget(widget, range)}
+                />
+              </div>
             ) : (
               <EmptyDashboard onEdit={() => setEditing(true)} />
             )}

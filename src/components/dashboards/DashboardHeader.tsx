@@ -3,15 +3,13 @@ import { Link, useParams } from "react-router";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { paths } from "@/lib/paths";
 import type { Dashboard } from "@/types/dashboard";
-import { DashboardStatusLine } from "./DashboardStatusLine";
 
 type DashboardHeaderProps = {
   dashboard: Dashboard;
-  refreshedAt: number;
-  actions: ReactNode;
+  actions?: ReactNode;
 };
 
-export function DashboardHeader({ dashboard, refreshedAt, actions }: DashboardHeaderProps) {
+export function DashboardHeader({ dashboard, actions }: DashboardHeaderProps) {
   const { orgSlug = "" } = useParams();
 
   return (
@@ -25,12 +23,7 @@ export function DashboardHeader({ dashboard, refreshedAt, actions }: DashboardHe
           {dashboard.name}
         </span>
       </nav>
-      <PageHeader
-        title={dashboard.name}
-        meta={<DashboardStatusLine project={dashboard.project} refreshedAt={refreshedAt} />}
-        actions={actions}
-      />
-      {dashboard.description && <p className="-mt-1 max-w-2xl text-sm text-muted">{dashboard.description}</p>}
+      <PageHeader title={dashboard.name} meta={dashboard.description} actions={actions} />
     </div>
   );
 }

@@ -1,47 +1,46 @@
 import { Button, Dropdown, Segmented, Tooltip } from "antd";
-import { LuChevronDown, LuLink, LuPencil, LuRefreshCw, LuTv } from "react-icons/lu";
+import { LuChevronDown, LuRefreshCw, LuTv } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { useCopy } from "@/hooks/useCopy";
 import { DASHBOARD_RANGES, REFRESH_OPTIONS, type RefreshValue } from "@/lib/dashboards";
 import { paths } from "@/lib/paths";
-import type { DashboardRange } from "@/types/dashboard";
+import type { Dashboard, DashboardRange } from "@/types/dashboard";
+import { DashboardStatusLine } from "./DashboardStatusLine";
 
-type ViewControlsProps = {
-  dashboardId: string;
+type ViewToolbarProps = {
+  dashboard: Dashboard;
   range: DashboardRange;
   onRangeChange: (range: DashboardRange) => void;
   refresh: RefreshValue;
   onRefreshChange: (refresh: RefreshValue) => void;
   onRefreshNow: () => void;
-  onEdit: () => void;
+  refreshedAt: number;
 };
 
 const REFRESH_NOW_KEY = "now";
 
-export function ViewControls({
-  dashboardId,
+const REFRESH_ITEMS = [
+  { key: REFRESH_NOW_KEY, icon: <LuRefreshCw />, label: "Refresh now" },
+  { type: "divider" as const },
+  {
+    type: "group" as const,
+    label: "Auto-refresh",
+    children: REFRESH_OPTIONS.map(({ value, label }) => ({ key: value, label })),
+  },
+];
+
+export function ViewToolbar({
+  dashboard,
   range,
   onRangeChange,
   refresh,
   onRefreshChange,
   onRefreshNow,
-  onEdit,
-}: ViewControlsProps) {
+  refreshedAt,
+}: ViewToolbarProps) {
   const navigate = useNavigate();
-  const copy = useCopy();
   const { orgSlug = "" } = useParams();
   const isLive = refresh !== "off";
-
-  const refreshItems = [
-    { key: REFRESH_NOW_KEY, icon: <LuRefreshCw />, label: "Refresh now" },
-    { type: "divider" as const },
-    {
-      type: "group" as const,
-      label: "Auto-refresh",
-      children: REFRESH_OPTIONS.map(({ value, label }) => ({ key: value, label })),
-    },
-  ];
 
   function handleRefreshMenu(key: string) {
     if (key === REFRESH_NOW_KEY) onRefreshNow();
@@ -49,7 +48,7 @@ export function ViewControls({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 border-b border-line bg-card p-3">
       <Segmented
         aria-label="Time range"
         value={range}
@@ -60,34 +59,28 @@ export function ViewControls({
       <Dropdown
         trigger={["click"]}
         menu={{
-          items: refreshItems,
+          items: REFRESH_ITEMS,
           selectable: true,
           selectedKeys: [refresh],
           onClick: ({ key }) => handleRefreshMenu(key),
         }}
       >
-        <Button aria-label={`Auto-refresh ${isLive ? `every ${refresh}` : "off"}`} className={isLive ? "text-up" : ""}>
+        <Button aria-label={`Auto-refresh ${isLive ? `every ${refresh}` : "off"}`}>
           {isLive ? <StatusDot fill="bg-up" className="animate-pulse" /> : <LuRefreshCw aria-hidden />}
           <span className="font-mono text-xs">{isLive ? refresh : "Off"}</span>
           <LuChevronDown aria-hidden className="size-3 text-subtle" />
         </Button>
       </Dropdown>
-      <Tooltip title="TV mode">
-        <Button
-          aria-label="Open TV mode"
-          icon={<LuTv />}
-          onClick={() => navigate(paths.dashboardTv(orgSlug, dashboardId))}
-        />
-      </Tooltip>
-      <Button
-        icon={<LuLink />}
-        onClick={() => copy(window.location.href, "Link copied", "It opens this dashboard with the same range.")}
-      >
-        Share
-      </Button>
-      <Button type="primary" icon={<LuPencil />} onClick={onEdit}>
-        Edit
-      </Button>
+      <div className="flex items-center gap-3 max-lg:w-full max-lg:justify-between lg:ml-auto">
+        <DashboardStatusLine project={dashboard.project} refreshedAt={refreshedAt} />
+        <Tooltip title="TV mode">
+          <Button
+            aria-label="Open TV mode"
+            icon={<LuTv />}
+            onClick={() => navigate({ pathname: paths.dashboardTv(orgSlug, dashboard.id), search: `?range=${range}` })}
+          />
+        </Tooltip>
+      </div>
     </div>
   );
 }

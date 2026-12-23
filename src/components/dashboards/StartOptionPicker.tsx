@@ -28,7 +28,7 @@ export function StartOptionPicker({ value, onChange }: StartOptionPickerProps) {
                 onChange={() => onChange(option.id)}
                 className="sr-only"
               />
-              <StartOptionCard option={option} isSelected={isSelected} />
+              <StartOptionCard option={option} />
             </label>
           );
         })}

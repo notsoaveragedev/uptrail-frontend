@@ -282,11 +282,11 @@ export function listSummary(dashboards: Dashboard[]) {
   return { count: dashboards.length, projects, lastEdited };
 }
 
-export const THUMBNAIL_SIZE = { width: 300, height: 100 };
+export const THUMBNAIL_SIZE = { width: 300, height: 130 };
 
-const THUMBNAIL_PAD = 6;
+const THUMBNAIL_PAD = 1;
 
-const THUMBNAIL_GAP = 2;
+const THUMBNAIL_GAP = 4;
 
 export type ThumbnailBlock = {
   id: string;

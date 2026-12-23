@@ -27,11 +27,13 @@ export function RegionMapWidget({ widget, range }: WidgetProps) {
 
 function RegionMapView({ data, config }: { data: RegionMapData; config: RegionMapConfig }) {
   return (
-    <ul className="grid size-full auto-rows-fr grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2 overflow-y-auto">
-      {data.tiles.map((tile) => (
-        <RegionTileView key={tile.code} tile={tile} config={config} />
-      ))}
-    </ul>
+    <div className="grid-lines size-full overflow-y-auto rounded-md border border-line bg-panel">
+      <ul className="-mr-px -mb-px grid min-h-full auto-rows-fr grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
+        {data.tiles.map((tile) => (
+          <RegionTileView key={tile.code} tile={tile} config={config} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -44,7 +46,7 @@ function RegionTileView({ tile, config }: { tile: RegionTile; config: RegionMapC
   return (
     <li
       aria-label={`${tile.city}: ${STATUS_LABELS[tile.status]}`}
-      className={`flex min-h-16 flex-col justify-between rounded-md border px-3 py-2.5 ${isDown ? "border-down/40 bg-down-soft" : "border-line bg-panel"}`}
+      className={`flex min-h-16 flex-col justify-between border-r border-b border-line px-3 py-2.5 ${isDown ? "bg-down-soft" : "bg-card"}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-sm font-medium">{tile.code}</span>

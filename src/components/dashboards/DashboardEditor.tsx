@@ -19,6 +19,7 @@ import {
 } from "@/lib/dashboards";
 import { isTypingTarget } from "@/lib/dom";
 import { downloadBlob } from "@/lib/download";
+import { breakpointForWidth } from "@/lib/gridLayout";
 import { importWithReload } from "@/lib/lazyPage";
 import { createWidget } from "@/lib/widgets";
 import type { Breakpoint, Dashboard, DashboardRange, DashboardWidget, WidgetType } from "@/types/dashboard";
@@ -41,16 +42,15 @@ const FLASH_MS = 1600;
 type DashboardEditorProps = {
   dashboard: Dashboard;
   range: DashboardRange;
-  refreshedAt: number;
   onExit: () => void;
 };
 
-export function DashboardEditor({ dashboard, range, refreshedAt, onExit }: DashboardEditorProps) {
+export function DashboardEditor({ dashboard, range, onExit }: DashboardEditorProps) {
   const toast = useToast();
   const confirm = useConfirm();
   const history = useHistory(dashboard);
   const [base, setBase] = useState(dashboard);
-  const [breakpoint, setBreakpoint] = useState<Breakpoint>("lg");
+  const [breakpoint, setBreakpoint] = useState<Breakpoint>(() => breakpointForWidth(window.innerWidth));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [configId, setConfigId] = useState<string | null>(null);
   const [hasOpenedConfig, setHasOpenedConfig] = useState(false);
@@ -178,7 +178,7 @@ export function DashboardEditor({ dashboard, range, refreshedAt, onExit }: Dashb
 
   return (
     <div className="flex flex-col gap-4 pb-16">
-      <DashboardHeader dashboard={draft} refreshedAt={refreshedAt} actions={null} />
+      <DashboardHeader dashboard={draft} />
       <EditToolbar
         changeCount={history.changeCount}
         isDirty={isDirty}

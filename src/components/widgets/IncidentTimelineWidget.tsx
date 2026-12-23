@@ -28,9 +28,11 @@ function TimelineView({ data, range }: { data: TimelineData; range: DashboardRan
           <Lane key={lane.monitorId} lane={lane} start={data.start} end={data.end} />
         ))}
       </ul>
-      <div aria-hidden className="ml-35 flex justify-between font-mono text-xs text-subtle">
-        {timeAxisLabels(data.start, data.end, range).map((label) => (
-          <span key={label}>{label}</span>
+      <div aria-hidden className="ml-25 flex justify-between font-mono text-xs text-subtle @[30rem]/widget:ml-35">
+        {timeAxisLabels(data.start, data.end, range).map((label, index) => (
+          <span key={label} className={index > 0 ? "hidden @[30rem]/widget:inline" : ""}>
+            {label}
+          </span>
         ))}
         <span>Now</span>
       </div>
@@ -42,7 +44,7 @@ function TimelineView({ data, range }: { data: TimelineData; range: DashboardRan
 function Lane({ lane, start, end }: { lane: TimelineLane; start: number; end: number }) {
   return (
     <li className="flex h-6 shrink-0 items-center gap-3">
-      <span className="w-32 shrink-0 truncate text-xs text-muted">{lane.name}</span>
+      <span className="w-22 shrink-0 truncate text-xs text-muted @[30rem]/widget:w-32">{lane.name}</span>
       <div className="@container relative h-full flex-1">
         <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-line" />
         {lane.incidents.map((incident) => (

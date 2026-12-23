@@ -1,4 +1,4 @@
-import { Sparkline } from "@/components/charts/Sparkline";
+import { SparkBars } from "@/components/charts/SparkBars";
 import { useWidgetData } from "@/hooks/useWidgetData";
 import { latencyTone, STATUS_TEXT, TONE_BADGE, uptimeTone } from "@/lib/status";
 import { kpiConfigSchema, readConfig, thresholdStatus, widgetRange, type KpiConfig } from "@/lib/widgetConfig";
@@ -33,17 +33,15 @@ function KpiView({ data, config, range }: { data: KpiData; config: KpiConfig; ra
   const pillTone = delta.isGood === null ? "bg-hover text-muted" : TONE_BADGE[delta.isGood ? "up" : "down"];
 
   return (
-    <div className="flex size-full min-h-0 flex-col justify-between gap-1">
+    <div className="flex size-full min-h-0 flex-col justify-between gap-2">
+      <p className={`display text-display ${valueTone(config, data.value)}`}>
+        {display.value}
+        {display.unit && <span className="ml-1 text-sm tracking-normal text-subtle">{display.unit}</span>}
+      </p>
+      {hasSpark && <SparkBars values={trendShape(data.spark)} className="min-h-0 flex-1" />}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-subtle">vs prev {range}</span>
+        <span className="truncate text-xs text-subtle">vs prev {range}</span>
         <span className={`rounded-sm px-1.5 py-0.5 font-mono text-xs whitespace-nowrap ${pillTone}`}>{delta.text}</span>
-      </div>
-      <div className="flex items-end justify-between gap-3">
-        <p className={`display text-display ${valueTone(config, data.value)}`}>
-          {display.value}
-          {display.unit && <span className="ml-1 text-xs text-subtle">{display.unit}</span>}
-        </p>
-        {hasSpark && <Sparkline values={trendShape(data.spark)} className="mb-2 shrink-0 text-series-1" />}
       </div>
     </div>
   );

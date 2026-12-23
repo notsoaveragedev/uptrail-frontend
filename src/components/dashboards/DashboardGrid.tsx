@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { layoutFor } from "@/lib/dashboards";
 import { rootFontSize } from "@/lib/dom";
-import { breakpointForWidth, GRID_COLS, gridMetrics, gridPixelHeight, itemRect } from "@/lib/gridLayout";
+import { breakpointForWidth, GRID_COLS, gridPixelHeight, joinedMetrics, joinedRect } from "@/lib/gridLayout";
 import type { Dashboard, DashboardRange, DashboardWidget } from "@/types/dashboard";
 import { GridCell } from "./GridCell";
 import { WidgetFrame } from "./WidgetFrame";
@@ -21,23 +21,23 @@ export function DashboardGrid({ dashboard, range, onRefreshWidget, hasMenus = tr
   const [fullscreenId, setFullscreenId] = useState<string | null>(null);
   const breakpoint = breakpointForWidth(width);
   const layout = layoutFor(dashboard, breakpoint);
-  const metrics = gridMetrics(width, GRID_COLS[breakpoint], rootFontSize());
+  const metrics = joinedMetrics(width, GRID_COLS[breakpoint], rootFontSize());
   const fullscreenWidget = dashboard.widgets.find((widget) => widget.id === fullscreenId) ?? null;
 
   return (
     <>
-      <div ref={ref} className="relative w-full" style={{ height: gridPixelHeight(layout, metrics) }}>
+      <div ref={ref} className="relative -mr-px -mb-px" style={{ height: gridPixelHeight(layout, metrics) }}>
         {width > 0 &&
           layout.map((item) => {
             const widget = dashboard.widgets.find((entry) => entry.id === item.i);
             if (!widget) return null;
             return (
-              <GridCell key={item.i} rect={itemRect(item, metrics)}>
+              <GridCell key={item.i} rect={joinedRect(item, metrics)}>
                 <WidgetFrame
                   widget={widget}
                   range={range}
                   syncKey={dashboard.id}
-                  className="border-line"
+                  className="border-r border-b border-line"
                   actions={
                     hasMenus && (
                       <WidgetMenu

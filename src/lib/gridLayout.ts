@@ -10,6 +10,8 @@ export const ROW_HEIGHT_REM = 2.5;
 
 export const GAP_REM = 1;
 
+const JOINED_ROW_HEIGHT_REM = 3.375;
+
 export function breakpointForWidth(widthPx: number): Breakpoint {
   if (widthPx >= 1100) return "lg";
   if (widthPx >= 640) return "md";
@@ -162,6 +164,21 @@ export type GridMetrics = {
 export function gridMetrics(widthPx: number, cols: number, remPx: number): GridMetrics {
   const gap = GAP_REM * remPx;
   return { cols, gap, rowHeight: ROW_HEIGHT_REM * remPx, colWidth: (widthPx - gap * (cols - 1)) / cols };
+}
+
+export function joinedMetrics(widthPx: number, cols: number, remPx: number): GridMetrics {
+  return { cols, gap: 0, rowHeight: JOINED_ROW_HEIGHT_REM * remPx, colWidth: widthPx / cols };
+}
+
+export function joinedRect(item: LayoutItem, { colWidth, rowHeight }: GridMetrics) {
+  const left = Math.round(item.x * colWidth);
+  const top = Math.round(item.y * rowHeight);
+  return {
+    left,
+    top,
+    width: Math.round((item.x + item.w) * colWidth) - left,
+    height: Math.round((item.y + item.h) * rowHeight) - top,
+  };
 }
 
 export function itemRect(item: LayoutItem, metrics: GridMetrics) {

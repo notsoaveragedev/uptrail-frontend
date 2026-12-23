@@ -20,9 +20,7 @@ export function WidgetFullscreenModal({ widget, range, syncKey, onClose }: Widge
       destroyOnHidden
       classNames={{ body: "h-[75vh]" }}
     >
-      {widget && (
-        <WidgetFrame widget={widget} range={range} syncKey={`${syncKey}-fullscreen`} className="border-transparent" />
-      )}
+      {widget && <WidgetFrame widget={widget} range={range} syncKey={`${syncKey}-fullscreen`} />}
     </Modal>
   );
 }

@@ -37,11 +37,11 @@ export function WidgetFrame({
   return (
     <section
       aria-label={widget.title}
-      className={`group/widget @container/widget relative flex h-full flex-col overflow-hidden rounded-lg border bg-card ${className}`}
+      className={`group/widget @container/widget relative flex h-full flex-col overflow-hidden bg-card ${className}`}
     >
       <div
         {...titleBarProps}
-        className={`relative flex h-9 shrink-0 items-center gap-2 px-3 ${titleBarProps?.className ?? ""}`}
+        className={`relative flex h-9 shrink-0 items-center gap-2 px-4 ${titleBarProps?.className ?? ""}`}
       >
         {lead}
         <h3 className="min-w-0 truncate text-sm font-medium">{widget.title || definition.defaultTitle}</h3>

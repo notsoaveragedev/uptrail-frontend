@@ -18,9 +18,9 @@ export function DashboardSkeleton() {
         <SkeletonBlock isInset className="h-7 w-64" />
         <SkeletonBlock isInset className="h-4 w-96 max-w-full" />
       </div>
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-12 gap-px overflow-hidden rounded-lg border border-line">
         {BLOCKS.map((className, index) => (
-          <SkeletonBlock key={index} className={`border border-line ${className}`} />
+          <SkeletonBlock key={index} className={`rounded-none ${className}`} />
         ))}
       </div>
     </div>

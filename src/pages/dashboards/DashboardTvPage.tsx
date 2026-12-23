@@ -34,7 +34,8 @@ export function DashboardTvPage() {
   useInterval(refreshAll, TV_REFRESH_MS);
 
   function exit() {
-    navigate(paths.dashboard(orgSlug, dashboardId));
+    const range = searchParams.get("range");
+    navigate({ pathname: paths.dashboard(orgSlug, dashboardId), search: range ? `?range=${range}` : "" });
   }
 
   useWindowKeydown((event) => {
@@ -64,7 +65,9 @@ export function DashboardTvPage() {
       />
       <main className="flex-1 p-6">
         {dashboard.widgets.length > 0 ? (
-          <DashboardGrid key={dashboard.id} dashboard={dashboard} range={range} hasMenus={false} />
+          <div className="grid-lines overflow-hidden rounded-lg border border-line bg-panel">
+            <DashboardGrid key={dashboard.id} dashboard={dashboard} range={range} hasMenus={false} />
+          </div>
         ) : (
           <StatusScreen
             icon={<LuTvMinimal />}
@@ -75,7 +78,7 @@ export function DashboardTvPage() {
       </main>
       <p
         aria-hidden={isIdle}
-        className={`pointer-events-none fixed right-6 bottom-4 flex items-center gap-2 text-xs text-subtle transition-opacity duration-500 ${
+        className={`pointer-events-none fixed right-6 bottom-4 flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2 text-xs text-muted transition-opacity duration-500 ${
           isIdle ? "opacity-0" : "opacity-100"
         }`}
       >

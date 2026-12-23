@@ -52,7 +52,13 @@ function ConfigForm({ widget, range, syncKey, onApply, onClose }: ConfigFormProp
     <div className="flex h-full flex-col">
       <div className="border-b border-line bg-panel p-4">
         <div className="h-56">
-          <WidgetFrame widget={draft} range={range} syncKey={`${syncKey}-config`} isPreview className="border-line" />
+          <WidgetFrame
+            widget={draft}
+            range={range}
+            syncKey={`${syncKey}-config`}
+            isPreview
+            className="rounded-lg border border-line"
+          />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
