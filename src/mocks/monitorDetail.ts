@@ -20,7 +20,7 @@ import type {
 import type { TimeRange } from "@/types/overview";
 import { hashString, RANGE_BUCKETS, seeded } from "./random";
 
-const CHECK_ROUNDS = 12;
+const CHECK_ROUNDS = 30;
 const TYPICAL_MAX_MS = 420;
 
 const ASSERTIONS: Record<MonitorType, string[]> = {
@@ -154,7 +154,8 @@ function buildChecks(monitor: Monitor, random: () => number): RecentCheck[] {
       monitor.regions.map(({ code }) => {
         const status = checkStatus(monitor, code, checkedAt);
         const isGateway = status === "down" && round === 2 && code === "FRA";
-        const responseMs = Math.round(base * (status === "degraded" ? 1.4 : 0.8) * (0.85 + random() * 0.3));
+        const typicalMs = status === "degraded" ? LATENCY_THRESHOLD_MS * 1.4 : base * 0.8;
+        const responseMs = Math.round(typicalMs * (0.85 + random() * 0.3));
         return {
           id: `${code}-${checkedAt}`,
           checkedAt,
@@ -170,7 +171,7 @@ function buildChecks(monitor: Monitor, random: () => number): RecentCheck[] {
 
 function checkError(status: MonitorStatus, isGateway: boolean, responseMs: number) {
   if (status === "down") return isGateway ? "502 Bad Gateway from upstream" : "Timeout after 10,000 ms";
-  if (status === "degraded") return `Slow response: ${responseMs.toLocaleString()} ms > 1,000 ms`;
+  if (status === "degraded") return `Slow response: ${responseMs.toLocaleString()} ms > ${LATENCY_THRESHOLD_MS} ms`;
   return null;
 }
 

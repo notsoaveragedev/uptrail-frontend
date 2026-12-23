@@ -23,7 +23,7 @@ export function AlertsTab({ rules, history }: AlertsTabProps) {
   const { orgSlug = "" } = useParams();
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
       <Card title="Attached rules" meta={rules.length} extra={<Link to={paths.alerts(orgSlug)}>Manage rules</Link>}>
         <ul className="flex flex-col border-t border-line">
           {rules.map((rule) => (

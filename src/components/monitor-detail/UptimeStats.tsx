@@ -17,7 +17,7 @@ export function UptimeStats({ uptime, latency }: Pick<MonitorDetail, "uptime" | 
   ];
 
   return (
-    <div className="grid gap-px overflow-hidden rounded-lg border border-line bg-line xl:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
+    <div className="grid gap-px bg-line xl:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
       <dl className="grid grid-cols-2 gap-px sm:grid-cols-4">
         {uptimeStats.map((stat) => (
           <StatCell key={stat.label} label={stat.label}>

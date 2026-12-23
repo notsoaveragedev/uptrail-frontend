@@ -270,10 +270,21 @@
       repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px calc(100% / 12));
   }
 
+  .skyline-bar {
+    transform-origin: bottom;
+    animation: skyline-grow 0.4s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
   .trail-bar {
     mask-image: repeating-linear-gradient(to right, #000 0 0.1875rem, transparent 0.1875rem 0.3125rem);
     transform-origin: left;
     animation: trail-grow 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  @keyframes skyline-grow {
+    from {
+      transform: scaleY(0);
+    }
   }
 
   @keyframes trail-grow {

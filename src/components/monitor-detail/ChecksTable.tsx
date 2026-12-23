@@ -67,6 +67,7 @@ export function ChecksTable({ checks, pagination = false }: ChecksTableProps) {
       dataSource={checks}
       pagination={pagination}
       scroll={{ x: 760 }}
+      className="[&_td:first-child]:pl-4 [&_th:first-child]:pl-4"
       rowClassName={(check) => (check.status === "down" ? "[&>td]:bg-down-soft/30" : "")}
     />
   );

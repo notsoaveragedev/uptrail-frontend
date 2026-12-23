@@ -1,4 +1,4 @@
-import { Tag } from "antd";
+import { Breadcrumb, Tag } from "antd";
 import { LuExternalLink } from "react-icons/lu";
 import { Link, useParams } from "react-router";
 import { StatusBadge } from "@/components/monitors/StatusBadge";
@@ -18,23 +18,18 @@ export function MonitorHeader({ monitor }: { monitor: Monitor }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
-        <Link to={paths.monitors(orgSlug)}>Monitors</Link>
-        <span aria-hidden className="text-faint">
-          /
-        </span>
-        <span aria-current="page" className="truncate text-ink">
-          {monitor.name}
-        </span>
-      </nav>
+      <Breadcrumb
+        className="-mb-1 text-xs"
+        items={[{ title: <Link to={paths.monitors(orgSlug)}>Monitors</Link> }, { title: monitor.name }]}
+      />
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-3">
-            <StatusBadge status={monitor.status} label={`${STATUS_LABELS[monitor.status]} · for ${since}`} />
-            <h1 tabIndex={-1} className="text-lg font-medium tracking-tight outline-none">
+            <h1 tabIndex={-1} className="display text-title outline-none">
               {monitor.name}
             </h1>
+            <StatusBadge status={monitor.status} label={`${STATUS_LABELS[monitor.status]} for ${since}`} />
           </div>
           <MetaList className="text-muted">
             <a

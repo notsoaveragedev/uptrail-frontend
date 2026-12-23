@@ -34,6 +34,16 @@ const SORT_KEYS = Object.keys(SORT_LABELS) as SortKey[];
 
 const VIEWS: MonitorFilters["view"][] = ["table", "cards"];
 
+export const NO_FILTERS: Omit<MonitorFilters, "sort"> = {
+  query: "",
+  statuses: [],
+  types: [],
+  projects: [],
+  tags: [],
+  page: 1,
+  view: "table",
+};
+
 export function readFilters(params: URLSearchParams): MonitorFilters {
   return {
     query: params.get("q") ?? "",

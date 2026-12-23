@@ -5,7 +5,7 @@ import { useParams } from "react-router";
 import { incidentsQuery } from "@/api/incidents";
 import { monitorsQuery } from "@/api/monitors";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
-import { UptimeStrip } from "@/components/monitors/UptimeStrip";
+import { UptimeHistory } from "@/components/monitors/UptimeHistory";
 import { CheckStream } from "@/components/overview/stream/CheckStream";
 import { MonitorWall } from "@/components/projects/MonitorWall";
 import { ProjectIncidentsCard } from "@/components/projects/ProjectIncidentsCard";
@@ -62,11 +62,7 @@ export function ProjectOverviewPage() {
             incidentCount={incidents.length}
           />
           <section aria-label="Daily uptime" className="border-t border-line px-5 py-4">
-            <UptimeStrip days={days} label={`Daily uptime, last ${STRIP_DAYS} days`} className="h-8" />
-            <p className="mt-2 flex justify-between text-xs text-subtle">
-              <span>{STRIP_DAYS} days ago</span>
-              <span>Today</span>
-            </p>
+            <UptimeHistory days={days} />
           </section>
           <CheckStream project={projectSlug} isPaused={isPaused} onToggle={() => setIsPaused(!isPaused)} />
         </SectionErrorBoundary>

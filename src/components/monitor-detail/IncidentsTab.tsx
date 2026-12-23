@@ -20,7 +20,7 @@ export function IncidentsTab({ monitorId }: { monitorId: string }) {
   return (
     <Card title="Incidents" meta="last 90 days" extra={<Link to={paths.incidents(orgSlug)}>All incidents</Link>}>
       {forMonitor.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 pb-4 text-muted">
+        <p className="flex items-center gap-2 border-t border-line px-4 py-4 text-muted">
           <LuCircleCheck aria-hidden className="size-4 text-up" />
           All clear · no incidents in the last 90 days
         </p>
@@ -30,7 +30,7 @@ export function IncidentsTab({ monitorId }: { monitorId: string }) {
             <li key={incident.id} className="border-b border-line last:border-b-0">
               <Link
                 to={paths.incident(orgSlug, incident.id)}
-                className="grid grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_6rem] items-center gap-4 px-4 py-3 text-ink hover:bg-hover hover:text-ink sm:grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_6rem_7rem]"
+                className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-4 py-3 text-ink hover:bg-hover hover:text-ink sm:grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_6rem_7rem]"
               >
                 <span>
                   <SeverityTag severity={incident.severity} />

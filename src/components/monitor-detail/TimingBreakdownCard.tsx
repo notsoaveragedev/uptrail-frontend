@@ -1,65 +1,80 @@
 import { Tooltip } from "antd";
 import { Card } from "@/components/ui/Card";
+import { averagePhases, hourTotal } from "@/lib/monitorDetail";
 import { TIMING_PHASES } from "@/lib/timing";
 import type { TimingHour } from "@/types/monitorDetail";
 
-function total(hour: TimingHour) {
-  return TIMING_PHASES.reduce((sum, phase) => sum + hour.phases[phase.key], 0);
-}
+const STACKED_PHASES = [...TIMING_PHASES].reverse();
 
 export function TimingBreakdownCard({ timing }: { timing: TimingHour[] }) {
-  const max = Math.max(...timing.map(total));
-  const averages = TIMING_PHASES.map((phase) => ({
-    ...phase,
-    average: Math.round(timing.reduce((sum, hour) => sum + hour.phases[phase.key], 0) / timing.length),
-  }));
-  const stacked = [...TIMING_PHASES].reverse();
+  const phases = averagePhases(timing);
+  const total = phases.reduce((sum, phase) => sum + phase.ms, 0);
 
   return (
     <Card
-      title="Timing breakdown"
-      extra={<span className="text-xs text-subtle">Avg per hour · successful checks</span>}
-      className="h-full"
+      title="Where the time goes"
+      extra={
+        <span className="text-xs text-muted">
+          <span className="font-mono text-ink">{total}</span> ms on average
+        </span>
+      }
+      className="h-full overflow-hidden"
     >
-      <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
-        <div className="flex h-40 items-end gap-2 border-b border-line">
-          {timing.map((hour) => (
-            <Tooltip key={hour.hour} title={`${hour.hour} · ${total(hour)} ms`}>
-              <div
-                tabIndex={0}
-                aria-label={`${hour.hour}: ${total(hour)} ms`}
-                className="flex flex-1 flex-col gap-px rounded-t-sm opacity-90 outline-none hover:opacity-100 focus-visible:opacity-100"
-                style={{ height: `${(total(hour) / max) * 100}%` }}
-              >
-                {stacked.map((phase) => (
-                  <span
-                    key={phase.key}
-                    className={`first:rounded-t-sm ${phase.fill}`}
-                    style={{ flexGrow: hour.phases[phase.key] }}
-                  />
-                ))}
-              </div>
-            </Tooltip>
-          ))}
-        </div>
-        <div aria-hidden className="flex gap-2 font-mono text-xs text-subtle">
-          {timing.map((hour) => (
-            <span key={hour.hour} className="flex-1 text-center">
-              {hour.hour}
+      <ul className="flex flex-1 flex-col divide-y divide-line border-y border-line">
+        {phases.map((phase) => (
+          <li
+            key={phase.key}
+            className="grid min-h-9 flex-1 grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-3 px-4"
+          >
+            <span className="text-muted">{phase.label}</span>
+            <span aria-hidden className="relative h-2.5">
+              <span
+                className={`absolute inset-y-0 min-w-0.5 rounded-xs ${phase.fill}`}
+                style={{ left: `${(phase.start / total) * 100}%`, width: `${(phase.ms / total) * 100}%` }}
+              />
             </span>
-          ))}
-        </div>
-        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-          {averages.map((phase) => (
-            <li key={phase.key} className="flex items-center gap-1.5">
-              <span className={`size-2 rounded-xs ${phase.fill}`} />
-              {phase.label}
-              <span className="font-mono text-ink">{phase.average}</span>
-              <span className="font-mono text-subtle">ms</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+            <span className="text-right font-mono">
+              {phase.ms}
+              <span className="ml-0.5 text-xs text-subtle">ms</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <HourlyTiming timing={timing} />
     </Card>
+  );
+}
+
+function HourlyTiming({ timing }: { timing: TimingHour[] }) {
+  const max = Math.max(...timing.map(hourTotal));
+
+  return (
+    <div className="px-4 pt-4 pb-3">
+      <div className="flex h-20 items-end gap-1">
+        {timing.map((hour) => (
+          <Tooltip key={hour.hour} title={`${hour.hour}, ${hourTotal(hour)} ms`}>
+            <div
+              role="img"
+              aria-label={`${hour.hour}: ${hourTotal(hour)} ms`}
+              className="flex flex-1 flex-col gap-px transition-opacity hover:opacity-70"
+              style={{ height: `${(hourTotal(hour) / max) * 100}%` }}
+            >
+              {STACKED_PHASES.map((phase) => (
+                <span
+                  key={phase.key}
+                  className={`first:rounded-t-xs ${phase.fill}`}
+                  style={{ flexGrow: hour.phases[phase.key] }}
+                />
+              ))}
+            </div>
+          </Tooltip>
+        ))}
+      </div>
+      <p className="mt-2 flex justify-between text-xs text-subtle">
+        <span>{timing[0].hour}</span>
+        <span>Average per hour</span>
+        <span>{timing[timing.length - 1].hour}</span>
+      </p>
+    </div>
   );
 }

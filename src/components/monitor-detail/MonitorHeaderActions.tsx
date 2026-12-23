@@ -13,7 +13,7 @@ export function MonitorHeaderActions({ monitor }: { monitor: Monitor }) {
   ];
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Button icon={<LuRefreshCw />} onClick={actions.checkNow} disabled={actions.isPaused}>
         Check now
       </Button>

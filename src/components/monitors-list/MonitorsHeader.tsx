@@ -7,20 +7,18 @@ import { useToast } from "@/hooks/useToast";
 import { downloadBlob } from "@/lib/download";
 import { toCsv, toJson } from "@/lib/monitorList";
 import { paths } from "@/lib/paths";
-import { STATUS_TEXT, STATUSES } from "@/lib/status";
-import type { Monitor, MonitorStatus } from "@/types/monitor";
+import type { Monitor } from "@/types/monitor";
 
 type MonitorsHeaderProps = {
   monitors: Monitor[];
   visible: Monitor[];
-  selectedStatuses: MonitorStatus[];
-  onToggleStatus: (status: MonitorStatus) => void;
 };
 
-export function MonitorsHeader({ monitors, visible, selectedStatuses, onToggleStatus }: MonitorsHeaderProps) {
+export function MonitorsHeader({ monitors, visible }: MonitorsHeaderProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const { orgSlug = "" } = useParams();
+  const projectCount = new Set(monitors.map((monitor) => monitor.project)).size;
 
   function exportAs(format: string) {
     const isCsv = format === "csv";
@@ -37,23 +35,9 @@ export function MonitorsHeader({ monitors, visible, selectedStatuses, onToggleSt
           <span>
             <span className="font-mono text-ink">{monitors.length}</span> monitors
           </span>
-          {STATUSES.map((status) => {
-            const isActive = selectedStatuses.includes(status);
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => onToggleStatus(status)}
-                className={`cursor-pointer rounded-sm px-1 hover:text-ink ${isActive ? "bg-hover text-ink" : ""}`}
-              >
-                <span className={`font-mono ${STATUS_TEXT[status]}`}>
-                  {monitors.filter((monitor) => monitor.status === status).length}
-                </span>{" "}
-                {status}
-              </button>
-            );
-          })}
+          <span>
+            <span className="font-mono text-ink">{projectCount}</span> projects
+          </span>
         </MetaList>
       }
       actions={

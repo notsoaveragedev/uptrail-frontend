@@ -92,6 +92,7 @@ export function MonitorsToolbar({ monitors }: { monitors: Monitor[] }) {
         </Dropdown>
         <Segmented
           aria-label="View"
+          className="max-sm:hidden"
           value={filters.view}
           onChange={(view) => setParam("view", view === "cards" ? "cards" : null)}
           options={[

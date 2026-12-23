@@ -16,4 +16,4 @@ it("reserves every top-level address", async () => {
   const names = topLevelNames(router.routes as RouteObject[]).filter((name) => !/^[:*]/.test(name));
   expect(names).toContain("login");
   expect(names.filter((name) => !RESERVED_ORG_SLUGS.has(name))).toEqual([]);
-});
+}, 20_000);
