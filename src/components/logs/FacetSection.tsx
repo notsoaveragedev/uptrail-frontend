@@ -32,7 +32,7 @@ export function FacetSection({
   const visible = collapsedLimit && !isExpanded && !search ? matching.slice(0, collapsedLimit) : matching;
 
   return (
-    <section className="flex flex-col gap-1 border-b border-line px-3 py-3">
+    <section className="flex flex-col gap-1 border-b border-line p-3 last:border-b-0">
       <div className="flex items-center justify-between px-1 pb-1">
         <h3 className="text-xs font-medium text-subtle">{title}</h3>
         {selected.length > 0 && (
@@ -80,13 +80,13 @@ export function FacetSection({
               >
                 {option.label}
               </span>
-              <span className="relative font-mono text-xs text-subtle group-hover:hidden">
+              <span className="relative font-mono text-xs text-subtle group-focus-within:hidden group-hover:hidden">
                 {count.toLocaleString()}
               </span>
               <button
                 type="button"
                 onClick={() => onChange([option.value])}
-                className="relative hidden cursor-pointer text-xs text-muted group-hover:block hover:text-ink"
+                className="relative hidden cursor-pointer text-xs text-muted group-focus-within:block group-hover:block hover:text-ink"
               >
                 only
               </button>

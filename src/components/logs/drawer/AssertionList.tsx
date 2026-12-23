@@ -16,9 +16,9 @@ export function AssertionList({ assertions }: { assertions: Assertion[] }) {
         </span>
       }
     >
-      <ul className="flex flex-col gap-2">
+      <ul className="-mx-5 -mb-4 divide-y divide-line border-t border-line">
         {assertions.map((assertion) => (
-          <li key={assertion.name} className="grid grid-cols-[1rem_1fr_auto] items-center gap-2 text-sm">
+          <li key={assertion.name} className="grid grid-cols-[1rem_1fr_auto] items-center gap-2 px-5 py-2.5 text-sm">
             {assertion.passed ? (
               <LuCheck aria-label="Passed" className="size-4 text-up" />
             ) : (

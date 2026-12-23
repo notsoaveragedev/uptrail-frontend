@@ -16,7 +16,7 @@ export function ActiveFilterChips() {
   if (activeFilterCount === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
       {FACET_KEYS.flatMap((facet) => {
         const selected = filters[FACET_FILTERS[facet]];
         return selected.map((value) => (

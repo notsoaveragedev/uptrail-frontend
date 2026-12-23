@@ -1,6 +1,16 @@
 import type { ReactNode } from "react";
 import type { GridItem } from "@/types/dataGrid";
-import type { CheckResult, FacetCounts, FacetKey, LogsFilters, LogsGroup, LogsPage, LogsRange } from "@/types/logs";
+import type {
+  CheckResult,
+  FacetCounts,
+  FacetKey,
+  LogsBucket,
+  LogsFilters,
+  LogsGroup,
+  LogsPage,
+  LogsRange,
+  TimeWindow,
+} from "@/types/logs";
 import { CHECK_STATUS_LABELS, FACET_FILTERS, FACET_KEYS } from "./logs";
 import { STATUS_RANK } from "./status";
 
@@ -60,15 +70,20 @@ export function percentile(values: number[], fraction: number) {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))];
 }
 
+export const TIMELINE_BUCKETS = 60;
+
+export function logsWindow(filters: LogsFilters, anchor: number): TimeWindow {
+  return filters.window ?? { from: anchor - RANGE_MS[filters.range], to: anchor };
+}
+
 export function runLogsQuery(results: CheckResult[], filters: LogsFilters, anchor: number) {
-  const since = filters.window?.from ?? anchor - RANGE_MS[filters.range];
-  const until = filters.window?.to ?? anchor;
+  const { from, to } = logsWindow(filters, anchor);
   const query = filters.query.trim().toLowerCase();
   const facets: FacetCounts = { status: {}, region: {}, monitor: {}, code: {} };
   const matched: CheckResult[] = [];
 
   for (const result of results) {
-    if (!matchesBase(result, since, until, query)) continue;
+    if (!matchesBase(result, from, to, query)) continue;
     const passes = FACET_KEYS.map((facet) => passesFacet(result, filters, facet));
     FACET_KEYS.forEach((facet, index) => {
       if (passes.every((passed, other) => other === index || passed)) {
@@ -87,6 +102,20 @@ export function runLogsQuery(results: CheckResult[], filters: LogsFilters, ancho
   );
 
   return { matched, facets };
+}
+
+export function buildTimeline(matched: CheckResult[], { from, to }: TimeWindow): LogsBucket[] {
+  const size = (to - from) / TIMELINE_BUCKETS;
+  const buckets = Array.from({ length: TIMELINE_BUCKETS }, (_, index) => ({
+    from: Math.round(from + index * size),
+    to: Math.round(from + (index + 1) * size),
+    counts: { up: 0, degraded: 0, down: 0 },
+  }));
+  for (const result of matched) {
+    const index = Math.min(TIMELINE_BUCKETS - 1, Math.floor((result.ts - from) / size));
+    buckets[index].counts[result.status] += 1;
+  }
+  return buckets;
 }
 
 export function summarizeGroups(matched: CheckResult[], filters: LogsFilters): LogsGroup[] {

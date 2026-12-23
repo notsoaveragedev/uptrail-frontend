@@ -1,13 +1,15 @@
 import { Button, Tooltip } from "antd";
 import type { MouseEvent, ReactNode } from "react";
-import { LuChevronRight, LuLink } from "react-icons/lu";
+import { LuLink } from "react-icons/lu";
 import { DataGrid, type DataGridProps } from "@/components/data-grid/DataGrid";
 import { LatencyValue } from "@/components/monitors/LatencyValue";
 import { StatusLabel } from "@/components/monitors/StatusLabel";
 import { useCopy } from "@/hooks/useCopy";
-import { formatBytes, formatClockMs, LATENCY_THRESHOLD_MS } from "@/lib/format";
-import { checkLink, isErrorCode, LATENCY_SCALE_MS, LOG_COLUMNS } from "@/lib/logColumns";
+import { formatBytes, formatLogTime } from "@/lib/format";
+import { tickHeight } from "@/lib/checkStream";
+import { checkLink, isErrorCode, LOG_COLUMNS } from "@/lib/logColumns";
 import { displayUrl } from "@/lib/monitors";
+import { STATUS_FILL } from "@/lib/status";
 import { TIMING_PHASES } from "@/lib/timing";
 import type { GridColumn } from "@/types/dataGrid";
 import type { CheckResult } from "@/types/logs";
@@ -19,7 +21,7 @@ function TimeCell({ result }: { result: CheckResult }) {
     <>
       {result.status === "down" && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-down" />}
       <span title={new Date(result.ts).toISOString()} className="font-mono text-xs text-muted">
-        {formatClockMs(result.ts)}
+        {formatLogTime(result.ts)}
       </span>
     </>
   );
@@ -39,18 +41,14 @@ function CodeCell({ code }: { code: number | null }) {
   return <span className={`font-mono text-xs ${isErrorCode(code) ? "text-down" : "text-muted"}`}>{code}</span>;
 }
 
-function latencyFill(result: CheckResult) {
-  if (result.error?.type === "timeout") return "bg-down";
-  if (result.latencyMs > LATENCY_THRESHOLD_MS) return "bg-degraded";
-  return "bg-muted";
-}
-
 function LatencyCell({ result }: { result: CheckResult }) {
-  const fill = Math.min(1, result.latencyMs / LATENCY_SCALE_MS);
   return (
     <span className="flex items-center gap-2.5">
-      <span aria-hidden className="h-1 w-10 overflow-hidden rounded-full bg-line">
-        <span className={`block h-full rounded-full ${latencyFill(result)}`} style={{ width: `${fill * 100}%` }} />
+      <span aria-hidden className="h-1.5 w-12 overflow-hidden rounded-xs bg-hover">
+        <span
+          className={`block h-full rounded-xs ${STATUS_FILL[result.status]}`}
+          style={{ width: `${tickHeight(result.latencyMs) * 100}%` }}
+        />
       </span>
       <LatencyValue ms={result.latencyMs} className="min-w-12 text-right text-xs" />
     </span>
@@ -71,7 +69,7 @@ function TimingsCell({ result }: { result: CheckResult }) {
 function ErrorCell({ error }: { error: CheckResult["error"] }) {
   if (!error) return null;
   return (
-    <span className="truncate text-muted">
+    <span title={error.message} className="truncate text-muted">
       <span className="font-medium text-down">{error.type}</span> · {error.message}
     </span>
   );
@@ -97,7 +95,6 @@ function ActionsCell({ result }: { result: CheckResult }) {
           onClick={copyLink}
         />
       </Tooltip>
-      <Button type="text" size="small" tabIndex={-1} aria-label="Open check details" icon={<LuChevronRight />} />
     </span>
   );
 }

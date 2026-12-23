@@ -13,9 +13,9 @@ export function HeaderList({ title, headers }: HeaderListProps) {
       {entries.length === 0 ? (
         <p className="text-xs text-subtle">Headers are stored for failed checks only.</p>
       ) : (
-        <dl className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-4 gap-y-1.5 font-mono text-xs">
+        <dl className="-mx-5 -mb-4 divide-y divide-line border-t border-line font-mono text-xs">
           {entries.map(([name, value]) => (
-            <div key={name} className="contents">
+            <div key={name} className="grid grid-cols-[minmax(0,9rem)_1fr] gap-4 px-5 py-2">
               <dt className="truncate text-subtle" title={name}>
                 {name}
               </dt>

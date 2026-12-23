@@ -17,20 +17,20 @@ export function TimingWaterfall({ timings }: { timings: Timings }) {
 
   return (
     <DrawerSection
-      title="Timing"
+      title="Where the time went"
       extra={
         <span className="font-mono text-xs">
           {total.toLocaleString()} <span className="text-subtle">ms total</span>
         </span>
       }
     >
-      <ol className="flex flex-col gap-1.5">
+      <ol className="-mx-5 divide-y divide-line border-y border-line">
         {bars.map((bar) => (
-          <li key={bar.key} className="grid grid-cols-[4.5rem_1fr_4rem] items-center gap-3 text-xs">
+          <li key={bar.key} className="grid h-9 grid-cols-[4.5rem_1fr_4rem] items-center gap-3 px-5 text-xs">
             <span className="text-muted">{bar.label}</span>
-            <span className="relative h-2 rounded-sm bg-hover">
+            <span className="relative h-2.5">
               <span
-                className={`absolute inset-y-0 min-w-0.5 rounded-sm ${bar.fill}`}
+                className={`absolute inset-y-0 min-w-0.5 rounded-xs ${bar.fill}`}
                 style={{ left: `${(bar.start / total) * 100}%`, width: `${(bar.duration / total) * 100}%` }}
               />
             </span>

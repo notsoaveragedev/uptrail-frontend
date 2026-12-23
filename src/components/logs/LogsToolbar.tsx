@@ -27,7 +27,7 @@ export function LogsToolbar({
   const { filters, setParam, activeFilterCount } = useLogsFilters();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
       <Button
         aria-label={isSidebarOpen ? "Hide filters" : "Show filters"}
         aria-pressed={isSidebarOpen}
@@ -36,7 +36,7 @@ export function LogsToolbar({
       >
         {!isSidebarOpen && activeFilterCount > 0 && <span className="font-mono text-xs">{activeFilterCount}</span>}
       </Button>
-      <div className="w-72">
+      <div className="min-w-48 flex-1 sm:max-w-72">
         <CustomInput
           type="search"
           size="middle"
@@ -56,7 +56,7 @@ export function LogsToolbar({
           value,
           label: value === "none" ? "No grouping" : `Group by ${GROUP_BY_LABELS[value].toLowerCase()}`,
         }))}
-        className="w-44"
+        className="w-36 sm:w-44"
       />
       <ColumnsMenu columnState={columnState} onChange={onColumnStateChange} />
       <Button aria-label="Refresh" icon={<LuRefreshCw />} onClick={onRefresh} className="ml-auto" />

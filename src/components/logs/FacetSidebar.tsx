@@ -32,7 +32,7 @@ export function FacetSidebar({ facets = EMPTY_FACETS, isStale }: FacetSidebarPro
   return (
     <aside
       aria-label="Filters"
-      className="flex w-56 shrink-0 flex-col overflow-y-auto rounded-lg border border-line bg-panel"
+      className="flex w-full flex-col overflow-y-auto border-line bg-card lg:w-52 lg:shrink-0 lg:border-r"
     >
       <FacetSection
         title="Status"

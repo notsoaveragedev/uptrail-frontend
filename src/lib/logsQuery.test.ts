@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CheckResult } from "@/types/logs";
 import { logsRangeLabel, readLogsFilters } from "./logs";
-import { runLogsQuery } from "./logsQuery";
+import { buildTimeline, runLogsQuery, TIMELINE_BUCKETS } from "./logsQuery";
 
 const HOUR = 3_600_000;
 const ANCHOR = 100 * HOUR;
@@ -57,5 +57,24 @@ describe("runLogsQuery time range", () => {
   it("labels relative and custom ranges", () => {
     expect(logsRangeLabel(readLogsFilters(new URLSearchParams("range=24h")))).toBe("Last 24h");
     expect(logsRangeLabel(readLogsFilters(new URLSearchParams(`from=${HOUR}&to=${2 * HOUR}`)))).toContain(" to ");
+  });
+});
+
+describe("buildTimeline", () => {
+  const timeline = buildTimeline(
+    [check("first", 0), { ...check("mid", 30 * 60_000), status: "down" as const }, check("last", HOUR)],
+    { from: 0, to: HOUR },
+  );
+
+  it("splits the window into equal buckets with no gaps", () => {
+    expect(timeline).toHaveLength(TIMELINE_BUCKETS);
+    expect(timeline[0]).toMatchObject({ from: 0, to: 60_000 });
+    expect(timeline.at(-1)?.to).toBe(HOUR);
+  });
+
+  it("counts every check once, including one on the last edge", () => {
+    expect(timeline[0].counts.up).toBe(1);
+    expect(timeline[30].counts.down).toBe(1);
+    expect(timeline.at(-1)?.counts.up).toBe(1);
   });
 });

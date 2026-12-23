@@ -59,6 +59,11 @@ export function formatClockMs(timestamp: number) {
   return `${formatClock(timestamp)}.${pad(new Date(timestamp).getMilliseconds(), 3)}`;
 }
 
+export function formatLogTime(timestamp: number) {
+  const isToday = new Date(timestamp).toDateString() === new Date().toDateString();
+  return isToday ? formatClockMs(timestamp) : `${formatDay(timestamp)} ${formatClock(timestamp)}`;
+}
+
 export function formatDay(timestamp: number) {
   return new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }

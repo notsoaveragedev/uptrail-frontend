@@ -193,7 +193,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   }
 
   return (
-    <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-lg border border-line bg-card">
+    <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-card">
       <div ref={frameRef} className="relative min-h-0 overflow-hidden">
         <div
           ref={scrollRef}

@@ -1,6 +1,6 @@
 import { LuScrollText } from "react-icons/lu";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "antd";
+import { Button, Drawer } from "antd";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { logsQuery } from "@/api/logs";
@@ -11,24 +11,30 @@ import { FacetSidebar } from "@/components/logs/FacetSidebar";
 import { LogDetailsDrawer } from "@/components/logs/LogDetailsDrawer";
 import { LogsGrid } from "@/components/logs/LogsGrid";
 import { LogsGroupHeader } from "@/components/logs/LogsGroupHeader";
-import { LogsHeader } from "@/components/logs/LogsHeader";
 import { LogsStatusBar } from "@/components/logs/LogsStatusBar";
+import { LogsSummary } from "@/components/logs/LogsSummary";
 import { LogsToolbar } from "@/components/logs/LogsToolbar";
 import { SavedViewsMenu } from "@/components/logs/SavedViewsMenu";
 import { useLogsFilters } from "@/hooks/useLogsFilters";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStoredState } from "@/hooks/useStoredState";
-import { defaultLogColumnState } from "@/lib/logColumns";
+import { compactLogColumnState, defaultLogColumnState } from "@/lib/logColumns";
 import { buildLogItems } from "@/lib/logsQuery";
 import type { LogsSortKey } from "@/types/logs";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { logsRangeLabel } from "@/lib/logs";
 
 export function LogsPage() {
   const { orgSlug = "" } = useParams();
   const queryClient = useQueryClient();
   const { filters, searchParams, setParam, setRange, setSort, clearFilters, activeFilterCount } = useLogsFilters();
-  const [columnState, setColumnState] = useStoredState("uptrail:logs-columns", defaultLogColumnState);
+  const isWide = useMediaQuery("(min-width: 64rem)");
+  const wideColumns = useStoredState("uptrail:logs-columns", defaultLogColumnState);
+  const compactColumns = useStoredState("uptrail:logs-columns-compact", compactLogColumnState);
+  const [columnState, setColumnState] = isWide ? wideColumns : compactColumns;
   const [isSidebarOpen, setIsSidebarOpen] = useStoredState("uptrail:logs-sidebar", true);
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const query = useInfiniteQuery(logsQuery(orgSlug, filters));
 
@@ -58,6 +64,17 @@ export function LogsPage() {
     setParam("check", key);
   }
 
+  function toggleFilters() {
+    if (isWide) setIsSidebarOpen(!isSidebarOpen);
+    else setIsFilterDrawerOpen(true);
+  }
+
+  const facetSidebar = (
+    <SectionErrorBoundary>
+      <FacetSidebar facets={summary?.facets} isStale={query.isPlaceholderData} />
+    </SectionErrorBoundary>
+  );
+
   const emptyState = (
     <EmptyState
       icon={<LuScrollText />}
@@ -74,13 +91,10 @@ export function LogsPage() {
   return (
     <>
       <title>Logs · Uptrail</title>
-      <div className="flex h-[calc(100dvh-6.5rem)] min-h-[36rem] flex-col gap-4">
-        <LogsHeader
-          rangeLabel={logsRangeLabel(filters)}
-          total={summary?.total ?? null}
-          failed={summary?.failed ?? 0}
-          p95LatencyMs={summary?.p95LatencyMs ?? 0}
-          onShowFailed={() => setParam("status", ["down"])}
+      <div className="flex flex-col gap-4 lg:h-[calc(100dvh-6.5rem)] lg:min-h-[44rem]">
+        <PageHeader
+          title="Logs"
+          titleSuffix={logsRangeLabel(filters)}
           actions={
             <>
               <SavedViewsMenu columnState={columnState} onColumnStateChange={setColumnState} />
@@ -88,56 +102,66 @@ export function LogsPage() {
             </>
           }
         />
-
         <SectionErrorBoundary>
-          <LogsToolbar
-            isSidebarOpen={isSidebarOpen}
-            onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-            columnState={columnState}
-            onColumnStateChange={setColumnState}
-            onRefresh={() => queryClient.invalidateQueries({ queryKey: ["logs", orgSlug] })}
-          />
+          <LogsSummary summary={summary} isStale={query.isPlaceholderData} />
         </SectionErrorBoundary>
-        <ActiveFilterChips />
 
-        <div className="flex min-h-0 flex-1 gap-4">
-          {isSidebarOpen && (
-            <SectionErrorBoundary>
-              <FacetSidebar facets={summary?.facets} isStale={query.isPlaceholderData} />
-            </SectionErrorBoundary>
-          )}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <SectionErrorBoundary>
-              <LogsGrid
-                columnState={columnState}
-                onColumnStateChange={setColumnState}
-                items={items}
-                rowCount={summary?.total ?? 0}
-                sort={filters.sort}
-                onSortChange={(sort) => setSort(sort.key as LogsSortKey, sort.isDescending)}
-                hasMore={query.hasNextPage}
-                isFetchingMore={query.isFetchingNextPage}
-                onEndReached={() => query.fetchNextPage()}
-                isLoading={query.isPending}
-                activeRowKey={activeRowKey}
-                onOpenRow={openRow}
-                collapsedGroups={collapsedGroups}
-                onToggleGroup={toggleGroup}
-                emptyState={emptyState}
-                footer={
-                  <LogsStatusBar
-                    loaded={loaded}
-                    total={summary?.total ?? 0}
-                    isFetching={query.isFetching}
-                    hasMore={query.hasNextPage}
-                  />
-                }
-              />
-            </SectionErrorBoundary>
+        <div className="flex h-[80dvh] min-h-[32rem] flex-col overflow-hidden rounded-lg border border-line bg-card lg:h-auto lg:min-h-0 lg:flex-1">
+          <SectionErrorBoundary>
+            <LogsToolbar
+              isSidebarOpen={isWide && isSidebarOpen}
+              onToggleSidebar={toggleFilters}
+              columnState={columnState}
+              onColumnStateChange={setColumnState}
+              onRefresh={() => queryClient.invalidateQueries({ queryKey: ["logs", orgSlug] })}
+            />
+          </SectionErrorBoundary>
+          <ActiveFilterChips />
+          <div className="flex min-h-0 flex-1">
+            {isWide && isSidebarOpen && facetSidebar}
+            <div className="flex min-w-0 flex-1 flex-col">
+              <SectionErrorBoundary>
+                <LogsGrid
+                  columnState={columnState}
+                  onColumnStateChange={setColumnState}
+                  items={items}
+                  rowCount={summary?.total ?? 0}
+                  sort={filters.sort}
+                  onSortChange={(sort) => setSort(sort.key as LogsSortKey, sort.isDescending)}
+                  hasMore={query.hasNextPage}
+                  isFetchingMore={query.isFetchingNextPage}
+                  onEndReached={() => query.fetchNextPage()}
+                  isLoading={query.isPending}
+                  activeRowKey={activeRowKey}
+                  onOpenRow={openRow}
+                  collapsedGroups={collapsedGroups}
+                  onToggleGroup={toggleGroup}
+                  emptyState={emptyState}
+                  footer={
+                    <LogsStatusBar
+                      loaded={loaded}
+                      total={summary?.total ?? 0}
+                      isFetching={query.isFetching}
+                      hasMore={query.hasNextPage}
+                    />
+                  }
+                />
+              </SectionErrorBoundary>
+            </div>
           </div>
         </div>
       </div>
 
+      <Drawer
+        open={!isWide && isFilterDrawerOpen}
+        onClose={() => setIsFilterDrawerOpen(false)}
+        placement="left"
+        size="20rem"
+        title="Filters"
+        styles={{ body: { padding: 0 } }}
+      >
+        {facetSidebar}
+      </Drawer>
       <LogDetailsDrawer
         resultId={activeRowKey}
         onClose={() => openRow(null)}

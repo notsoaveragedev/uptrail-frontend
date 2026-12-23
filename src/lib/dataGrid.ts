@@ -202,9 +202,9 @@ export function measureColumnWidth(scroller: HTMLElement, key: string, remPx: nu
 }
 
 const PIN_EDGE_CLASS = {
-  left: "border-r border-line-strong after:pointer-events-none after:absolute after:inset-y-0 after:-right-2 after:w-2 after:bg-linear-to-r after:from-black/25 after:to-transparent after:opacity-0 after:transition-opacity group-data-overflow-left/grid:after:opacity-100",
+  left: "border-r border-line after:pointer-events-none after:absolute after:inset-y-0 after:-right-2 after:w-2 after:bg-linear-to-r after:from-black/8 after:to-transparent after:opacity-0 after:transition-opacity group-data-overflow-left/grid:after:opacity-100",
   right:
-    "border-l border-line-strong after:pointer-events-none after:absolute after:inset-y-0 after:-left-2 after:w-2 after:bg-linear-to-l after:from-black/25 after:to-transparent after:opacity-0 after:transition-opacity group-data-overflow-right/grid:after:opacity-100",
+    "border-l border-line after:pointer-events-none after:absolute after:inset-y-0 after:-left-2 after:w-2 after:bg-linear-to-l after:from-black/8 after:to-transparent after:opacity-0 after:transition-opacity group-data-overflow-right/grid:after:opacity-100",
 };
 
 const PIN_SURFACE_CLASS = {

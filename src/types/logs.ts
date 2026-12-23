@@ -62,6 +62,8 @@ export type LogsGroup = {
   recent: CheckStatus[];
 };
 
+export type LogsBucket = { from: number; to: number; counts: Record<CheckStatus, number> };
+
 export type LogsPage = {
   items: CheckResult[];
   nextCursor: number | null;
@@ -70,4 +72,5 @@ export type LogsPage = {
   p95LatencyMs: number;
   facets: FacetCounts;
   groups: LogsGroup[];
+  timeline: LogsBucket[];
 };

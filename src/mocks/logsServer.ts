@@ -1,5 +1,5 @@
 import { LATENCY_THRESHOLD_MS } from "@/lib/format";
-import { percentile, runLogsQuery, summarizeGroups } from "@/lib/logsQuery";
+import { buildTimeline, logsWindow, percentile, runLogsQuery, summarizeGroups } from "@/lib/logsQuery";
 import type { CheckResult, CheckResultDetail, LogsFilters, LogsPage } from "@/types/logs";
 import { generateCheckResults } from "./checkResults";
 
@@ -19,6 +19,7 @@ function buildResult(filters: LogsFilters) {
     matched,
     facets,
     groups: summarizeGroups(matched, filters),
+    timeline: buildTimeline(matched, logsWindow(filters, LOGS_ANCHOR)),
     failed: matched.filter((result) => result.status === "down").length,
     p95LatencyMs: percentile(
       matched.map((result) => result.latencyMs),
