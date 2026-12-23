@@ -266,7 +266,7 @@
     }
   }
 
-  :root:has([data-page="landing"]) {
+  :root:has([data-page="landing"], [data-page="auth"]) {
     --font-sans: "Geist Variable", system-ui, sans-serif;
     --font-display: var(--font-sans);
     --font-mono: "Geist Mono Variable", ui-monospace, monospace;

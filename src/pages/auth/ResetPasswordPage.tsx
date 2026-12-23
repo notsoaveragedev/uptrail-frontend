@@ -6,6 +6,7 @@ import { NewPasswordField } from "@/components/auth/NewPasswordField";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
 import { useToast } from "@/hooks/useToast";
+import { getFormTrace } from "@/lib/authTrace";
 import { fakeRequest } from "@/lib/fakeRequest";
 import { readEnum } from "@/lib/searchParams";
 import { resetPasswordSchema } from "@/lib/schemas";
@@ -31,11 +32,11 @@ export function ResetPasswordPage() {
     return (
       <AuthNotice
         tone="warning"
-        route="POST /auth/reset-password · 410"
-        title="This reset link has expired."
+        trace={{ flow: "resetPassword", phase: "failed", status: "410 Gone" }}
+        title="This reset link has expired"
         description="Reset links last 1 hour. Request a new one to continue."
       >
-        <Button type="primary" size="large" block onClick={() => navigate("/forgot-password")}>
+        <Button type="primary" size="large" shape="round" block onClick={() => navigate("/forgot-password")}>
           Request a new link
         </Button>
       </AuthNotice>
@@ -45,8 +46,8 @@ export function ResetPasswordPage() {
   return (
     <>
       <AuthHeading
-        route="POST /auth/reset-password"
-        title="Choose a new password."
+        trace={getFormTrace("resetPassword", isPending, formError && "400 Bad Request")}
+        title="Choose a new password"
         description="This also signs you out on every other device."
       />
 
@@ -62,7 +63,7 @@ export function ResetPasswordPage() {
 
         {formError && <Alert type="error" showIcon title={formError} />}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={isPending} className="mt-2">
+        <Button type="primary" htmlType="submit" size="large" shape="round" block loading={isPending} className="mt-2">
           Update password
         </Button>
       </form>

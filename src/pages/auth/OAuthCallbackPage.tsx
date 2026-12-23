@@ -19,6 +19,7 @@ export function OAuthCallbackPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const state = readEnum(searchParams, "state", STATES, "signing-in");
   const provider = searchParams.get("provider") === "google" ? "google" : "github";
+  const flow = provider === "google" ? "oauthGoogle" : "oauthGithub";
   const providerName = provider === "google" ? "Google" : "GitHub";
 
   const { formProps, fieldErrors, formError, isPending } = useForm({
@@ -48,11 +49,11 @@ export function OAuthCallbackPage() {
     return (
       <AuthNotice
         tone="error"
-        route={`GET /auth/oauth/${provider}/callback · 401`}
-        title={`${providerName} didn't let us in.`}
+        trace={{ flow, phase: "failed", status: "401 Unauthorized" }}
+        title={`${providerName} didn't sign you in`}
         description="You cancelled the request, or it timed out. Nothing was changed."
       >
-        <Button type="primary" size="large" block onClick={() => setSearchParams({ provider })}>
+        <Button type="primary" size="large" shape="round" block onClick={() => setSearchParams({ provider })}>
           Try again
         </Button>
         <Link to="/login" className="text-muted hover:text-ink">
@@ -66,8 +67,8 @@ export function OAuthCallbackPage() {
     return (
       <AuthNotice
         tone="info"
-        route={`GET /auth/oauth/${provider}/callback · 409`}
-        title="You already have an account."
+        trace={isPending ? { flow, phase: "sending" } : { flow, phase: "failed", status: "409 Conflict" }}
+        title="You already have an account"
         description={
           <>
             <span className="text-ink">arjun@pixelcraft.io</span> signs in with a password. Enter it once to link{" "}
@@ -85,7 +86,7 @@ export function OAuthCallbackPage() {
             error={fieldErrors.password}
           />
           {formError && <Alert type="error" showIcon title={formError} />}
-          <Button type="primary" htmlType="submit" size="large" block loading={isPending}>
+          <Button type="primary" htmlType="submit" size="large" shape="round" block loading={isPending}>
             Link and sign in
           </Button>
         </form>
@@ -96,7 +97,7 @@ export function OAuthCallbackPage() {
   return (
     <AuthNotice
       tone="pending"
-      route={`GET /auth/oauth/${provider}/callback`}
+      trace={{ flow, phase: "sending" }}
       title={`Signing you in with ${providerName}…`}
       description="Hang tight, we're confirming your account."
     />

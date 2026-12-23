@@ -5,12 +5,17 @@ import { AuthHeading } from "@/components/auth/AuthHeading";
 import { AuthNotice } from "@/components/auth/AuthNotice";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useToast } from "@/hooks/useToast";
+import { getFormTrace, type AuthTrace } from "@/lib/authTrace";
 import { fakeRequest } from "@/lib/fakeRequest";
 import { DEFAULT_APP_PATH } from "@/lib/safeRedirect";
 import { readEnum } from "@/lib/searchParams";
 import { startSession } from "@/lib/session";
 
 const STATES = ["valid", "signed-out", "expired", "revoked", "member", "mismatch"] as const;
+
+function failedTrace(status: string): AuthTrace {
+  return { flow: "invite", phase: "failed", status };
+}
 
 export function InvitePage() {
   const navigate = useNavigate();
@@ -21,7 +26,6 @@ export function InvitePage() {
   const state = readEnum(searchParams, "state", STATES, "valid");
   const [isAccepting, startAccepting] = useTransition();
   const next = encodeURIComponent(`/invite/${token}`);
-  const route = `POST /invites/${token}/accept`;
 
   function accept() {
     startAccepting(async () => {
@@ -57,8 +61,8 @@ export function InvitePage() {
     return (
       <AuthNotice
         tone="warning"
-        route={`${route} · 410`}
-        title="This invite has expired."
+        trace={failedTrace("410 Gone")}
+        title="This invite has expired"
         description="It expired on Sep 20. Ask Meera Iyer to send you a new one."
       />
     );
@@ -68,8 +72,8 @@ export function InvitePage() {
     return (
       <AuthNotice
         tone="error"
-        route={`${route} · 404`}
-        title="This invite was withdrawn."
+        trace={failedTrace("404 Not Found")}
+        title="This invite was withdrawn"
         description="Meera Iyer cancelled it. Reach out to them if you think this is a mistake."
       />
     );
@@ -79,11 +83,11 @@ export function InvitePage() {
     return (
       <AuthNotice
         tone="success"
-        route={`${route} · 409`}
-        title="You're already in Pixelcraft Studio."
+        trace={failedTrace("409 Conflict")}
+        title="You're already in Pixelcraft Studio"
         description="This invite was for an account that's already a member."
       >
-        <Button type="primary" size="large" block onClick={() => navigate(DEFAULT_APP_PATH)}>
+        <Button type="primary" size="large" shape="round" block onClick={() => navigate(DEFAULT_APP_PATH)}>
           Open Pixelcraft Studio
         </Button>
       </AuthNotice>
@@ -93,9 +97,9 @@ export function InvitePage() {
   if (state === "mismatch") {
     return (
       <AuthNotice
-        tone="warning"
-        route={`${route} · 403`}
-        title="This invite is for another email."
+        tone="info"
+        trace={failedTrace("403 Forbidden")}
+        title="This invite is for another email"
         description={
           <>
             It was sent to <span className="text-ink">arjun@pixelcraft.io</span>, but you're signed in as{" "}
@@ -103,7 +107,7 @@ export function InvitePage() {
           </>
         }
       >
-        <Button type="primary" size="large" block onClick={switchAccount}>
+        <Button type="primary" size="large" shape="round" block onClick={switchAccount}>
           Switch account
         </Button>
       </AuthNotice>
@@ -113,13 +117,13 @@ export function InvitePage() {
   return (
     <>
       <AuthHeading
-        route={route}
-        title="Join Pixelcraft Studio on Uptrail."
-        description="Meera Iyer invited you to their team."
+        trace={getFormTrace("invite", isAccepting)}
+        title="Join Pixelcraft Studio"
+        description="Meera Iyer invited you to their team on Uptrail."
       />
 
       <div className="mb-6 flex items-center gap-3 rounded-lg border border-line bg-card p-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent font-semibold text-on-accent">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent-soft font-medium text-accent">
           PS
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -131,19 +135,19 @@ export function InvitePage() {
 
       {state === "signed-out" ? (
         <div className="flex flex-col gap-3">
-          <Button type="primary" size="large" block onClick={() => navigate(`/signup?next=${next}`)}>
+          <Button type="primary" size="large" shape="round" block onClick={() => navigate(`/signup?next=${next}`)}>
             Sign up to join
           </Button>
-          <Button size="large" block onClick={() => navigate(`/login?next=${next}`)}>
+          <Button size="large" shape="round" block onClick={() => navigate(`/login?next=${next}`)}>
             I have an account
           </Button>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <Button type="primary" size="large" block loading={isAccepting} onClick={accept}>
+          <Button type="primary" size="large" shape="round" block loading={isAccepting} onClick={accept}>
             Accept invite
           </Button>
-          <Button size="large" block onClick={decline}>
+          <Button size="large" shape="round" block onClick={decline}>
             Decline
           </Button>
         </div>

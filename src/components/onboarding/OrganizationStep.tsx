@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "antd";
 import { useState } from "react";
 import { slugAvailabilityQuery } from "@/api/org";
-import { AuthHeading } from "@/components/auth/AuthHeading";
+import { StepHeading } from "./StepHeading";
 import { SlugField } from "@/components/settings/SlugField";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
@@ -34,7 +34,7 @@ export function OrganizationStep({ value, onChange, onNext }: OrganizationStepPr
 
   return (
     <form {...formProps}>
-      <AuthHeading
+      <StepHeading
         route="POST /orgs"
         title="Name your workspace."
         description="Your team, monitors and status pages live here. You can rename it later."

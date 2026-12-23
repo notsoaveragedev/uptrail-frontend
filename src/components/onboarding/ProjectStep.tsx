@@ -1,6 +1,6 @@
 import { Button } from "antd";
 import { useState } from "react";
-import { AuthHeading } from "@/components/auth/AuthHeading";
+import { StepHeading } from "./StepHeading";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
 import { slugify } from "@/lib/format";
@@ -25,7 +25,7 @@ export function ProjectStep({ orgSlug, value, onChange, onBack, onNext }: Projec
 
   return (
     <form {...formProps}>
-      <AuthHeading
+      <StepHeading
         route={`POST /orgs/${orgSlug}/projects`}
         title="Name your first project."
         description="Projects group monitors by product or client. Most teams start with Production."

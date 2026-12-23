@@ -2,6 +2,7 @@ import { Input } from "antd";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { FieldShell } from "@/components/ui/FieldShell";
+import { useAuthTraceActions } from "./trace/AuthTraceContext";
 
 type OtpFieldProps = {
   error?: string;
@@ -12,6 +13,12 @@ export function OtpField({ error, onComplete }: OtpFieldProps) {
   const labelId = useId();
   const messageId = useId();
   const [code, setCode] = useState("");
+  const { setValue } = useAuthTraceActions();
+
+  function update(cells: string[]) {
+    setCode(cells.join(""));
+    setValue("code", cells.join(""));
+  }
 
   function complete(value: string) {
     flushSync(() => setCode(value));
@@ -29,7 +36,7 @@ export function OtpField({ error, onComplete }: OtpFieldProps) {
           inputMode="numeric"
           status={error ? "error" : undefined}
           formatter={(value) => value.replace(/\D/g, "")}
-          onInput={(cells) => setCode(cells.join(""))}
+          onInput={update}
           onChange={complete}
         />
       </div>

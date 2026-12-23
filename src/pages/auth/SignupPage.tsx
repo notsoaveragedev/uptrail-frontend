@@ -5,8 +5,11 @@ import { NewPasswordField } from "@/components/auth/NewPasswordField";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
+import { getFormTrace } from "@/lib/authTrace";
 import { fakeRequest } from "@/lib/fakeRequest";
 import { signupSchema } from "@/lib/schemas";
+
+const EMAIL_TAKEN = "An account with this email already exists.";
 
 export function SignupPage() {
   const navigate = useNavigate();
@@ -16,18 +19,20 @@ export function SignupPage() {
     onSubmit: async ({ email }) => {
       await fakeRequest();
       if (email.includes("taken")) {
-        setFieldErrors({ email: "An account with this email already exists." });
+        setFieldErrors({ email: EMAIL_TAKEN });
         return;
       }
       navigate(`/verify-email?state=sent&email=${encodeURIComponent(email)}`);
     },
   });
 
+  const isEmailTaken = fieldErrors.email === EMAIL_TAKEN;
+
   return (
     <>
       <AuthHeading
-        route="POST /auth/register"
-        title="Start a trail."
+        trace={getFormTrace("signup", isPending, isEmailTaken && "409 Conflict")}
+        title="Create your account"
         description="Free for 10 monitors and a public status page. No card needed."
       />
       <OAuthButtons />
@@ -46,7 +51,7 @@ export function SignupPage() {
 
         {formError && <Alert type="error" showIcon title={formError} />}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={isPending} className="mt-2">
+        <Button type="primary" htmlType="submit" size="large" shape="round" block loading={isPending} className="mt-2">
           Create account
         </Button>
       </form>

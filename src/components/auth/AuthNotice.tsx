@@ -1,33 +1,34 @@
 import type { ReactNode } from "react";
-import { LuCircleCheck, LuCircleX, LuClock, LuMail } from "react-icons/lu";
+import { LuCheck, LuClock, LuMail, LuX } from "react-icons/lu";
 import { Loader } from "@/components/ui/Loader";
+import type { AuthTrace } from "@/lib/authTrace";
 import { AuthHeading } from "./AuthHeading";
 
-type Tone = "pending" | "info" | "success" | "warning" | "error";
-
-const TONE_ICONS: Record<Tone, ReactNode> = {
-  pending: <Loader label="Working" />,
-  info: <LuMail className="text-muted" />,
-  success: <LuCircleCheck className="text-up" />,
-  warning: <LuClock className="text-degraded" />,
-  error: <LuCircleX className="text-down" />,
+const TONES = {
+  pending: { icon: <Loader label="Working" className="text-accent" />, className: "bg-accent-soft" },
+  info: { icon: <LuMail />, className: "bg-accent-soft text-accent" },
+  success: { icon: <LuCheck />, className: "bg-up-soft text-up" },
+  warning: { icon: <LuClock />, className: "bg-degraded-soft text-degraded" },
+  error: { icon: <LuX />, className: "bg-down-soft text-down" },
 };
 
 type AuthNoticeProps = {
-  tone: Tone;
-  route: string;
+  tone: keyof typeof TONES;
+  trace: AuthTrace;
   title: string;
   description: ReactNode;
   children?: ReactNode;
 };
 
-export function AuthNotice({ tone, route, title, description, children }: AuthNoticeProps) {
+export function AuthNotice({ tone, trace, title, description, children }: AuthNoticeProps) {
+  const { icon, className } = TONES[tone];
+
   return (
     <>
-      <span className="mb-6 flex size-10 items-center justify-center rounded-lg border border-line bg-card [&_svg]:size-5">
-        {TONE_ICONS[tone]}
+      <span className={`mb-6 flex size-11 items-center justify-center rounded-lg [&_svg]:size-5 ${className}`}>
+        {icon}
       </span>
-      <AuthHeading route={route} title={title} description={description} />
+      <AuthHeading trace={trace} title={title} description={description} />
       {children && <div className="flex flex-col gap-3">{children}</div>}
     </>
   );

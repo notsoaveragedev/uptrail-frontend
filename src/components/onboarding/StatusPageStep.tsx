@@ -1,5 +1,5 @@
 import { LuGlobe } from "react-icons/lu";
-import { AuthHeading } from "@/components/auth/AuthHeading";
+import { StepHeading } from "./StepHeading";
 import { SwitchField } from "@/components/ui/SwitchField";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
@@ -23,7 +23,7 @@ export function StatusPageStep({ value, isFinishing, onChange, onBack, onFinish 
 
   return (
     <form {...formProps}>
-      <AuthHeading
+      <StepHeading
         route="POST /status-pages"
         title="Want a public status page?"
         description="Show your users what's up and what's down. Served from a CDN, free on every plan."

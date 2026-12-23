@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LuSlack } from "react-icons/lu";
-import { AuthHeading } from "@/components/auth/AuthHeading";
+import { StepHeading } from "./StepHeading";
 import { SwitchField } from "@/components/ui/SwitchField";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
@@ -31,7 +31,7 @@ export function AlertsStep({ value, hasMonitor, onChange, onBack, onSkip, onNext
 
   return (
     <form {...formProps}>
-      <AuthHeading
+      <StepHeading
         route="POST /alerts/channels"
         title="Where should alerts go?"
         description={

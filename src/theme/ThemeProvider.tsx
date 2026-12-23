@@ -5,8 +5,9 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStoredState } from "@/hooks/useStoredState";
 import { readJson } from "@/lib/storage";
 import { getAntdTheme } from "./antdTheme";
+import { isLightOnlyPath } from "./lightOnlyPaths";
+import { landingPalette, type ThemeMode } from "./palette";
 import { THEME_STORAGE_KEY, ThemeContext, type ThemePreference } from "./ThemeContext";
-import type { ThemeMode } from "./palette";
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
 
@@ -23,7 +24,9 @@ function resolve(preference: ThemePreference, prefersLight: boolean): ThemeMode 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setStoredPreference] = useStoredState(THEME_STORAGE_KEY, readPreference());
   const prefersLight = useMediaQuery(LIGHT_QUERY);
-  const [forcedMode, setForcedMode] = useState<ThemeMode | null>(() => (location.pathname === "/" ? "light" : null));
+  const [forcedMode, setForcedMode] = useState<ThemeMode | null>(() =>
+    isLightOnlyPath(location.pathname) ? "light" : null,
+  );
   const mode = forcedMode ?? resolve(preference, prefersLight);
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       toggleMode: () => setPreference(mode === "dark" ? "light" : "dark"),
     };
   }, [mode, preference, prefersLight, setStoredPreference]);
-  const antdTheme = useMemo(() => getAntdTheme(mode), [mode]);
+  const antdTheme = useMemo(() => getAntdTheme(mode, forcedMode ? landingPalette : undefined), [mode, forcedMode]);
 
   return (
     <ThemeContext value={value}>

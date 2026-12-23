@@ -5,6 +5,7 @@ import { AuthHeading } from "@/components/auth/AuthHeading";
 import { OtpField } from "@/components/auth/OtpField";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
+import { getFormTrace } from "@/lib/authTrace";
 import { fakeFailure, fakeRequest } from "@/lib/fakeRequest";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { backupCodeSchema, twoFactorSchema } from "@/lib/schemas";
@@ -30,12 +31,13 @@ export function TwoFactorPage() {
   return (
     <>
       <AuthHeading
-        route="POST /auth/login/2fa"
-        title="One more check."
+        trace={getFormTrace(isBackupCode ? "backupCode" : "twoFactor", isPending, formError && "401 Unauthorized")}
+        title="Enter your code"
         autoFocus={false}
         description={
           <>
-            Enter the 6-digit code from your authenticator app for <span className="text-ink">{email}</span>.
+            {isBackupCode ? "Use one of the backup codes you saved for" : "Open your authenticator app for"}{" "}
+            <span className="text-ink">{email}</span>.
           </>
         }
       />
@@ -58,7 +60,7 @@ export function TwoFactorPage() {
 
         {formError && <Alert type="error" showIcon title={formError} />}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={isPending} className="mt-2">
+        <Button type="primary" htmlType="submit" size="large" shape="round" block loading={isPending} className="mt-2">
           Verify
         </Button>
       </form>

@@ -1,14 +1,17 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import type { AuthTrace } from "@/lib/authTrace";
+import { useReportTrace } from "./trace/AuthTraceContext";
 
 type AuthHeadingProps = {
-  route: string;
+  trace: AuthTrace;
   title: string;
   description?: ReactNode;
   autoFocus?: boolean;
 };
 
-export function AuthHeading({ route, title, description, autoFocus = true }: AuthHeadingProps) {
+export function AuthHeading({ trace, title, description, autoFocus = true }: AuthHeadingProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  useReportTrace(trace);
 
   useEffect(() => {
     if (autoFocus) titleRef.current?.focus();
@@ -16,13 +19,11 @@ export function AuthHeading({ route, title, description, autoFocus = true }: Aut
 
   return (
     <header className="mb-8">
-      <p aria-hidden className="font-mono text-xs text-subtle">
-        {route}
-      </p>
-      <h1 ref={titleRef} tabIndex={-1} className="mt-3 text-lg font-semibold tracking-tight outline-none">
+      <title>{`${title} · Uptrail`}</title>
+      <h1 ref={titleRef} tabIndex={-1} className="display text-headline-sm outline-none sm:text-hero-sm">
         {title}
       </h1>
-      {description && <p className="mt-1.5 text-muted">{description}</p>}
+      {description && <p className="mt-3 text-body text-pretty text-muted">{description}</p>}
     </header>
   );
 }

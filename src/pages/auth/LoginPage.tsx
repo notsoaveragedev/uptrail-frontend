@@ -4,6 +4,7 @@ import { AuthHeading } from "@/components/auth/AuthHeading";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
+import { getFormTrace } from "@/lib/authTrace";
 import { fakeFailure, fakeRequest } from "@/lib/fakeRequest";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { loginSchema } from "@/lib/schemas";
@@ -30,9 +31,9 @@ export function LoginPage() {
   return (
     <>
       <AuthHeading
-        route="POST /auth/login"
-        title="Pick up the trail."
-        description="Sign in to see what your monitors saw."
+        trace={getFormTrace("login", isPending, formError && "401 Unauthorized")}
+        title="Sign in to Uptrail"
+        description="See what your monitors caught while you were away."
       />
       <OAuthButtons />
 
@@ -61,7 +62,7 @@ export function LoginPage() {
 
         {formError && <Alert type="error" showIcon title={formError} />}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={isPending} className="mt-2">
+        <Button type="primary" htmlType="submit" size="large" shape="round" block loading={isPending} className="mt-2">
           Sign in
         </Button>
       </form>

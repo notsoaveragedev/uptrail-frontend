@@ -1,7 +1,7 @@
 import { Alert, Button, Segmented } from "antd";
 import { useState } from "react";
 import { LuPlay } from "react-icons/lu";
-import { AuthHeading } from "@/components/auth/AuthHeading";
+import { StepHeading } from "./StepHeading";
 import { StatusBadge } from "@/components/monitors/StatusBadge";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { FieldShell } from "@/components/ui/FieldShell";
@@ -50,7 +50,7 @@ export function MonitorStep({ value, onChange, onTested, onBack, onSkip, onNext 
 
   return (
     <form {...formProps}>
-      <AuthHeading
+      <StepHeading
         route="POST /monitors"
         title="What should we watch?"
         description="Paste a URL. We'll check it from Mumbai, Frankfurt and Virginia and keep a 90-day history."

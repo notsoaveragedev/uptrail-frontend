@@ -39,7 +39,7 @@ export function VerifyEmailPage() {
     return (
       <AuthNotice
         tone="pending"
-        route="POST /auth/verify-email"
+        trace={{ flow: "verifyEmail", phase: "sending" }}
         title="Checking your link…"
         description="This only takes a moment."
       />
@@ -50,15 +50,15 @@ export function VerifyEmailPage() {
     return (
       <AuthNotice
         tone="info"
-        route="POST /auth/register · 201"
-        title="Check your inbox."
+        trace={{ flow: "signup", phase: "done" }}
+        title="Check your inbox"
         description={
           <>
             We sent a verification link to <span className="text-ink">{email}</span>. It expires in 24 hours.
           </>
         }
       >
-        <Button size="large" block loading={isSending} onClick={resend}>
+        <Button size="large" shape="round" block loading={isSending} onClick={resend}>
           Resend email
         </Button>
         <Link to="/signup" className="text-muted hover:text-ink">
@@ -72,11 +72,11 @@ export function VerifyEmailPage() {
     return (
       <AuthNotice
         tone="warning"
-        route="POST /auth/verify-email · 410"
-        title="This link has expired."
+        trace={{ flow: "verifyEmail", phase: "failed", status: "410 Gone" }}
+        title="This link has expired"
         description="Verification links last 24 hours. We'll send you a fresh one."
       >
-        <Button type="primary" size="large" block loading={isSending} onClick={resend}>
+        <Button type="primary" size="large" shape="round" block loading={isSending} onClick={resend}>
           Send a new link
         </Button>
       </AuthNotice>
@@ -86,9 +86,9 @@ export function VerifyEmailPage() {
   return (
     <AuthNotice
       tone="success"
-      route="POST /auth/verify-email · 200"
-      title="You're verified."
-      description="Your email is confirmed. Let's add your first monitor."
+      trace={{ flow: "verifyEmail", phase: "done" }}
+      title="Your email is verified"
+      description="Next, name your workspace and add your first monitor."
     >
       <Button
         type="primary"

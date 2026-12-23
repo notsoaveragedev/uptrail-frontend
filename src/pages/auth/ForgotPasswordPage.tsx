@@ -5,6 +5,7 @@ import { AuthHeading } from "@/components/auth/AuthHeading";
 import { AuthNotice } from "@/components/auth/AuthNotice";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
+import { getFormTrace } from "@/lib/authTrace";
 import { fakeRequest } from "@/lib/fakeRequest";
 import { forgotPasswordSchema } from "@/lib/schemas";
 
@@ -23,8 +24,8 @@ export function ForgotPasswordPage() {
     return (
       <AuthNotice
         tone="info"
-        route="POST /auth/forgot-password · 200"
-        title="Check your inbox."
+        trace={{ flow: "forgotPassword", phase: "done" }}
+        title="Check your inbox"
         description={
           <>
             If an account exists for <span className="text-ink">{sentTo}</span>, a reset link is on its way. It expires
@@ -42,8 +43,8 @@ export function ForgotPasswordPage() {
   return (
     <>
       <AuthHeading
-        route="POST /auth/forgot-password"
-        title="Reset your password."
+        trace={getFormTrace("forgotPassword", isPending, formError && "429 Too Many Requests")}
+        title="Reset your password"
         description="Enter your email and we'll send you a reset link."
       />
 
@@ -59,7 +60,7 @@ export function ForgotPasswordPage() {
 
         {formError && <Alert type="error" showIcon title={formError} />}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={isPending} className="mt-2">
+        <Button type="primary" htmlType="submit" size="large" shape="round" block loading={isPending} className="mt-2">
           Send reset link
         </Button>
       </form>
