@@ -17,13 +17,7 @@ export function UsageMeter({ label, used, limit, caption }: UsageMeterProps) {
   return (
     <UsageRow
       label={label}
-      badge={
-        level !== "ok" && (
-          <span className={`text-caps font-semibold tracking-widest uppercase ${USAGE_TEXT[level]}`}>
-            {USAGE_LABEL[level]}
-          </span>
-        )
-      }
+      badge={level !== "ok" && <span className={`text-xs font-medium ${USAGE_TEXT[level]}`}>{USAGE_LABEL[level]}</span>}
       value={
         <>
           <span className={USAGE_TEXT[level]}>{used}</span>

@@ -31,7 +31,7 @@ export function GridHeader<Row>({
       <div
         role="row"
         aria-rowindex={1}
-        className="flex h-9 border-b border-line bg-panel text-caps font-medium tracking-wider text-subtle uppercase"
+        className="flex h-9 border-b border-line bg-panel text-xs font-medium text-subtle"
       >
         {columns.map((column) => (
           <Fragment key={column.key}>

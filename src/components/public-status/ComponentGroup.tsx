@@ -39,7 +39,7 @@ export function ComponentGroup({
             aria-hidden
             className={`size-4 shrink-0 text-subtle transition-transform ${isOpen ? "rotate-90" : ""}`}
           />
-          <span className="text-md font-semibold">{name}</span>
+          <span className="text-md font-medium">{name}</span>
           <span className="text-xs text-subtle">
             {components.length} {components.length === 1 ? "component" : "components"}
           </span>

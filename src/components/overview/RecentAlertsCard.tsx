@@ -23,9 +23,9 @@ export function RecentAlertsCard({ alerts }: { alerts: AlertEvent[] }) {
 
   return (
     <Card title="Recent alerts" extra={<Link to={paths.alerts(orgSlug)}>View all</Link>}>
-      <ul className="divide-y divide-line px-4 pb-1">
+      <ul className="divide-y divide-line border-t border-line">
         {alerts.map((alert) => (
-          <li key={alert.id} className="py-2.5">
+          <li key={alert.id} className="px-4 py-3">
             <p className="truncate font-mono text-xs text-ink">{alert.rule}</p>
             <div className="mt-1 flex items-center justify-between gap-2 text-xs">
               <span className="text-subtle">

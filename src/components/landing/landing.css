@@ -48,18 +48,6 @@
     animation: wire-pulse 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite backwards;
   }
 
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3125rem;
-    padding: 0.25rem 0.4375rem;
-    border-radius: 0.25rem;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1;
-    white-space: nowrap;
-  }
-
   @keyframes wire-pulse {
     to {
       stroke-dashoffset: -88;

@@ -28,7 +28,7 @@ export function ImportStep({
   if (!isDone) {
     return (
       <div className="flex flex-col items-center gap-4 px-5 py-16">
-        <h2 className="text-md font-semibold">Importing monitors…</h2>
+        <h2 className="text-md font-medium">Importing monitors…</h2>
         <div className="w-full max-w-md">
           <Progress percent={percent} showInfo={false} strokeColor="var(--accent)" aria-label="Import progress" />
           <div className="mt-1 flex justify-between gap-3 text-xs text-subtle">
@@ -48,17 +48,17 @@ export function ImportStep({
         <LuCircleCheck aria-hidden className="size-5 text-up" />
       </span>
       <div className="flex flex-col gap-1">
-        <h2 className="text-md font-semibold">{plural(completed, "monitor")} imported</h2>
+        <h2 className="text-md font-medium">{plural(completed, "monitor")} imported</h2>
         <p className="text-muted">They'll run their first checks within a minute.</p>
       </div>
 
       <dl className="grid w-full max-w-sm grid-cols-2 overflow-hidden rounded-lg border border-line text-left">
         <div className="border-r border-line px-4 py-3">
-          <dt className="text-caps font-semibold tracking-wider text-subtle uppercase">Imported</dt>
+          <dt className="text-xs font-medium text-subtle">Imported</dt>
           <dd className="font-mono text-lg text-up">{completed}</dd>
         </div>
         <div className="px-4 py-3">
-          <dt className="text-caps font-semibold tracking-wider text-subtle uppercase">Skipped</dt>
+          <dt className="text-xs font-medium text-subtle">Skipped</dt>
           <dd className="font-mono text-lg text-ink">{skipped}</dd>
         </div>
       </dl>

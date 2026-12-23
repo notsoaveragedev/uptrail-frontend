@@ -10,15 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { latestUpdateText, openIncidentsFor } from "@/lib/incidents";
 import { shortName } from "@/lib/people";
 import { paths } from "@/lib/paths";
-import type { IncidentStatus } from "@/types/incident";
 import type { Maintenance } from "@/types/overview";
-
-const STATUS_BORDER: Record<IncidentStatus, string> = {
-  investigating: "border-l-down",
-  identified: "border-l-degraded",
-  monitoring: "border-l-maintenance",
-  resolved: "border-l-up",
-};
 
 export function ActiveIncidentsCard({ maintenance }: { maintenance: Maintenance }) {
   const { orgSlug = "" } = useParams();
@@ -28,19 +20,19 @@ export function ActiveIncidentsCard({ maintenance }: { maintenance: Maintenance 
   return (
     <Card title="Active incidents" meta={open.length} extra={<Link to={paths.incidents(orgSlug)}>View all</Link>}>
       {open.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 text-muted">
+        <p className="flex items-center gap-2 border-t border-line px-4 py-4 text-muted">
           <LuCircleCheck aria-hidden className="size-4 text-up" />
           All clear · no open incidents
         </p>
       ) : (
-        <ul className="flex flex-col gap-3 px-4">
+        <ul className="divide-y divide-line border-t border-line">
           {open.map((incident) => {
             const update = latestUpdateText(incident);
             return (
               <li key={incident.id}>
                 <Link
                   to={paths.incident(orgSlug, incident.id)}
-                  className={`block rounded-md border border-l-2 border-line bg-panel p-3 text-ink transition-colors hover:border-line-strong hover:text-ink ${STATUS_BORDER[incident.status]}`}
+                  className="block px-4 py-4 text-ink transition-colors hover:bg-panel hover:text-ink"
                 >
                   <span className="flex items-center gap-2">
                     <SeverityTag severity={incident.severity} />
@@ -49,7 +41,7 @@ export function ActiveIncidentsCard({ maintenance }: { maintenance: Maintenance 
                       <IncidentDuration incident={incident} />
                     </span>
                   </span>
-                  <span className="mt-2 block font-semibold">{incident.title}</span>
+                  <span className="mt-2 block font-medium">{incident.title}</span>
                   {update && <span className="mt-0.5 line-clamp-2 text-muted">{update}</span>}
                   <span className="mt-3 flex items-center justify-between text-xs">
                     <IncidentStatusPill status={incident.status} />
@@ -64,7 +56,7 @@ export function ActiveIncidentsCard({ maintenance }: { maintenance: Maintenance 
           })}
         </ul>
       )}
-      <div className="mt-3 flex items-center gap-2 border-t border-line px-4 py-3 text-muted">
+      <div className="mt-auto flex items-center gap-2 border-t border-line px-4 py-3 text-muted">
         <LuWrench aria-hidden className="size-4 text-maintenance" />
         <span className="text-ink">{maintenance.title}</span>· {maintenance.project}
         <span className="ml-auto font-mono text-xs text-maintenance">{maintenance.startsAt}</span>

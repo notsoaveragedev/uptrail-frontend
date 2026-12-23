@@ -19,7 +19,7 @@ export function PublicNotice({ tone, icon, title, children, actions }: PublicNot
         {icon}
       </span>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 tabIndex={-1} className="text-md font-semibold outline-none">
+        <h1 tabIndex={-1} className="text-md font-medium outline-none">
           {title}
         </h1>
         {children && <div className="text-muted">{children}</div>}

@@ -30,13 +30,11 @@ export function IncidentMetricCard({
     <section className="flex flex-col rounded-lg border border-line bg-card transition-colors hover:border-line-strong">
       <div className="flex items-center gap-2 px-5 pt-4">
         <Icon aria-hidden className="size-3.5 text-subtle" />
-        <h2 className="text-caps font-semibold tracking-widest text-muted uppercase">{label}</h2>
+        <h2 className="text-xs font-medium text-muted">{label}</h2>
         <span className="ml-auto font-mono text-xs text-subtle">{description}</span>
       </div>
       <div className="flex items-end gap-6 px-5 pt-3 pb-4">
-        <p className="shrink-0 font-mono text-display font-medium tracking-tight">
-          {hasCurrent ? formatSpan(currentMs) : "—"}
-        </p>
+        <p className="display shrink-0 text-display">{hasCurrent ? formatSpan(currentMs) : "—"}</p>
         <div className="min-w-0 flex-1">
           <DailyColumns
             values={daily.map((day) => day.valueMs)}

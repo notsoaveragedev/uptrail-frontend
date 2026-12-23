@@ -23,7 +23,7 @@ export function IncidentBanner({ monitorId }: { monitorId: string }) {
       className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-down/40 bg-down-soft px-4 py-2.5"
     >
       <LuCircleAlert aria-hidden className="size-4 shrink-0 text-down" />
-      <span className="font-semibold text-ink">
+      <span className="font-medium text-ink">
         Incident {incident.id} · {incident.title}
       </span>
       <SeverityTag severity={incident.severity} />

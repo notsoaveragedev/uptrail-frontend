@@ -27,8 +27,6 @@ export function OverviewHeader({ range, onRangeChange, kpis, counts, isPaused, o
       titleSuffix={TIME_RANGE_LABELS[range]}
       meta={
         <MetaList>
-          <MetaItem value={`${kpis.uptime.toFixed(2)}%`} label="uptime" tone="text-up" />
-          <MetaItem value={`${kpis.p95} ms`} label="p95" tone="text-ink" />
           <Link to={paths.monitors(orgSlug, { status: "down" })} className="text-muted hover:text-ink">
             <MetaItem value={String(counts.down)} label="down" tone="text-down" />
           </Link>

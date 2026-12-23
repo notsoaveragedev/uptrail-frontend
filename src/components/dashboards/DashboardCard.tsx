@@ -40,7 +40,7 @@ export function DashboardCard({ dashboard, now, actions }: DashboardCardProps) {
             <DashboardThumbnail layout={layoutFor(dashboard, "lg")} widgets={dashboard.widgets} />
           </div>
           <div className="flex flex-col gap-0.5 px-4 pt-3 pb-3.5">
-            <span className="truncate pr-8 text-md font-semibold">{dashboard.name}</span>
+            <span className="truncate pr-8 text-md font-medium">{dashboard.name}</span>
             <span className="truncate font-mono text-xs text-subtle">
               {projectLabel(dashboard.project)} · {plural(widgetCount, "widget")}
             </span>

@@ -59,7 +59,7 @@ function StepMark({ index, isCurrent, isDone }: { index: number; isCurrent: bool
   }
   return (
     <span
-      className={`grid size-5.5 shrink-0 place-items-center rounded-full border font-mono text-xs font-semibold ${
+      className={`grid size-5.5 shrink-0 place-items-center rounded-full border font-mono text-xs font-medium ${
         isCurrent ? "border-ink text-ink" : "border-line-strong text-subtle"
       }`}
     >

@@ -15,7 +15,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
       <div className="gap-x-10 pt-2 sm:columns-2">
         {shortcutGroups(granted).map((group) => (
           <section key={group.title} className="mb-6 flex break-inside-avoid flex-col gap-2">
-            <h3 className="text-caps font-semibold tracking-widest text-subtle uppercase">{group.title}</h3>
+            <h3 className="text-xs font-medium text-subtle">{group.title}</h3>
             <dl className="flex flex-col">
               {group.shortcuts.map((shortcut) => (
                 <div key={shortcut.label} className="flex h-8 items-center justify-between gap-4">

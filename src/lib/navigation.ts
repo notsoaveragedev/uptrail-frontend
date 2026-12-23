@@ -12,7 +12,6 @@ import {
   LuSiren,
   LuWrench,
 } from "react-icons/lu";
-import { paths } from "./paths";
 import { SETTINGS_NAV } from "./settingsNav";
 
 export type NavItem = {
@@ -29,7 +28,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Monitoring",
     items: [
-      { label: "Overview", path: "", shortcut: "o", icon: LuLayoutGrid },
+      { label: "Overview", path: "overview", shortcut: "o", icon: LuLayoutGrid },
       { label: "Projects", path: "projects", shortcut: "p", icon: LuFolder, permissions: ["project:read"] },
       { label: "Monitors", path: "monitors", shortcut: "m", icon: LuActivity, count: 42 },
       { label: "Logs", path: "logs", shortcut: "l", icon: LuScrollText },
@@ -63,7 +62,7 @@ export function canSeeNavItem(item: NavItem, granted: Set<string>) {
   return !item.permissions || item.permissions.some((permission) => granted.has(permission));
 }
 
-export function findNavItem(pathname: string, orgSlug: string) {
-  const rest = pathname.replace(paths.overview(orgSlug), "").replace(/^\//, "");
-  return ALL_NAV_ITEMS.find((item) => (item.path ? rest.startsWith(item.path) : rest === ""));
+export function findNavItem(pathname: string) {
+  const section = pathname.split("/")[2];
+  return ALL_NAV_ITEMS.find((item) => item.path === section);
 }

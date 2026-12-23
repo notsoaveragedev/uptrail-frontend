@@ -13,7 +13,7 @@ export function ReviewStep({ values, onEdit }: ReviewStepProps) {
       {reviewSections(values).map((section) => (
         <section key={section.step} aria-label={section.title} className="flex flex-col gap-2 px-4 py-3.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-caps font-semibold tracking-wider text-subtle uppercase">{section.title}</h3>
+            <h3 className="text-xs font-medium text-subtle">{section.title}</h3>
             <Button
               type="text"
               size="small"

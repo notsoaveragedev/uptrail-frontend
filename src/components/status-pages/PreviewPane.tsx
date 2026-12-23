@@ -35,7 +35,7 @@ export function PreviewPane({ page, monitors, incidents }: PreviewPaneProps) {
       className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-line bg-panel"
     >
       <header className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
-        <span className="text-caps font-semibold tracking-wider text-subtle uppercase">Preview</span>
+        <span className="text-xs font-medium text-subtle">Preview</span>
         <Segmented<Viewport> size="small" value={viewport} onChange={setViewport} options={VIEWPORT_OPTIONS} />
       </header>
       <div className="flex min-h-0 flex-1 justify-center overflow-auto p-4">

@@ -41,7 +41,7 @@ export function SettingsTab({ monitorId, config }: { monitorId: string; config: 
                       {header.isSecret ? MASK : header.value}
                     </span>
                     {header.isSecret && (
-                      <span className="flex items-center gap-1 text-caps text-subtle uppercase">
+                      <span className="flex items-center gap-1 text-xs font-medium text-subtle">
                         <LuLock aria-hidden className="size-3" />
                         secret
                       </span>

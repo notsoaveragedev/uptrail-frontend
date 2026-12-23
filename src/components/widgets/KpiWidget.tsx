@@ -35,11 +35,11 @@ function KpiView({ data, config, range }: { data: KpiData; config: KpiConfig; ra
   return (
     <div className="flex size-full min-h-0 flex-col justify-between gap-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-caps font-semibold tracking-widest text-subtle uppercase">vs prev {range}</span>
+        <span className="text-xs font-medium text-subtle">vs prev {range}</span>
         <span className={`rounded-sm px-1.5 py-0.5 font-mono text-xs whitespace-nowrap ${pillTone}`}>{delta.text}</span>
       </div>
       <div className="flex items-end justify-between gap-3">
-        <p className={`font-mono text-display font-medium tracking-tight ${valueTone(config, data.value)}`}>
+        <p className={`display text-display ${valueTone(config, data.value)}`}>
           {display.value}
           {display.unit && <span className="ml-1 text-xs text-subtle">{display.unit}</span>}
         </p>

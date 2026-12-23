@@ -11,7 +11,7 @@ export function SkeletonBlock({ className = "", isInset = false, style }: Skelet
     <div
       aria-hidden
       style={style}
-      className={`animate-pulse ${isInset ? "rounded-md bg-hover" : "rounded-lg bg-card"} ${className}`}
+      className={`animate-pulse ${isInset ? "rounded-md bg-hover" : "rounded-lg bg-hover"} ${className}`}
     />
   );
 }

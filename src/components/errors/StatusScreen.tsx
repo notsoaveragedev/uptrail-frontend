@@ -29,12 +29,8 @@ export function StatusScreen({
         {icon}
       </span>
       <div role="alert" className="flex flex-col items-center">
-        {eyebrow && (
-          <span className="mt-5 font-mono text-caps font-semibold tracking-widest text-subtle uppercase">
-            {eyebrow}
-          </span>
-        )}
-        <h1 className={`${eyebrow ? "mt-1" : "mt-5"} text-lg font-semibold tracking-tight`}>{title}</h1>
+        {eyebrow && <span className="mt-5 font-mono text-xs font-medium text-subtle">{eyebrow}</span>}
+        <h1 className={`${eyebrow ? "mt-1" : "mt-5"} text-lg font-medium tracking-tight`}>{title}</h1>
         <p className="mt-2 max-w-96 text-muted">{description}</p>
       </div>
       {actions && <div className="mt-6 flex gap-2">{actions}</div>}

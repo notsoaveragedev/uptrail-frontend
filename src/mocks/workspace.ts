@@ -13,4 +13,4 @@ export const ORG_SETTINGS: OrgSettings = {
   timezone: "Asia/Kolkata",
 };
 
-export const TAKEN_ORG_SLUGS = ["acme", "uptrail", "admin", "bluepeak", "shopnest", "status"];
+export const TAKEN_ORG_SLUGS = ["acme", "bluepeak", "shopnest"];

@@ -9,7 +9,7 @@ import type { TestResult } from "@/mocks/monitorTest";
 export function TestResultView({ result, showBody = true }: { result: TestResult; showBody?: boolean }) {
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-caps font-semibold tracking-wider text-subtle uppercase">
+      <span className="text-xs font-medium text-subtle">
         Last result · <TimeAgo timestamp={result.ranAt} intervalMs={15_000} />
       </span>
 

@@ -9,7 +9,7 @@ export function MarkdownText({ source, className = "" }: { source: string; class
       {blocks.map((block, index) => {
         if (block.kind === "heading") {
           return (
-            <h3 key={index} className="text-sm font-semibold text-ink">
+            <h3 key={index} className="text-sm font-medium text-ink">
               <Inlines inlines={block.inlines} />
             </h3>
           );
@@ -39,7 +39,7 @@ function Inlines({ inlines }: { inlines: MarkdownInline[] }) {
   return inlines.map((inline, index) => {
     if (inline.kind === "strong") {
       return (
-        <strong key={index} className="font-semibold text-ink">
+        <strong key={index} className="font-medium text-ink">
           {inline.text}
         </strong>
       );

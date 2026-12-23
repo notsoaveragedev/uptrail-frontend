@@ -41,7 +41,7 @@ export function MapColumnsStep({ file, mapping, onChange, onBack, onContinue }: 
         <div role="table" aria-label="Column mapping" className="overflow-hidden rounded-lg border border-line">
           <div
             role="row"
-            className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 border-b border-line bg-panel px-4 py-2 text-caps font-semibold tracking-wider text-subtle uppercase"
+            className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 border-b border-line bg-panel px-4 py-2 text-xs font-medium text-subtle"
           >
             <span role="columnheader">Uptrail field</span>
             <span aria-hidden />
@@ -61,9 +61,7 @@ export function MapColumnsStep({ file, mapping, onChange, onBack, onContinue }: 
               >
                 <span role="cell" id={labelId} className="flex items-center gap-2">
                   <span className="font-medium">{field.label}</span>
-                  {field.isRequired && (
-                    <span className="text-caps font-semibold tracking-wider text-subtle uppercase">Required</span>
-                  )}
+                  {field.isRequired && <span className="text-xs font-medium text-subtle">Required</span>}
                 </span>
                 <LuMoveRight aria-hidden className="size-4 text-subtle" />
                 <span role="cell">

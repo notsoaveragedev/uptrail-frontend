@@ -21,7 +21,7 @@ export function PaymentMethodRow({ method, onUpdate }: PaymentMethodRowProps) {
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-card px-4 py-3">
-      <span className="flex h-7 w-10 items-center justify-center rounded-sm border border-line bg-panel font-mono text-caps font-semibold uppercase">
+      <span className="flex h-7 w-10 items-center justify-center rounded-sm border border-line bg-panel font-mono text-caps font-medium uppercase">
         {method.brand === "mastercard" ? "MC" : method.brand}
       </span>
       <span className="flex flex-col">

@@ -12,7 +12,7 @@ export function DashboardsEmpty({ onPick }: { onPick: (templateId: string) => vo
           <LuLayoutDashboard aria-hidden className="size-4" />
         </span>
         <div className="flex flex-col gap-0.5">
-          <h2 id="dashboards-empty-title" className="text-md font-semibold">
+          <h2 id="dashboards-empty-title" className="text-md font-medium">
             No dashboards yet
           </h2>
           <p className="text-muted">Start from a template or build one from scratch.</p>

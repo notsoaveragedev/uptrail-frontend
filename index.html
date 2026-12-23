@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,11 +14,11 @@
         var preference = JSON.parse(localStorage.getItem("uptrail:theme"));
         var prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
         var isLightOnly =
-          /^\/($|login|signup|verify-email|forgot-password|reset-password|oauth\/|invite\/|account\/email\/)/.test(
+          /^\/($|(login|signup|verify-email|forgot-password|reset-password|oauth|invite|account\/email)(\/|$))/.test(
             location.pathname,
           );
-        if (isLightOnly || preference === "light" || (preference === "system" && prefersLight))
-          document.documentElement.dataset.theme = "light";
+        if (!isLightOnly && (preference === "dark" || (preference === "system" && !prefersLight)))
+          document.documentElement.dataset.theme = "dark";
       } catch {}
     </script>
   </head>

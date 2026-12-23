@@ -17,7 +17,7 @@ export function AvatarUpload({ name, avatarUrl, onChange }: AvatarUploadProps) {
       <Avatar
         src={avatarUrl}
         alt=""
-        className="size-16 shrink-0 bg-hover text-md font-semibold text-muted [&_img]:object-cover"
+        className="size-16 shrink-0 bg-hover text-md font-medium text-muted [&_img]:object-cover"
       >
         {initials(name)}
       </Avatar>

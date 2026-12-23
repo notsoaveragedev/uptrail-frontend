@@ -1,6 +1,8 @@
 import { MINUTE_MS } from "./dates";
 import { readJson, removeStored, writeJson } from "./storage";
 
+export const IS_AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED === "true";
+
 export const SESSION_IDLE_MS = 30 * MINUTE_MS;
 
 export const SESSION_WARNING_MS = 2 * MINUTE_MS;
@@ -22,7 +24,7 @@ export function writeExpiry(expiresAt: number) {
 }
 
 export function hasActiveSession() {
-  return (readExpiry() ?? 0) > Date.now();
+  return !IS_AUTH_ENABLED || (readExpiry() ?? 0) > Date.now();
 }
 
 export function nextExpiry() {

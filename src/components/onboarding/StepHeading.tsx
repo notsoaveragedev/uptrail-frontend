@@ -19,7 +19,7 @@ export function StepHeading({ route, title, description, autoFocus = true }: Ste
       <p aria-hidden className="font-mono text-xs text-subtle">
         {route}
       </p>
-      <h1 ref={titleRef} tabIndex={-1} className="mt-3 text-lg font-semibold tracking-tight outline-none">
+      <h1 ref={titleRef} tabIndex={-1} className="mt-3 text-lg font-medium tracking-tight outline-none">
         {title}
       </h1>
       {description && <p className="mt-1.5 text-muted">{description}</p>}

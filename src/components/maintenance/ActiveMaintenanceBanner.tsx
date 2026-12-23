@@ -18,7 +18,7 @@ export function ActiveMaintenanceBanner({ entry, now }: { entry: MaintenanceWind
       className="flex flex-wrap items-center gap-3 rounded-lg border border-maintenance/40 bg-maintenance-soft px-4 py-3"
     >
       <LuWrench aria-hidden className="size-4 text-maintenance" />
-      <span className="text-caps font-semibold tracking-widest text-maintenance uppercase">In progress</span>
+      <span className="text-xs font-medium text-maintenance">In progress</span>
       <span className="font-medium text-ink">{entry.title}</span>
       <MetaList className="text-muted">
         <span className="font-mono text-xs">

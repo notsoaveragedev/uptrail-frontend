@@ -24,17 +24,17 @@ export function ResponseTimeCard({ series, anomalies }: ResponseTimeCardProps) {
       }
       extra={<LatencyLegend thresholdLabel={`${LATENCY_THRESHOLD_MS} ms alert`} />}
     >
-      <div className="px-2">
+      <div className="border-t border-line px-2 pt-4 pb-2">
         <LatencyChart timestamps={series.timestamps} p50={series.p50} p95={series.p95} height={CHART_HEIGHT} />
         <p className="sr-only">
           p95 response time averaged {latencyText(average)}, peaking at {latencyText(peak)}.
         </p>
       </div>
 
-      <div className="m-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-line bg-panel px-3 py-2">
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-3">
         <span className="flex items-center gap-2 font-medium">
           <LuTriangleAlert aria-hidden className="size-4 text-degraded" />
-          {anomalies.length} anomalies detected
+          {anomalies.length} unusual spikes
         </span>
         {anomalies.map((anomaly) => (
           <span key={anomaly} className="flex items-center gap-2 text-muted">

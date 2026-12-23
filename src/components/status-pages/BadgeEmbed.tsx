@@ -20,7 +20,7 @@ export function BadgeEmbed({ slug, title, status }: BadgeEmbedProps) {
   return (
     <div className="flex w-80 flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-md font-semibold">Status badge</span>
+        <span className="text-md font-medium">Status badge</span>
         <img src={statusBadgeDataUri("uptrail", status)} alt={`${title} status badge preview`} height={20} />
       </div>
       <Segmented<BadgeEmbedFormat>

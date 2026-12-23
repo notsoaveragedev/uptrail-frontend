@@ -9,7 +9,7 @@ export function CheckoutSummary({ cycle }: { cycle: BillingCycle }) {
 
   return (
     <Card className="gap-3 p-5">
-      <h2 className="text-md font-semibold">Summary</h2>
+      <h2 className="text-md font-medium">Summary</h2>
       <dl className="flex flex-col gap-2">
         <div className="flex justify-between gap-3">
           <dt className="text-muted">Pro, {cycle}</dt>

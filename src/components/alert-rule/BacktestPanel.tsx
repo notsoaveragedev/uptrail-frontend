@@ -47,7 +47,7 @@ export function BacktestPanel({
       className="flex w-full shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-card xl:sticky xl:top-6 xl:w-104"
     >
       <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
-        <h2 id={titleId} className="flex items-baseline gap-2 text-md font-semibold">
+        <h2 id={titleId} className="flex items-baseline gap-2 text-md font-medium">
           Backtest
           <span className="font-mono text-xs font-normal text-subtle">last 24h</span>
         </h2>

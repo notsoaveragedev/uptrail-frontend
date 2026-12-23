@@ -20,7 +20,6 @@
   --color-subtle: var(--subtle);
   --color-faint: var(--faint);
   --color-grid: var(--grid);
-  --color-tooltip: var(--tooltip);
 
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
@@ -50,9 +49,9 @@
 }
 
 @theme {
-  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
-  --font-display: "Instrument Sans Variable", system-ui, sans-serif;
-  --font-mono: "Martian Mono Variable", ui-monospace, monospace;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-display: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
   --text-*: initial;
   --text-caps: 0.625rem;
@@ -84,7 +83,7 @@
 
   --radius-xs: 0.125rem;
   --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
+  --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
   --radius-xl: 0.875rem;
 
@@ -135,11 +134,10 @@
     --subtle: #808a8e;
     --faint: #4b5356;
     --grid: #171b1d;
-    --tooltip: #1c2224;
-    --accent: #ff7a3d;
-    --accent-hover: #ff9563;
-    --accent-soft: #2c1a10;
-    --on-accent: #1a0d05;
+    --accent: #4fb6e3;
+    --accent-hover: #7ccaec;
+    --accent-soft: #0f2430;
+    --on-accent: #04141c;
     --brand: #ff7a3d;
     --up: #3dd68c;
     --up-soft: #0f291e;
@@ -151,8 +149,9 @@
     --paused-soft: #1b2022;
     --maintenance: #8ea6db;
     --maintenance-soft: #161f30;
-    --series-1: #ff7a3d;
-    --series-2: #5aaeff;
+    --sky: #4fb6e3;
+    --series-1: #4fb6e3;
+    --series-2: #ff8a55;
     --series-3: #2ec4b0;
     --series-4: #d4b483;
     --series-5: #9aa5a9;
@@ -162,10 +161,10 @@
 
   [data-theme="light"] {
     color-scheme: light;
-    --canvas: #fafbfc;
-    --panel: #f4f6f9;
+    --canvas: #ffffff;
+    --panel: #fafbfc;
     --card: #ffffff;
-    --hover: #eef1f5;
+    --hover: #f1f4f8;
     --line: #dce3eb;
     --line-strong: #b5c1ce;
     --ink: #0e1114;
@@ -173,10 +172,9 @@
     --subtle: #636c76;
     --faint: #a3acb6;
     --grid: #e9edf2;
-    --tooltip: #0e1114;
-    --accent: #b0370a;
-    --accent-hover: #942d07;
-    --accent-soft: #fcece3;
+    --accent: #1677a1;
+    --accent-hover: #136a8f;
+    --accent-soft: #f2fafe;
     --on-accent: #ffffff;
     --brand: #d4531a;
     --up: #0f7040;
@@ -189,8 +187,9 @@
     --paused-soft: #eaedf1;
     --maintenance: #4059a0;
     --maintenance-soft: #e8edf8;
-    --series-1: #d4531a;
-    --series-2: #2469c9;
+    --sky: #29abe2;
+    --series-1: #1a8bbd;
+    --series-2: #d4531a;
     --series-3: #0b8272;
     --series-4: #8a6c33;
     --series-5: #636c76;
@@ -224,8 +223,19 @@
 
 @layer components {
   .font-mono {
-    font-stretch: 87.5%;
     font-variant-ligatures: none;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.25rem 0.4375rem;
+    border-radius: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .row-actions {
@@ -254,6 +264,12 @@
     text-wrap: balance;
   }
 
+  .stream-grid {
+    background:
+      linear-gradient(to right, transparent calc(100% - 1px), var(--sky) 0),
+      repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px calc(100% / 12));
+  }
+
   .trail-bar {
     mask-image: repeating-linear-gradient(to right, #000 0 0.1875rem, transparent 0.1875rem 0.3125rem);
     transform-origin: left;
@@ -266,17 +282,7 @@
     }
   }
 
-  :root:has([data-page="landing"], [data-page="auth"]) {
-    --font-sans: "Geist Variable", system-ui, sans-serif;
-    --font-display: var(--font-sans);
-    --font-mono: "Geist Mono Variable", ui-monospace, monospace;
-    --canvas: #ffffff;
-    --panel: #fafbfc;
-    --accent: #1677a1;
-    --accent-hover: #136a8f;
-    --accent-soft: #f2fafe;
-    --series-1: #29abe2;
-    --sky: #29abe2;
+  :root:has([data-page="landing"]) {
     scroll-behavior: smooth;
 
     @media (prefers-reduced-motion: reduce) {

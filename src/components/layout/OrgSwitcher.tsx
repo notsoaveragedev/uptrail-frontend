@@ -43,11 +43,11 @@ export function OrgSwitcher() {
       <button
         type="button"
         aria-label={`Switch organization, current: ${current.name}`}
-        className="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border border-line bg-card px-2.5 text-left hover:border-line-strong"
+        className="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left transition-colors hover:bg-hover"
       >
         <OrgTile initials={current.initials} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold">{current.name}</span>
+          <span className="truncate font-medium">{current.name}</span>
           <span className="text-xs text-subtle">{roleName(ROLES, current.roleId)}</span>
         </span>
         <LuChevronsUpDown className="size-4 text-subtle" />
@@ -58,7 +58,7 @@ export function OrgSwitcher() {
 
 function OrgTile({ initials }: { initials: string }) {
   return (
-    <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-accent text-caps font-bold text-on-accent">
+    <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-caps font-medium text-accent">
       {initials}
     </span>
   );

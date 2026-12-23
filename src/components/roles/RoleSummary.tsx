@@ -26,7 +26,7 @@ export function RoleSummary({ selected }: { selected: Set<string> }) {
         )}
         {missing.length > 0 && (
           <div className="flex flex-col gap-2 border-t border-line pt-3">
-            <span className="text-caps font-semibold tracking-widest text-subtle uppercase">No access</span>
+            <span className="text-xs font-medium text-subtle">No access</span>
             <ul className="flex flex-wrap gap-x-3 gap-y-1">
               {missing.map((resource) => (
                 <li key={resource.key} className="flex items-center gap-1 text-muted">

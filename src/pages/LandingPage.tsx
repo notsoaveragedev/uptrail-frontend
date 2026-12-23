@@ -13,13 +13,13 @@ import { PricingTable } from "@/components/landing/PricingTable";
 import { ProductFeature } from "@/components/landing/product/ProductFeature";
 import { StatusCompare } from "@/components/landing/StatusCompare";
 import { hasActiveSession } from "@/lib/session";
-import { LandingTheme } from "@/theme/LandingTheme";
+import { LightOnly } from "@/theme/LightOnly";
 
 export function LandingPage() {
   const [isSignedIn] = useState(hasActiveSession);
 
   return (
-    <LandingTheme>
+    <LightOnly>
       <div data-page="landing" className="min-h-dvh bg-canvas font-sans text-ink">
         <title>Uptrail · Uptime and LLM monitoring</title>
         <meta
@@ -49,6 +49,6 @@ export function LandingPage() {
 
         <LandingFooter isSignedIn={isSignedIn} />
       </div>
-    </LandingTheme>
+    </LightOnly>
   );
 }

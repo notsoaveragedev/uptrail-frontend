@@ -14,7 +14,7 @@ export function StatusHeader({ snapshot, isMobile, onSubscribe }: StatusHeaderPr
       <div className="flex min-w-0 items-center gap-3">
         <PageLogo title={snapshot.title} logoUrl={snapshot.logoUrl} color="var(--sp-primary)" />
         <div className="flex min-w-0 flex-col">
-          <h1 tabIndex={-1} className="truncate text-lg font-semibold tracking-tight outline-none">
+          <h1 tabIndex={-1} className="truncate text-lg font-medium tracking-tight outline-none">
             {snapshot.title}
           </h1>
           {snapshot.description && !isMobile && <p className="truncate text-muted">{snapshot.description}</p>}

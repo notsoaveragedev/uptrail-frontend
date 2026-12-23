@@ -17,15 +17,15 @@ export function UptimeStats({ uptime, latency }: Pick<MonitorDetail, "uptime" | 
   ];
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <div className="grid gap-px overflow-hidden rounded-lg border border-line bg-line xl:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
+      <dl className="grid grid-cols-2 gap-px sm:grid-cols-4">
         {uptimeStats.map((stat) => (
           <Stat key={stat.label} label={stat.label}>
             <UptimeValue value={stat.value} />
           </Stat>
         ))}
       </dl>
-      <dl className="grid grid-cols-3 gap-4">
+      <dl className="grid grid-cols-3 gap-px">
         {latencyStats.map((stat) => (
           <Stat key={stat.label} label={stat.label}>
             {stat.value === null ? "—" : <LatencyValue ms={stat.value} />}
@@ -38,9 +38,9 @@ export function UptimeStats({ uptime, latency }: Pick<MonitorDetail, "uptime" | 
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-line bg-card px-4 py-3.5 transition-colors hover:border-line-strong">
-      <dt className="text-caps font-semibold tracking-widest text-muted uppercase">{label}</dt>
-      <dd className="font-mono text-display font-medium tracking-tight text-ink">{children}</dd>
+    <div className="flex flex-col gap-2 bg-card px-4 py-3.5">
+      <dt className="text-xs font-medium text-muted">{label}</dt>
+      <dd className="display text-display text-ink [&_.font-mono]:font-sans">{children}</dd>
     </div>
   );
 }

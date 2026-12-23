@@ -13,7 +13,7 @@ export function PageLogo({ title, logoUrl, color }: PageLogoProps) {
     <span
       aria-hidden
       style={{ backgroundColor: color }}
-      className="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white"
+      className="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-medium text-white"
     >
       {initials(title)}
     </span>

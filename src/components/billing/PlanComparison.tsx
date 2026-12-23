@@ -25,12 +25,12 @@ function PlanCard({ plan, cycle, isCurrent }: { plan: PlanKey; cycle: BillingCyc
   return (
     <article className={`flex flex-col rounded-lg border bg-card p-5 ${isPro ? "border-line-strong" : "border-line"}`}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-md font-semibold">{PLAN_NAMES[plan]}</h2>
+        <h2 className="text-md font-medium">{PLAN_NAMES[plan]}</h2>
         {isCurrent && <span className="rounded-sm bg-hover px-1.5 text-xs text-muted">Current plan</span>}
       </div>
       <p className="mt-1 text-muted">{PLAN_SUMMARIES[plan]}</p>
       <p className="mt-5 flex items-baseline gap-2">
-        <span className="font-mono text-display font-medium tracking-tight">{price}</span>
+        <span className="display text-display">{price}</span>
         <span className="text-xs text-subtle">{isPro ? `per ${cycleUnit(cycle)}` : "forever"}</span>
       </p>
       <dl className="mt-5 flex flex-col divide-y divide-line border-y border-line">

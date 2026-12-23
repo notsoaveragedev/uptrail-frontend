@@ -25,7 +25,7 @@ export function SaveBar({
     <div
       role="region"
       aria-label="Unsaved changes"
-      className="sticky bottom-4 z-30 flex items-center gap-3 rounded-lg border border-line-strong bg-tooltip py-2 pr-2 pl-4 shadow-overlay"
+      className="sticky bottom-4 z-30 flex items-center gap-3 rounded-lg border border-line-strong bg-card py-2 pr-2 pl-4 shadow-overlay"
     >
       <span aria-hidden className="size-1.5 rounded-full bg-accent" />
       <span className="flex-1 text-muted">{summary}</span>

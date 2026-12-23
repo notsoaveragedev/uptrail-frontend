@@ -28,7 +28,7 @@ export function ChangeSummaryModal({ open, changes, isSaving, onConfirm, onCance
       <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
         {changes.map((change) => (
           <li key={change.label} className="flex flex-col gap-1.5 px-3.5 py-3">
-            <span className="text-caps font-semibold tracking-wider text-subtle uppercase">{change.label}</span>
+            <span className="text-xs font-medium text-subtle">{change.label}</span>
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 font-mono text-xs">
               <span className="break-all whitespace-pre-line text-muted line-through decoration-faint">
                 {change.before}

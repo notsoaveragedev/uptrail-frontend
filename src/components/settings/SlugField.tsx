@@ -24,7 +24,7 @@ export function SlugField({ value, currentSlug, error, isNew = false, onChange }
       name="slug"
       value={value}
       onChange={(event) => onChange(event.target.value.toLowerCase())}
-      addonBefore={<span className="font-mono text-xs text-subtle">uptrail.app/o/</span>}
+      addonBefore={<span className="font-mono text-xs text-subtle">uptrail.app/</span>}
       className="font-mono"
       error={error ?? (isChanged && debounced === value && isAvailable === false ? `${value} is taken.` : null)}
       hint={

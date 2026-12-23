@@ -39,7 +39,7 @@ export function TestPanel({ values }: TestPanelProps) {
       className="flex w-full shrink-0 flex-col gap-3.5 rounded-lg border border-line bg-card p-4 xl:sticky xl:top-6 xl:w-72"
     >
       <div className="flex items-center justify-between">
-        <h2 id={titleId} className="text-md font-semibold">
+        <h2 id={titleId} className="text-md font-medium">
           Test request
         </h2>
         <span className="text-xs text-muted">

@@ -194,7 +194,7 @@ export function RuleEditor({ orgSlug, rule, initialExpression }: RuleEditorProps
               <div className="flex flex-col gap-3">
                 <VisualBuilder tree={editor.tree} onChange={editor.updateTree} />
                 <div className="flex items-baseline gap-2 rounded-md bg-panel px-3 py-2">
-                  <span className="text-caps font-semibold tracking-wider text-subtle uppercase">Expression</span>
+                  <span className="text-xs font-medium text-subtle">Expression</span>
                   {editor.validity === "valid" ? (
                     <ExpressionText expression={draft.expression} />
                   ) : (

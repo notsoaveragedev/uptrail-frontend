@@ -30,17 +30,17 @@ export function OrganizationCard({ org, role, isCurrent, onLeave }: Organization
         <div className="flex flex-wrap items-center gap-4 p-4">
           <span
             aria-hidden
-            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-line bg-hover text-xs font-semibold text-muted"
+            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-line bg-hover text-xs font-medium text-muted"
           >
             {org.initials}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="flex items-center gap-2">
-              <span className="truncate text-md font-semibold">{org.name}</span>
+              <span className="truncate text-md font-medium">{org.name}</span>
               {isCurrent && <Tag className="m-0">Current</Tag>}
             </span>
             <MetaList className="text-xs text-muted">
-              <span className="font-mono text-subtle">uptrail.app/o/{org.slug}</span>
+              <span className="font-mono text-subtle">uptrail.app/{org.slug}</span>
               <span>{plural(org.memberCount, "member")}</span>
               <span>joined {formatDay(org.joinedAt)}</span>
             </MetaList>

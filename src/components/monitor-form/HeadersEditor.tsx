@@ -25,7 +25,7 @@ export function HeadersEditor({ values, errors, onChange }: MonitorFieldProps) {
 
       {headers.length > 0 && (
         <div role="group" aria-labelledby={labelId} className="flex flex-col gap-2">
-          <div className={`${ROW_GRID} text-caps font-semibold tracking-wider text-subtle uppercase`}>
+          <div className={`${ROW_GRID} text-xs font-medium text-subtle`}>
             <span>Key</span>
             <span>Value</span>
           </div>

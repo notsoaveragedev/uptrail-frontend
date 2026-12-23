@@ -12,7 +12,7 @@ export function StatusPagesEmpty({ onCreate }: { onCreate: () => void }) {
       </span>
       <div className="flex flex-col items-start gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 id="status-pages-empty-title" className="text-md font-semibold">
+          <h2 id="status-pages-empty-title" className="text-md font-medium">
             No status pages yet
           </h2>
           <p className="text-muted">

@@ -30,12 +30,12 @@ export function ProjectCard({ project, health, onTag, onEdit, onDelete }: Projec
 
   return (
     <li className="group">
-      <Card isInteractive className={`h-full ${health.worst === "down" ? "border-l-2 border-l-down" : ""}`}>
+      <Card isInteractive className="h-full">
         <div className="flex flex-1 flex-col gap-4 p-4">
           <div className="flex items-start gap-3">
             <ProjectMark name={project.name} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <Link to={path} className="truncate text-md font-semibold text-ink hover:text-ink hover:underline">
+              <Link to={path} className="truncate text-md font-medium text-ink hover:text-ink hover:underline">
                 {project.name}
               </Link>
               <span className="truncate font-mono text-xs text-subtle">{project.slug}</span>

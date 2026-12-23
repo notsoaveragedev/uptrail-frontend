@@ -32,7 +32,7 @@ export function MonitorHeader({ monitor }: { monitor: Monitor }) {
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={monitor.status} label={`${STATUS_LABELS[monitor.status]} · for ${since}`} />
-            <h1 tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+            <h1 tabIndex={-1} className="text-lg font-medium tracking-tight outline-none">
               {monitor.name}
             </h1>
           </div>

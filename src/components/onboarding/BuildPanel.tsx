@@ -21,13 +21,13 @@ export function BuildPanel({ draft, checks, isStatusStep }: BuildPanelProps) {
       aria-label="What you're building"
       className="flex flex-1 flex-col gap-5 border-l border-line bg-panel px-6 py-10"
     >
-      <span className="text-caps font-semibold tracking-widest text-subtle uppercase">What you're building</span>
+      <span className="text-xs font-medium text-subtle">What you're building</span>
       <ol aria-live="polite" className="flex flex-col gap-2">
         <ManifestRow
           icon={<LuBuilding2 />}
           title={organization.name}
           ghost="Your organization"
-          meta={organization.slug && `uptrail.app/o/${organization.slug}`}
+          meta={organization.slug && `uptrail.app/${organization.slug}`}
         />
         <ManifestRow icon={<LuFolder />} title={project.name} ghost="Your first project" depth={1} />
         <ManifestRow
@@ -96,7 +96,7 @@ function ManifestRow({ icon, title, ghost, meta, depth = 0, children }: Manifest
 function MiniStatusPage({ title }: { title: string }) {
   return (
     <div data-theme="light" className="flex flex-col gap-3 rounded-lg border border-line bg-card p-4 text-ink">
-      <span className="font-semibold">{title}</span>
+      <span className="font-medium">{title}</span>
       <span className="rounded-md bg-up-soft px-3 py-2 text-xs font-medium text-up">All systems operational</span>
       <div className="flex flex-col gap-1.5">
         <span className="text-xs text-muted">Services</span>

@@ -33,7 +33,7 @@ export function IncidentHeader({ incident, onWritePostmortem }: IncidentHeaderPr
         <div className="flex min-w-0 flex-col gap-2">
           <h1
             tabIndex={-1}
-            className="flex flex-wrap items-baseline gap-3 text-lg font-semibold tracking-tight outline-none"
+            className="flex flex-wrap items-baseline gap-3 text-lg font-medium tracking-tight outline-none"
           >
             <span className="font-mono text-md font-medium text-subtle">{incident.id}</span>
             {incident.title}

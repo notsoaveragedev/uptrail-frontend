@@ -13,7 +13,7 @@ export function WizardHeader({ step, savedAt, onClose }: WizardHeaderProps) {
   return (
     <header className="flex items-center gap-3 border-b border-line px-5 py-4">
       <div className="flex flex-1 flex-col gap-0.5">
-        <h1 tabIndex={-1} className="text-md font-semibold outline-none">
+        <h1 tabIndex={-1} className="text-md font-medium outline-none">
           New monitor
         </h1>
         <span className="text-xs text-muted">

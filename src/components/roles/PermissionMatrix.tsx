@@ -58,7 +58,7 @@ export function PermissionMatrix({
         <caption className="sr-only">Permissions by resource and action</caption>
         <thead>
           <tr className="border-b border-line text-left">
-            <th scope="col" className={`${cellPadding} text-caps font-semibold tracking-widest text-subtle uppercase`}>
+            <th scope="col" className={`${cellPadding} text-xs font-medium text-subtle`}>
               Resource
             </th>
             {PERMISSION_ACTIONS.map((action) => {

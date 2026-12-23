@@ -56,7 +56,7 @@ export function UploadStep({ onParsed }: UploadStepProps) {
             <span className="flex size-10 items-center justify-center rounded-lg border border-line bg-card text-muted">
               <LuFileUp aria-hidden className="size-5" />
             </span>
-            <span className="text-md font-semibold text-ink">Drop a CSV or JSON file here</span>
+            <span className="text-md font-medium text-ink">Drop a CSV or JSON file here</span>
             <span className="text-muted">
               or <span className="text-accent">browse your files</span> · up to 1 MB
             </span>
@@ -82,7 +82,7 @@ export function UploadStep({ onParsed }: UploadStepProps) {
 
       <section aria-labelledby="import-fields-title" className="rounded-lg border border-line">
         <header className="border-b border-line px-4 py-3">
-          <h2 id="import-fields-title" className="text-md font-semibold">
+          <h2 id="import-fields-title" className="text-md font-medium">
             Expected fields
           </h2>
           <p className="text-xs text-muted">
@@ -95,9 +95,7 @@ export function UploadStep({ onParsed }: UploadStepProps) {
             <div key={field.key} className="flex items-center justify-between gap-3 px-4 py-2">
               <dt className="flex items-center gap-1.5 font-mono text-xs text-ink">
                 {field.key}
-                {field.isRequired && (
-                  <span className="font-sans text-caps font-semibold text-muted uppercase">Required</span>
-                )}
+                {field.isRequired && <span className="font-sans text-xs font-medium text-muted">Required</span>}
               </dt>
               <dd className="truncate font-mono text-xs text-subtle">{field.example}</dd>
             </div>

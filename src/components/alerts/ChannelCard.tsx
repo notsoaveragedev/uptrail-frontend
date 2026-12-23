@@ -37,11 +37,11 @@ export function ChannelCard({ channel, usedBy, onEdit, onDelete }: ChannelCardPr
           <ChannelIcon type={channel.type} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold">{channel.name}</span>
+          <span className="truncate font-medium">{channel.name}</span>
           <span className="truncate font-mono text-xs text-subtle">{channelTargetText(channel)}</span>
         </span>
         <span
-          className={`shrink-0 rounded-sm px-1.5 py-0.5 text-caps font-semibold tracking-widest uppercase ${TONE_BADGE[channel.verified ? "up" : "degraded"]}`}
+          className={`shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-medium ${TONE_BADGE[channel.verified ? "up" : "degraded"]}`}
         >
           {channel.verified ? "Verified" : "Unverified"}
         </span>

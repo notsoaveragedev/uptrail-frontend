@@ -31,7 +31,7 @@ export function DoneScreen({ draft }: { draft: OnboardingDraft }) {
       />
       <div className="flex flex-col gap-3">
         <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
-          <CreatedRow icon={<LuBuilding2 />} label={draft.organization.name} meta={`uptrail.app/o/${orgSlug}`} />
+          <CreatedRow icon={<LuBuilding2 />} label={draft.organization.name} meta={`uptrail.app/${orgSlug}`} />
           <CreatedRow icon={<LuFolder />} label={draft.project.name} meta={`/projects/${draft.project.slug}`} />
           <CreatedRow
             icon={<LuActivity />}

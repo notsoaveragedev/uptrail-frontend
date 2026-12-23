@@ -22,10 +22,10 @@ export function ActiveIncidentCard({ incident, slug, isPreview }: ActiveIncident
       className={`flex flex-col gap-2 rounded-lg border border-l-2 border-line bg-card px-4 py-3.5 ${TONE_BORDER[INCIDENT_STATUS_TONE[incident.status]]}`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-caps font-semibold tracking-widest text-subtle uppercase">Active incident</span>
+        <span className="text-xs font-medium text-subtle">Active incident</span>
         <IncidentStatusPill status={incident.status} />
       </div>
-      <h3 className="text-md font-semibold">{incident.title}</h3>
+      <h3 className="text-md font-medium">{incident.title}</h3>
       {update && (
         <div className="flex flex-col gap-1 text-muted">
           <MarkdownText source={update.message} />

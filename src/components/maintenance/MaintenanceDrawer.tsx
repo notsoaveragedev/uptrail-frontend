@@ -113,7 +113,7 @@ function MaintenanceForm({ draft, onClose }: { draft: MaintenanceDraft; onClose:
   return (
     <form {...formProps} className="flex min-h-full flex-col">
       <header className="flex items-start gap-3 border-b border-line px-5 py-4">
-        <h2 id="maintenance-drawer-title" className="flex-1 text-md font-semibold">
+        <h2 id="maintenance-drawer-title" className="flex-1 text-md font-medium">
           {entry ? `Edit ${entry.title}` : "Schedule maintenance"}
         </h2>
         <Button type="text" aria-label="Close" icon={<LuX />} onClick={onClose} />

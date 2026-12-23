@@ -37,7 +37,7 @@ export function UserMenu({ onShowShortcuts }: { onShowShortcuts: () => void }) {
         aria-label="Account menu"
         className="flex w-full cursor-pointer items-center gap-2.5 rounded-md p-2 text-left hover:bg-hover"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-hover text-xs font-semibold">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-hover text-xs font-medium">
           {currentUser.initials}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">

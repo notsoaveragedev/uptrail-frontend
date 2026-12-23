@@ -1,5 +1,5 @@
-import "@fontsource-variable/instrument-sans/wdth.css";
-import "@fontsource-variable/martian-mono/wdth.css";
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/geist-mono/wght.css";
 import "./index.css";
 
 import { StyleProvider, px2remTransformer } from "@ant-design/cssinjs";

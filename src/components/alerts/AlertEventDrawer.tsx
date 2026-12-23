@@ -58,7 +58,7 @@ function EventDetail({ event, rule, monitor, channels, onClose }: EventDetailPro
       <header className="flex items-start gap-3 border-b border-line px-5 py-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <EventStatus event={event} />
-          <h2 id="alert-event-title" className="text-md font-semibold">
+          <h2 id="alert-event-title" className="text-md font-medium">
             {rule?.name ?? "Deleted rule"}
           </h2>
           {rule && <ExpressionText expression={rule.expression} />}

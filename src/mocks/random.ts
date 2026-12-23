@@ -17,6 +17,4 @@ export function seeded(seed: number) {
   };
 }
 
-export function hashString(text: string) {
-  return [...text].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % MODULUS, 7) || 1;
-}
+export { hashString } from "@/lib/hash";

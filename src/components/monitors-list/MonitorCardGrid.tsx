@@ -21,7 +21,7 @@ export function MonitorCardGrid({ monitors }: { monitors: Monitor[] }) {
             <Card isInteractive>
               <div className="flex items-start justify-between gap-3 px-4 pt-4">
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-semibold">{monitor.name}</span>
+                  <span className="truncate font-medium">{monitor.name}</span>
                   <span className="truncate font-mono text-xs text-subtle">{displayUrl(monitor.url)}</span>
                 </span>
                 <StatusBadge status={monitor.status} />
@@ -54,7 +54,7 @@ export function MonitorCardGrid({ monitors }: { monitors: Monitor[] }) {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <span className="flex flex-col">
-      <span className="font-mono text-caps tracking-widest text-subtle uppercase">{label}</span>
+      <span className="font-mono text-xs font-medium text-subtle">{label}</span>
       {children}
     </span>
   );

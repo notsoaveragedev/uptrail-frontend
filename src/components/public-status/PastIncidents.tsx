@@ -23,7 +23,7 @@ export function PastIncidents({ history, slug, historyDays, now, isPreview, isMo
 
   return (
     <section aria-labelledby="past-incidents" className="flex flex-col gap-3">
-      <h2 id="past-incidents" className="text-md font-semibold">
+      <h2 id="past-incidents" className="text-md font-medium">
         Past incidents
       </h2>
       <ol className="flex flex-col divide-y divide-line border-y border-line">

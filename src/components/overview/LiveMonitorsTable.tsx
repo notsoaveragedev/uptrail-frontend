@@ -68,7 +68,7 @@ const COLUMNS: TableColumnsType<Monitor> = [
     ),
   },
   {
-    title: "Uptime 24h",
+    title: "Uptime",
     key: "uptime",
     width: 120,
     align: "right",
@@ -124,7 +124,7 @@ export function LiveMonitorsTable({
       title="Live monitors"
       meta={totalMonitors}
       extra={
-        <div className="flex flex-1 flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           {pendingCount > 0 && (
             <button
               type="button"
@@ -135,24 +135,26 @@ export function LiveMonitorsTable({
               {pendingCount} new results · Show
             </button>
           )}
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Segmented
-              value={filter}
-              onChange={setFilter}
-              options={FILTERS.map((value) => ({
-                value,
-                label:
-                  value === "all" ? (
-                    "All"
-                  ) : (
-                    <span className="flex items-center gap-1.5">
-                      <StatusDot fill={STATUS_FILL[value]} />
-                      {STATUS_LABELS[value]}
-                      <span className="font-mono text-xs text-subtle">{counts[value]}</span>
-                    </span>
-                  ),
-              }))}
-            />
+          <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
+            <div className="max-w-full overflow-x-auto">
+              <Segmented
+                value={filter}
+                onChange={setFilter}
+                options={FILTERS.map((value) => ({
+                  value,
+                  label:
+                    value === "all" ? (
+                      "All"
+                    ) : (
+                      <span className="flex items-center gap-1.5">
+                        <StatusDot fill={STATUS_FILL[value]} />
+                        {STATUS_LABELS[value]}
+                        <span className="font-mono text-xs text-subtle">{counts[value]}</span>
+                      </span>
+                    ),
+                }))}
+              />
+            </div>
             <div className="w-56">
               <CustomInput
                 type="search"
@@ -186,7 +188,7 @@ export function LiveMonitorsTable({
             Updated live
           </span>
         </span>
-        <Link to={paths.monitors(orgSlug)}>View all monitors →</Link>
+        <Link to={paths.monitors(orgSlug)}>View all monitors </Link>
       </footer>
     </Card>
   );

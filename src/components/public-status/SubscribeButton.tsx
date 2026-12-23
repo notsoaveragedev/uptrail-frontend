@@ -40,7 +40,7 @@ export function SubscribeButton({ title, isMobile, onSubscribe }: SubscribeButto
       trigger="click"
       placement="bottomRight"
       destroyOnHidden
-      title={<span className="text-md font-semibold">{TITLE}</span>}
+      title={<span className="text-md font-medium">{TITLE}</span>}
       content={<div className="w-72 pt-1">{form}</div>}
     >
       <Button type="primary" icon={<LuBell />}>

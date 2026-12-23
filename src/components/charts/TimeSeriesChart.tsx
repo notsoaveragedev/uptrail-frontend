@@ -10,6 +10,7 @@ type ChartSeries = {
   label: string;
   values: (number | null)[];
   colorVar: string;
+  isFilled?: boolean;
 };
 
 type ChartThreshold = {
@@ -197,6 +198,7 @@ export function TimeSeriesChart({
           ...series.map((item) => ({
             label: item.label,
             stroke: readCssVar(item.colorVar),
+            fill: item.isFilled ? `color-mix(in oklab, ${readCssVar(item.colorVar)} 8%, transparent)` : undefined,
             width: 1.5,
             points: { show: false },
           })),
@@ -246,7 +248,7 @@ export function TimeSeriesChart({
         <div
           role="presentation"
           data-theme="dark"
-          className="pointer-events-none absolute z-10 min-w-44 rounded-md border border-line-strong bg-tooltip px-3 py-2 shadow-overlay"
+          className="pointer-events-none absolute z-10 min-w-44 rounded-md border border-line-strong bg-card px-3 py-2 shadow-overlay"
           style={{
             left: cursor.left,
             top: cursor.top,

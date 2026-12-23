@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RESERVED_ORG_SLUGS } from "./reservedSlugs";
 import { isFutureExpiry, isLuhnValid, parseExpiry } from "./billing";
 import { isPublicUrl, withScheme } from "./landing";
 import { isHttpUrl } from "./monitorForm";
@@ -162,9 +163,11 @@ const slug = z
   .max(40, "Keep the slug under 40 characters.")
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens.");
 
+const orgSlug = slug.refine((value) => !RESERVED_ORG_SLUGS.has(value), "Uptrail uses this address. Pick another one.");
+
 export const orgSettingsSchema = z.object({
   name: z.string().trim().min(1, "Name your organization.").max(60, "Keep the name under 60 characters."),
-  slug,
+  slug: orgSlug,
   timezone: z.string().min(1, "Pick a timezone."),
 });
 
@@ -241,7 +244,7 @@ export const changePasswordSchema = z
 
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(1, "Name the organization.").max(60, "Keep the name under 60 characters."),
-  slug,
+  slug: orgSlug,
 });
 
 export const totpCodeSchema = twoFactorSchema.pick({ code: true });

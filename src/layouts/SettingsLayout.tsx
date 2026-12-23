@@ -58,9 +58,7 @@ export function SettingsLayout() {
         >
           {groups.map((group) => (
             <div key={group.label} className="flex gap-1 lg:flex-col lg:gap-0.5">
-              <span className="hidden px-2.5 pb-1.5 text-caps font-semibold tracking-widest text-subtle uppercase lg:block">
-                {group.label}
-              </span>
+              <span className="hidden px-2.5 pb-1.5 text-xs font-medium text-subtle lg:block">{group.label}</span>
               {group.items.map((item) => (
                 <SettingsLink key={item.key} item={item} count={item.key === "members" ? pendingInvites : undefined} />
               ))}

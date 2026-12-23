@@ -29,7 +29,7 @@ export function PublicIncidentView({ snapshot, incident, onSubscribe }: PublicIn
           <SeverityTag severity={incident.severity} />
           <IncidentStatusPill status={incident.status} />
         </div>
-        <h1 tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+        <h1 tabIndex={-1} className="text-lg font-medium tracking-tight outline-none">
           {incident.title}
         </h1>
         <MetaList className="text-muted">

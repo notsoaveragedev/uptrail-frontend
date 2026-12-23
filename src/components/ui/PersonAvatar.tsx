@@ -14,7 +14,7 @@ export function PersonAvatar({ name, size = "small", hasTooltip = true }: Person
     <Avatar
       size={size}
       aria-label={hasTooltip ? name : undefined}
-      className={`shrink-0 bg-hover font-semibold text-muted ${size === "small" ? "text-caps" : "text-xs"}`}
+      className={`shrink-0 bg-hover font-medium text-muted ${size === "small" ? "text-caps" : "text-xs"}`}
     >
       {initials(name)}
     </Avatar>

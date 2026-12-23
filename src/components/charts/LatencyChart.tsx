@@ -22,7 +22,7 @@ export function LatencyChart({ timestamps, p50, p95, height, thresholdLabel, ban
   const series = useMemo(
     () => [
       { label: "p50", values: p50, colorVar: "--series-5" },
-      { label: "p95", values: p95, colorVar: "--series-1" },
+      { label: "p95", values: p95, colorVar: "--series-1", isFilled: true },
     ],
     [p50, p95],
   );

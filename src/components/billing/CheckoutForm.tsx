@@ -40,11 +40,11 @@ export function CheckoutForm({ billing, cycle, onBack, onPaid }: CheckoutFormPro
     <form {...formProps} className="flex flex-col gap-5">
       {formError && <Alert type="error" showIcon title={formError} />}
       <section className="flex flex-col gap-4">
-        <h2 className="text-md font-semibold">Card</h2>
+        <h2 className="text-md font-medium">Card</h2>
         <CardFields errors={fieldErrors} />
       </section>
       <section className="flex flex-col gap-4">
-        <h2 className="text-md font-semibold">Billing details</h2>
+        <h2 className="text-md font-medium">Billing details</h2>
         <CustomInput
           label="Billing email"
           name="billingEmail"

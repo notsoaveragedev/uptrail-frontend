@@ -16,22 +16,21 @@ export function Sidebar({ onNavigate, onShowShortcuts }: SidebarProps) {
   const { orgSlug = "" } = useParams();
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto bg-panel px-3 py-4">
-      <Link
-        to={paths.overview(orgSlug)}
-        onClick={onNavigate}
-        aria-label="Uptrail overview"
-        className="w-fit rounded-md px-2"
-      >
-        <Logo />
-      </Link>
-      <div className="flex flex-col gap-2">
+    <div className="flex h-full flex-col bg-canvas">
+      <div className="flex h-14 shrink-0 items-center border-b border-line px-5">
+        <Link to={paths.overview(orgSlug)} onClick={onNavigate} aria-label="Uptrail overview" className="rounded-md">
+          <Logo />
+        </Link>
+      </div>
+      <div className="flex flex-col gap-2 border-b border-line p-3">
         <OrgSwitcher />
         <ProjectSelect />
       </div>
-      <SidebarNav onNavigate={onNavigate} />
-      <div className="mt-auto flex flex-col gap-3">
-        <StatusPageCard />
+      <div className="flex-1 overflow-y-auto px-3 py-4">
+        <SidebarNav onNavigate={onNavigate} />
+      </div>
+      <StatusPageCard />
+      <div className="border-t border-line p-2">
         <UserMenu onShowShortcuts={onShowShortcuts} />
       </div>
     </div>

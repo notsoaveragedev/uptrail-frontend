@@ -76,7 +76,7 @@ function DnsRecord({ name }: { name: string }) {
     <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-md border border-line bg-panel px-3 py-2">
       {cells.map((cell) => (
         <div key={cell.label} className="contents">
-          <dt className="text-caps font-semibold tracking-wider text-subtle uppercase">{cell.label}</dt>
+          <dt className="text-xs font-medium text-subtle">{cell.label}</dt>
           <dd className="m-0 truncate font-mono text-xs text-ink">{cell.value}</dd>
           <Button
             type="text"

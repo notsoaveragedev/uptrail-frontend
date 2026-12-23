@@ -14,16 +14,13 @@ export function PageHeader({ title, titleSuffix, meta, actions, level = 1 }: Pag
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <Heading
-          tabIndex={-1}
-          className={`font-semibold tracking-tight outline-none ${level === 1 ? "text-lg" : "text-md"}`}
-        >
+        <Heading tabIndex={-1} className={`outline-none ${level === 1 ? "display text-title" : "text-md font-medium"}`}>
           {title}
-          {titleSuffix && <span className="text-subtle"> — {titleSuffix}</span>}
+          {titleSuffix && <span className="ml-2 text-subtle">{titleSuffix}</span>}
         </Heading>
         {meta && <div className="min-w-0 text-muted">{meta}</div>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

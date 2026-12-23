@@ -16,7 +16,7 @@ export function TopBar({ onOpenSearch, onOpenMenu }: TopBarProps) {
   const { orgSlug = "" } = useParams();
   const { pathname } = useLocation();
   const org = findOrganization(orgSlug);
-  const page = findNavItem(pathname, orgSlug);
+  const page = findNavItem(pathname);
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line px-4 lg:px-8">
@@ -44,10 +44,10 @@ export function TopBar({ onOpenSearch, onOpenMenu }: TopBarProps) {
       <button
         type="button"
         onClick={onOpenSearch}
-        className="mx-auto flex h-8 w-full max-w-md cursor-pointer items-center gap-2 rounded-md border border-line bg-card px-3 text-subtle hover:border-line-strong"
+        className="mx-auto flex h-8 w-full max-w-md min-w-0 cursor-pointer items-center gap-2 rounded-md border border-line bg-card px-3 text-subtle hover:border-line-strong"
       >
         <LuSearch aria-hidden className="size-4" />
-        <span className="flex-1 text-left">Search monitors, incidents, pages…</span>
+        <span className="flex-1 truncate text-left">Search monitors, incidents, pages…</span>
         <kbd className="kbd">⌘K</kbd>
       </button>
 

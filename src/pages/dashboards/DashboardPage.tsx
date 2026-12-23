@@ -96,7 +96,7 @@ function EmptyDashboard({ onEdit }: { onEdit: () => void }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-line-strong p-6">
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-md font-semibold">Add your first widget</h2>
+        <h2 className="text-md font-medium">Add your first widget</h2>
         <p className="text-muted">Charts, KPIs, heatmaps and live logs snap onto a 12-column grid.</p>
       </div>
       <Button type="primary" icon={<LuPencil />} onClick={onEdit}>

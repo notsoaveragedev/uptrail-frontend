@@ -8,6 +8,10 @@ export function findOrganization(orgSlug: string) {
   return organizations.find((org) => org.slug === orgSlug) ?? organizations[0];
 }
 
+export function isKnownOrganization(orgSlug: string) {
+  return accountOrgStore.list().some((org) => org.slug === orgSlug);
+}
+
 export function rememberOrg(orgSlug: string) {
   writeJson(LAST_ORG_KEY, orgSlug);
 }

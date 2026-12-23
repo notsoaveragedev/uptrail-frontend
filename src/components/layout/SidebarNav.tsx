@@ -12,9 +12,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label="Main" className="flex flex-col gap-5">
       {NAV_GROUPS.map((group) => (
         <div key={group.label} className="flex flex-col gap-0.5">
-          <span className="px-2.5 pb-1.5 text-caps font-semibold tracking-widest text-subtle uppercase">
-            {group.label}
-          </span>
+          <span className="px-2.5 pb-1.5 text-xs font-medium text-subtle">{group.label}</span>
           {group.items
             .filter((item) => canSeeNavItem(item, granted))
             .map((item) => (
@@ -23,7 +21,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       ))}
       {canSeeNavItem(SETTINGS_ITEM, granted) && (
-        <div className="border-t border-line pt-3">
+        <div className="-mx-3 border-t border-line px-3 pt-4">
           <SidebarLink item={SETTINGS_ITEM} onNavigate={onNavigate} />
         </div>
       )}
@@ -41,13 +39,10 @@ function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
     <NavLink
       to={to}
       {...preloadHandlers}
-      end={!item.path}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `relative flex h-8 items-center gap-2.5 rounded-md px-2.5 ${
-          isActive
-            ? "bg-hover text-ink before:absolute before:inset-y-2 before:-left-3 before:w-0.75 before:rounded-r-sm before:bg-ink"
-            : "text-muted hover:bg-hover hover:text-ink"
+        `flex h-8 items-center gap-2.5 rounded-md px-2.5 transition-colors ${
+          isActive ? "bg-hover font-medium text-ink [&>svg]:text-accent" : "text-muted hover:bg-hover hover:text-ink"
         }`
       }
     >

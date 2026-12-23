@@ -23,7 +23,7 @@ export function TvTopBar({ name, rotation, isIdle, onExit }: TvTopBarProps) {
     <header className="flex items-center gap-4 border-b border-line px-6 py-3">
       <Logo />
       <span aria-hidden className="h-4 w-px bg-line" />
-      <h1 className="min-w-0 truncate text-md font-semibold">{name}</h1>
+      <h1 className="min-w-0 truncate text-md font-medium">{name}</h1>
       {rotation && <RotationIndicator {...rotation} now={now} />}
       <span className="ml-auto flex items-center gap-4">
         <WakeLockChip />

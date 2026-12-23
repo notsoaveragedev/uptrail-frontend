@@ -45,7 +45,7 @@ export function StatusPageCard({ page, snapshot, now, onDelete }: StatusPageCard
           <div className="flex items-start gap-3">
             <PageLogo title={page.title} logoUrl={page.logoUrl} color={page.theme.primary} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <Link to={editPath} className="truncate text-md font-semibold text-ink hover:text-ink hover:underline">
+              <Link to={editPath} className="truncate text-md font-medium text-ink hover:text-ink hover:underline">
                 {page.title}
               </Link>
               <span className="text-xs text-subtle">{projectLabel(page.project)}</span>

@@ -40,7 +40,7 @@ export function AddWidgetDrawer({ open, onClose, onAdd }: AddWidgetDrawerProps) 
         if (items.length === 0) return null;
         return (
           <section key={group} aria-label={group} className="flex flex-col gap-1.5">
-            <h3 className="text-caps font-semibold tracking-widest text-subtle uppercase">{group}</h3>
+            <h3 className="text-xs font-medium text-subtle">{group}</h3>
             <ul className="flex flex-col gap-1.5">
               {items.map((definition) => (
                 <li key={definition.type}>

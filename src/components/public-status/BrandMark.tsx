@@ -4,7 +4,7 @@ export function BrandMark({ title, logoUrl }: { title: string; logoUrl: string |
   return (
     <div className="flex items-center gap-3">
       <PageLogo title={title} logoUrl={logoUrl} color="var(--sp-primary)" />
-      <span className="text-md font-semibold tracking-tight">{title}</span>
+      <span className="text-md font-medium tracking-tight">{title}</span>
     </div>
   );
 }

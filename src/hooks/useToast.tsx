@@ -47,7 +47,7 @@ export function useToast() {
       duration: type === "error" ? 6 : 4,
       role: type === "error" || type === "warning" ? "alert" : "status",
       classNames: {
-        root: "rounded-lg border border-line-strong bg-tooltip py-3 pr-10 pl-3.5 shadow-overlay",
+        root: "rounded-lg border border-line-strong bg-card py-3 pr-10 pl-3.5 shadow-overlay",
         title: "m-0",
         description: "hidden",
       },

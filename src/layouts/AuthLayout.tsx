@@ -8,7 +8,7 @@ import { SystemStatusLine } from "@/components/layout/SystemStatusLine";
 import { Logo } from "@/components/Logo";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { getTraceMode, toTraceValue, type AuthTrace } from "@/lib/authTrace";
-import { LandingTheme } from "@/theme/LandingTheme";
+import { LightOnly } from "@/theme/LightOnly";
 
 type TraceState = { trace: AuthTrace; values: Record<string, string> };
 
@@ -34,7 +34,7 @@ export function AuthLayout() {
   }
 
   return (
-    <LandingTheme>
+    <LightOnly>
       <div
         data-page="auth"
         className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] bg-canvas font-sans text-ink xl:grid-cols-[2fr_3fr]"
@@ -65,7 +65,7 @@ export function AuthLayout() {
           <p>© {new Date().getFullYear()} Uptrail</p>
         </footer>
       </div>
-    </LandingTheme>
+    </LightOnly>
   );
 }
 

@@ -85,7 +85,7 @@ export function NotificationPreferencesForm({ preferences, email, timezone }: No
           <caption className="sr-only">Notification preferences by type and channel</caption>
           <thead>
             <tr className="border-b border-line text-left">
-              <th scope="col" className="px-4 py-2.5 text-caps font-semibold tracking-widest text-subtle uppercase">
+              <th scope="col" className="px-4 py-2.5 text-xs font-medium text-subtle">
                 Notification
               </th>
               {CHANNELS.map((channel) => {
@@ -116,7 +116,7 @@ export function NotificationPreferencesForm({ preferences, email, timezone }: No
                 <th
                   colSpan={4}
                   scope="colgroup"
-                  className="border-b border-line bg-panel px-4 py-1.5 text-left text-caps font-semibold tracking-widest text-subtle uppercase"
+                  className="border-b border-line bg-panel px-4 py-1.5 text-left text-xs font-medium text-subtle"
                 >
                   {group.label}
                 </th>

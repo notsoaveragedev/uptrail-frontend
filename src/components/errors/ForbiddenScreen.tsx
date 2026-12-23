@@ -55,10 +55,8 @@ export function ForbiddenScreen({ permission = null, isFullPage = false }: Forbi
       </MetaList>
 
       <div role="alert" className="mt-10 flex flex-col items-center">
-        <span className="font-mono text-caps font-semibold tracking-widest text-subtle uppercase">
-          403 · Access denied
-        </span>
-        <h1 className="display mt-3 max-w-xl text-display font-semibold tracking-tight sm:text-headline">
+        <span className="font-mono text-xs font-medium text-subtle">403 · Access denied</span>
+        <h1 className="display mt-3 max-w-xl text-display font-medium tracking-tight sm:text-headline">
           This page is above your pay grade.
         </h1>
         <p className="mt-4 max-w-md text-body text-pretty text-muted">
@@ -73,7 +71,7 @@ export function ForbiddenScreen({ permission = null, isFullPage = false }: Forbi
         className="mt-10 w-full max-w-md rounded-lg border border-line bg-card p-5 text-left"
       >
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-md font-semibold">Incident #403: You vs. this page</h2>
+          <h2 className="text-md font-medium">Incident #403: You vs. this page</h2>
           <span className="font-mono text-xs text-subtle">just now</span>
         </div>
         <ol className="mt-4 flex flex-col gap-3">

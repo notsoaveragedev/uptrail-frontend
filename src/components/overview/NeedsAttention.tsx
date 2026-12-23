@@ -1,5 +1,7 @@
-import { LuCircleCheck } from "react-icons/lu";
+import { LuArrowRight, LuCircleCheck } from "react-icons/lu";
 import { Link, useParams } from "react-router";
+import { StatusIcon } from "@/components/monitors/StatusIcon";
+import { Card } from "@/components/ui/Card";
 import { paths } from "@/lib/paths";
 import { TONE_BADGE } from "@/lib/status";
 import type { AttentionItem } from "@/types/overview";
@@ -10,49 +12,48 @@ type NeedsAttentionProps = {
 };
 
 export function NeedsAttention({ items, healthyCount }: NeedsAttentionProps) {
+  return (
+    <Card
+      title="Needs attention"
+      meta={items.length}
+      extra={
+        <span className="flex items-center gap-1.5 text-muted">
+          <LuCircleCheck aria-hidden className="size-4 text-up" />
+          {healthyCount} monitors healthy
+        </span>
+      }
+    >
+      <ul className="grid divide-line border-t border-line max-lg:divide-y lg:auto-cols-fr lg:grid-flow-col lg:divide-x">
+        {items.map((item) => (
+          <AttentionCell key={item.id} item={item} />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function AttentionCell({ item }: { item: AttentionItem }) {
   const { orgSlug = "" } = useParams();
+  const status = item.severity === "down" ? "down" : "degraded";
 
   return (
-    <section aria-labelledby="needs-attention">
-      <h2 id="needs-attention" className="mb-3 text-caps font-semibold tracking-widest text-subtle uppercase">
-        Needs your attention · <span className="text-down">{items.length}</span>
-      </h2>
-
-      <ul className="grid snap-x auto-cols-[minmax(17rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-1">
-        {items.map((item, index) => {
-          const isDown = item.severity === "down";
-          return (
-            <li
-              key={item.id}
-              className={`flex snap-start flex-col rounded-lg border border-l-2 border-line bg-card p-4 ${isDown ? "border-l-down" : "border-l-degraded"}`}
-            >
-              <div className="flex items-center gap-2">
-                <span className="flex size-5 items-center justify-center rounded-sm border border-line font-mono text-xs text-muted">
-                  {index + 1}
-                </span>
-                <span
-                  className={`rounded-sm px-1.5 py-0.5 text-caps font-semibold tracking-widest uppercase ${TONE_BADGE[isDown ? "down" : "degraded"]}`}
-                >
-                  {item.tag}
-                </span>
-                <span className="ml-auto font-mono text-xs text-subtle">{item.age}</span>
-              </div>
-              <h3 className="mt-3 font-semibold">{item.monitorName}</h3>
-              <p className="mt-1 flex-1 text-muted">{item.diagnosis}</p>
-              <Link to={paths.section(orgSlug, item.action.to)} className="mt-3 w-fit font-medium">
-                {item.action.label} →
-              </Link>
-            </li>
-          );
-        })}
-        <li className="flex snap-start flex-col justify-center gap-1 rounded-lg border border-dashed border-line p-4">
-          <span className="flex items-center gap-2 font-medium">
-            <LuCircleCheck aria-hidden className="size-4 text-up" />
-            {healthyCount} other monitors healthy
-          </span>
-          <span className="text-subtle">No action needed right now.</span>
-        </li>
-      </ul>
-    </section>
+    <li>
+      <Link
+        to={paths.section(orgSlug, item.action.to)}
+        className="group flex h-full flex-col px-5 py-4 text-ink transition-colors hover:bg-panel hover:text-ink"
+      >
+        <span className="flex items-center gap-2">
+          <StatusIcon status={status} />
+          <span className="font-medium">{item.monitorName}</span>
+          <span className={`pill ${TONE_BADGE[status]}`}>{item.tag}</span>
+          <span className="ml-auto font-mono text-xs text-subtle">{item.age}</span>
+        </span>
+        <span className="mt-2 mb-3 text-pretty text-muted">{item.diagnosis}</span>
+        <span className="mt-auto flex items-center gap-1 font-medium text-accent">
+          {item.action.label}
+          <LuArrowRight aria-hidden className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        </span>
+      </Link>
+    </li>
   );
 }

@@ -27,7 +27,7 @@ export function DetailHeader({ detail, orgSlug, onClose, onPrev, onNext }: Detai
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {detail && <StatusBadge status={detail.status} />}
-          <h2 id="log-detail-title" className="truncate text-md font-semibold">
+          <h2 id="log-detail-title" className="truncate text-md font-medium">
             {detail?.monitorName ?? "Check result"}
           </h2>
         </div>

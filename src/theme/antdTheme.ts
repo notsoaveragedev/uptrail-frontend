@@ -1,5 +1,5 @@
 import { theme, type MappingAlgorithm, type ThemeConfig } from "antd";
-import { palettes, type Palette, type ThemeMode } from "./palette";
+import { palettes, type ThemeMode } from "./palette";
 
 const keepSeedColors: MappingAlgorithm = (seed, map = theme.darkAlgorithm(seed)) => ({
   ...map,
@@ -11,7 +11,9 @@ const keepSeedColors: MappingAlgorithm = (seed, map = theme.darkAlgorithm(seed))
   colorLink: seed.colorLink,
 });
 
-export function getAntdTheme(mode: ThemeMode, p: Palette = palettes[mode]): ThemeConfig {
+export function getAntdTheme(mode: ThemeMode): ThemeConfig {
+  const p = palettes[mode];
+
   return {
     algorithm: mode === "dark" ? [theme.darkAlgorithm, keepSeedColors] : theme.defaultAlgorithm,
     token: {
@@ -54,13 +56,13 @@ export function getAntdTheme(mode: ThemeMode, p: Palette = palettes[mode]): Them
       fontFamilyCode: "var(--font-mono)",
       fontSize: 13,
       fontSizeSM: 11,
-      fontSizeLG: 15,
+      fontSizeLG: 16,
       fontSizeHeading3: 22,
-      fontWeightStrong: 600,
+      fontWeightStrong: 500,
 
       borderRadiusXS: 2,
       borderRadiusSM: 4,
-      borderRadius: 6,
+      borderRadius: 8,
       borderRadiusLG: 10,
       controlHeight: 32,
       controlHeightSM: 28,
@@ -115,7 +117,7 @@ export function getAntdTheme(mode: ThemeMode, p: Palette = palettes[mode]): Them
       },
       Menu: {
         itemHeight: 32,
-        itemBorderRadius: 6,
+        itemBorderRadius: 8,
         itemColor: p.muted,
         itemHoverColor: p.ink,
         itemHoverBg: p.hover,

@@ -6,14 +6,14 @@ import { useStoredState } from "@/hooks/useStoredState";
 import { readJson } from "@/lib/storage";
 import { getAntdTheme } from "./antdTheme";
 import { isLightOnlyPath } from "./lightOnlyPaths";
-import { landingPalette, type ThemeMode } from "./palette";
+import type { ThemeMode } from "./palette";
 import { THEME_STORAGE_KEY, ThemeContext, type ThemePreference } from "./ThemeContext";
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
 
 function readPreference(): ThemePreference {
-  const stored = readJson<string>(THEME_STORAGE_KEY, "dark");
-  return stored === "light" || stored === "system" ? stored : "dark";
+  const stored = readJson<string>(THEME_STORAGE_KEY, "light");
+  return stored === "dark" || stored === "system" ? stored : "light";
 }
 
 function resolve(preference: ThemePreference, prefersLight: boolean): ThemeMode {
@@ -46,7 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       toggleMode: () => setPreference(mode === "dark" ? "light" : "dark"),
     };
   }, [mode, preference, prefersLight, setStoredPreference]);
-  const antdTheme = useMemo(() => getAntdTheme(mode, forcedMode ? landingPalette : undefined), [mode, forcedMode]);
+  const antdTheme = useMemo(() => getAntdTheme(mode), [mode]);
 
   return (
     <ThemeContext value={value}>

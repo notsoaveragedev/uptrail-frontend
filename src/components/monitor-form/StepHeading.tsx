@@ -9,7 +9,7 @@ type StepHeadingProps = {
 export function StepHeading({ title, description, ref }: StepHeadingProps) {
   return (
     <div className="flex flex-col gap-0.5">
-      <h2 ref={ref} tabIndex={-1} className="text-md font-semibold outline-none">
+      <h2 ref={ref} tabIndex={-1} className="text-md font-medium outline-none">
         {title}
       </h2>
       <p className="text-muted">{description}</p>

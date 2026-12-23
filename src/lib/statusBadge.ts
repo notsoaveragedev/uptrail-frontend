@@ -12,7 +12,7 @@ const FONT = "Verdana,Geneva,DejaVu Sans,sans-serif";
 const BADGE_COLORS: Record<OverallStatus, string> = {
   operational: palettes.light.up,
   degraded: palettes.light.degraded,
-  partial_outage: palettes.light.accent,
+  partial_outage: "#B0370A",
   major_outage: palettes.light.down,
   maintenance: palettes.light.maintenance,
 };

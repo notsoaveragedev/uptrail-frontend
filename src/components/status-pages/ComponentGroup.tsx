@@ -58,7 +58,7 @@ export function ComponentGroup({
           value={group.name}
           placeholder="Untitled group"
           onChange={(event) => onRename(event.target.value)}
-          className="font-semibold"
+          className="font-medium"
         />
         <span className="shrink-0 font-mono text-xs text-subtle">{group.components.length}</span>
         <Dropdown

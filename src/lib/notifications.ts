@@ -51,7 +51,7 @@ export function filterNotifications(items: AppNotification[], filters: ReturnTyp
 }
 
 export function notificationPath(orgSlug: string, item: AppNotification) {
-  return item.href ? `${paths.overview(orgSlug)}/${item.href}` : null;
+  return item.href ? paths.section(orgSlug, item.href) : null;
 }
 
 export const PREFERENCE_GROUPS: { label: string; types: NotificationType[] }[] = [

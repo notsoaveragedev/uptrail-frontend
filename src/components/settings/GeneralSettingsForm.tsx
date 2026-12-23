@@ -1,6 +1,6 @@
 import { Alert } from "antd";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useSaveOrgSettings } from "@/api/org";
 import { LogoUpload } from "@/components/status-pages/LogoUpload";
 import { CustomInput } from "@/components/ui/CustomInput";
@@ -11,6 +11,7 @@ import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/hooks/useToast";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { plural } from "@/lib/format";
+import { paths } from "@/lib/paths";
 import { orgSettingsSchema } from "@/lib/schemas";
 import { formatInZone, timezoneOptions } from "@/lib/timezones";
 import type { OrgSettings } from "@/types/workspace";
@@ -22,6 +23,7 @@ const FORM_ID = "org-settings";
 
 export function GeneralSettingsForm({ settings }: { settings: OrgSettings }) {
   const { orgSlug = "" } = useParams();
+  const navigate = useNavigate();
   const toast = useToast();
   const save = useSaveOrgSettings(orgSlug);
   const now = useNow(30_000);
@@ -41,9 +43,10 @@ export function GeneralSettingsForm({ settings }: { settings: OrgSettings }) {
       setDraft(next);
       toast.success(
         "Settings saved",
-        values.slug !== settings.slug ? `New address: uptrail.app/o/${values.slug}` : undefined,
+        values.slug !== settings.slug ? `New address: uptrail.app/${values.slug}` : undefined,
       );
       guard.allowLeave();
+      if (values.slug !== orgSlug) navigate(paths.settings(values.slug), { replace: true });
     },
   });
 

@@ -16,7 +16,7 @@ export function Card({ title, meta, extra, isInteractive = false, className = ""
     >
       {(title || extra) && (
         <header className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
-          <h2 className="flex items-center gap-2 text-md font-semibold">
+          <h2 className="flex items-center gap-2 text-md font-medium">
             {title}
             {meta !== undefined && <span className="font-mono text-xs font-normal text-subtle">{meta}</span>}
           </h2>

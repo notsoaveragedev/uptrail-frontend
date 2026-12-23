@@ -106,165 +106,182 @@ const routes: RouteObject[] = [
               },
             ],
           },
+          { path: "dashboard", lazy: lazyPage(() => import("@/pages/RouteRedirects"), "DashboardRedirect") },
+          { path: "o/*", lazy: lazyPage(() => import("@/pages/RouteRedirects"), "LegacyOrgRedirect") },
           {
-            path: "o/:orgSlug/dashboards/:dashboardId/tv",
-            ErrorBoundary: RootErrorBoundary,
-            lazy: lazyPage(() => import("@/pages/dashboards/DashboardTvPage"), "DashboardTvPage"),
-          },
-          {
-            path: "o/:orgSlug",
-            lazy: lazyPage(() => import("@/layouts/AppLayout"), "AppLayout"),
+            path: ":orgSlug",
+            lazy: lazyPage(() => import("@/layouts/OrganizationLayout"), "OrganizationLayout"),
             children: [
+              { index: true, element: <Navigate to="overview" replace /> },
               {
-                ErrorBoundary: LayoutErrorBoundary,
+                path: "dashboards/:dashboardId/tv",
+                ErrorBoundary: RootErrorBoundary,
+                lazy: lazyPage(() => import("@/pages/dashboards/DashboardTvPage"), "DashboardTvPage"),
+              },
+              {
+                lazy: lazyPage(() => import("@/layouts/AppLayout"), "AppLayout"),
                 children: [
-                  { index: true, lazy: lazyPage(() => import("@/pages/app/OverviewPage"), "OverviewPage") },
-                  { path: "monitors", lazy: lazyPage(() => import("@/pages/monitors/MonitorsPage"), "MonitorsPage") },
                   {
-                    path: "monitors/new",
-                    lazy: lazyPage(() => import("@/pages/monitors/NewMonitorPage"), "NewMonitorPage"),
-                  },
-                  {
-                    path: "monitors/import",
-                    lazy: lazyPage(() => import("@/pages/monitors/ImportMonitorsPage"), "ImportMonitorsPage"),
-                  },
-                  {
-                    path: "monitors/:monitorId",
-                    lazy: lazyPage(() => import("@/pages/monitors/MonitorDetailPage"), "MonitorDetailPage"),
-                  },
-                  { path: "logs", lazy: lazyPage(() => import("@/pages/logs/LogsPage"), "LogsPage") },
-                  {
-                    path: "incidents",
-                    lazy: lazyPage(() => import("@/pages/incidents/IncidentsPage"), "IncidentsPage"),
-                  },
-                  {
-                    path: "incidents/:incidentId",
-                    lazy: lazyPage(() => import("@/pages/incidents/IncidentPage"), "IncidentPage"),
-                  },
-                  {
-                    path: "status-pages",
-                    lazy: lazyPage(() => import("@/pages/status-pages/StatusPagesPage"), "StatusPagesPage"),
-                  },
-                  {
-                    path: "status-pages/:pageId/edit",
-                    lazy: lazyPage(() => import("@/pages/status-pages/StatusPageEditorPage"), "StatusPageEditorPage"),
-                  },
-                  {
-                    path: "dashboards",
-                    lazy: lazyPage(() => import("@/pages/dashboards/DashboardsPage"), "DashboardsPage"),
-                  },
-                  {
-                    path: "dashboards/:dashboardId",
-                    lazy: lazyPage(() => import("@/pages/dashboards/DashboardPage"), "DashboardPage"),
-                  },
-                  {
-                    path: "alerts",
-                    lazy: lazyPage(() => import("@/layouts/AlertsLayout"), "AlertsLayout"),
+                    ErrorBoundary: LayoutErrorBoundary,
                     children: [
-                      { index: true, element: <Navigate to="rules" replace /> },
-                      {
-                        path: "rules",
-                        lazy: lazyPage(() => import("@/pages/alerts/AlertRulesPage"), "AlertRulesPage"),
-                      },
-                      {
-                        path: "channels",
-                        lazy: lazyPage(() => import("@/pages/alerts/AlertChannelsPage"), "AlertChannelsPage"),
-                      },
-                      {
-                        path: "history",
-                        lazy: lazyPage(() => import("@/pages/alerts/AlertHistoryPage"), "AlertHistoryPage"),
-                      },
-                    ],
-                  },
-                  {
-                    path: "alerts/rules/new",
-                    lazy: lazyPage(() => import("@/pages/alerts/AlertRulePage"), "AlertRulePage"),
-                  },
-                  {
-                    path: "alerts/rules/:ruleId",
-                    lazy: lazyPage(() => import("@/pages/alerts/AlertRulePage"), "AlertRulePage"),
-                  },
-                  guarded("project:read", {
-                    path: "projects",
-                    lazy: lazyPage(() => import("@/pages/projects/ProjectsPage"), "ProjectsPage"),
-                  }),
-                  guarded("project:read", {
-                    path: "projects/:projectSlug",
-                    lazy: lazyPage(() => import("@/layouts/ProjectLayout"), "ProjectLayout"),
-                    children: [
-                      {
-                        index: true,
-                        lazy: lazyPage(() => import("@/pages/projects/ProjectOverviewPage"), "ProjectOverviewPage"),
-                      },
+                      { path: "overview", lazy: lazyPage(() => import("@/pages/app/OverviewPage"), "OverviewPage") },
                       {
                         path: "monitors",
-                        lazy: lazyPage(() => import("@/pages/projects/ProjectMonitorsPage"), "ProjectMonitorsPage"),
+                        lazy: lazyPage(() => import("@/pages/monitors/MonitorsPage"), "MonitorsPage"),
                       },
+                      {
+                        path: "monitors/new",
+                        lazy: lazyPage(() => import("@/pages/monitors/NewMonitorPage"), "NewMonitorPage"),
+                      },
+                      {
+                        path: "monitors/import",
+                        lazy: lazyPage(() => import("@/pages/monitors/ImportMonitorsPage"), "ImportMonitorsPage"),
+                      },
+                      {
+                        path: "monitors/:monitorId",
+                        lazy: lazyPage(() => import("@/pages/monitors/MonitorDetailPage"), "MonitorDetailPage"),
+                      },
+                      { path: "logs", lazy: lazyPage(() => import("@/pages/logs/LogsPage"), "LogsPage") },
                       {
                         path: "incidents",
-                        lazy: lazyPage(() => import("@/pages/projects/ProjectIncidentsPage"), "ProjectIncidentsPage"),
+                        lazy: lazyPage(() => import("@/pages/incidents/IncidentsPage"), "IncidentsPage"),
                       },
                       {
-                        path: "access",
-                        lazy: lazyPage(() => import("@/pages/projects/ProjectAccessPage"), "ProjectAccessPage"),
+                        path: "incidents/:incidentId",
+                        lazy: lazyPage(() => import("@/pages/incidents/IncidentPage"), "IncidentPage"),
                       },
-                    ],
-                  }),
-                  guarded("monitor:update", {
-                    path: "maintenance",
-                    lazy: lazyPage(() => import("@/pages/maintenance/MaintenancePage"), "MaintenancePage"),
-                  }),
-                  {
-                    path: "notifications",
-                    lazy: lazyPage(() => import("@/pages/notifications/NotificationsPage"), "NotificationsPage"),
-                  },
-                  {
-                    path: "settings",
-                    lazy: lazyPage(() => import("@/layouts/SettingsLayout"), "SettingsLayout"),
-                    children: [
                       {
-                        index: true,
-                        lazy: lazyPage(() => import("@/layouts/SettingsLayout"), "SettingsIndexRedirect"),
+                        path: "status-pages",
+                        lazy: lazyPage(() => import("@/pages/status-pages/StatusPagesPage"), "StatusPagesPage"),
                       },
-                      guarded("org:settings", {
-                        path: "general",
-                        lazy: lazyPage(() => import("@/pages/settings/GeneralSettingsPage"), "GeneralSettingsPage"),
+                      {
+                        path: "status-pages/:pageId/edit",
+                        lazy: lazyPage(
+                          () => import("@/pages/status-pages/StatusPageEditorPage"),
+                          "StatusPageEditorPage",
+                        ),
+                      },
+                      {
+                        path: "dashboards",
+                        lazy: lazyPage(() => import("@/pages/dashboards/DashboardsPage"), "DashboardsPage"),
+                      },
+                      {
+                        path: "dashboards/:dashboardId",
+                        lazy: lazyPage(() => import("@/pages/dashboards/DashboardPage"), "DashboardPage"),
+                      },
+                      {
+                        path: "alerts",
+                        lazy: lazyPage(() => import("@/layouts/AlertsLayout"), "AlertsLayout"),
+                        children: [
+                          { index: true, element: <Navigate to="rules" replace /> },
+                          {
+                            path: "rules",
+                            lazy: lazyPage(() => import("@/pages/alerts/AlertRulesPage"), "AlertRulesPage"),
+                          },
+                          {
+                            path: "channels",
+                            lazy: lazyPage(() => import("@/pages/alerts/AlertChannelsPage"), "AlertChannelsPage"),
+                          },
+                          {
+                            path: "history",
+                            lazy: lazyPage(() => import("@/pages/alerts/AlertHistoryPage"), "AlertHistoryPage"),
+                          },
+                        ],
+                      },
+                      {
+                        path: "alerts/rules/new",
+                        lazy: lazyPage(() => import("@/pages/alerts/AlertRulePage"), "AlertRulePage"),
+                      },
+                      {
+                        path: "alerts/rules/:ruleId",
+                        lazy: lazyPage(() => import("@/pages/alerts/AlertRulePage"), "AlertRulePage"),
+                      },
+                      guarded("project:read", {
+                        path: "projects",
+                        lazy: lazyPage(() => import("@/pages/projects/ProjectsPage"), "ProjectsPage"),
                       }),
-                      guarded("member:read", {
-                        path: "members",
-                        lazy: lazyPage(() => import("@/pages/settings/MembersPage"), "MembersPage"),
+                      guarded("project:read", {
+                        path: "projects/:projectSlug",
+                        lazy: lazyPage(() => import("@/layouts/ProjectLayout"), "ProjectLayout"),
+                        children: [
+                          {
+                            index: true,
+                            lazy: lazyPage(() => import("@/pages/projects/ProjectOverviewPage"), "ProjectOverviewPage"),
+                          },
+                          {
+                            path: "monitors",
+                            lazy: lazyPage(() => import("@/pages/projects/ProjectMonitorsPage"), "ProjectMonitorsPage"),
+                          },
+                          {
+                            path: "incidents",
+                            lazy: lazyPage(
+                              () => import("@/pages/projects/ProjectIncidentsPage"),
+                              "ProjectIncidentsPage",
+                            ),
+                          },
+                          {
+                            path: "access",
+                            lazy: lazyPage(() => import("@/pages/projects/ProjectAccessPage"), "ProjectAccessPage"),
+                          },
+                        ],
                       }),
-                      guarded("role:read", {
-                        path: "roles",
-                        lazy: lazyPage(() => import("@/pages/settings/RolesPage"), "RolesPage"),
+                      guarded("monitor:update", {
+                        path: "maintenance",
+                        lazy: lazyPage(() => import("@/pages/maintenance/MaintenancePage"), "MaintenancePage"),
                       }),
-                      guarded("role:read", {
-                        path: "roles/:roleId",
-                        lazy: lazyPage(() => import("@/pages/settings/RoleEditorPage"), "RoleEditorPage"),
+                      {
+                        path: "notifications",
+                        lazy: lazyPage(() => import("@/pages/notifications/NotificationsPage"), "NotificationsPage"),
+                      },
+                      {
+                        path: "settings",
+                        lazy: lazyPage(() => import("@/layouts/SettingsLayout"), "SettingsLayout"),
+                        children: [
+                          {
+                            index: true,
+                            lazy: lazyPage(() => import("@/layouts/SettingsLayout"), "SettingsIndexRedirect"),
+                          },
+                          guarded("org:settings", {
+                            path: "general",
+                            lazy: lazyPage(() => import("@/pages/settings/GeneralSettingsPage"), "GeneralSettingsPage"),
+                          }),
+                          guarded("member:read", {
+                            path: "members",
+                            lazy: lazyPage(() => import("@/pages/settings/MembersPage"), "MembersPage"),
+                          }),
+                          guarded("role:read", {
+                            path: "roles",
+                            lazy: lazyPage(() => import("@/pages/settings/RolesPage"), "RolesPage"),
+                          }),
+                          guarded("role:read", {
+                            path: "roles/:roleId",
+                            lazy: lazyPage(() => import("@/pages/settings/RoleEditorPage"), "RoleEditorPage"),
+                          }),
+                          guarded("billing:read", {
+                            path: "billing",
+                            lazy: lazyPage(() => import("@/pages/settings/BillingPage"), "BillingPage"),
+                          }),
+                          guarded("apikey:manage", {
+                            path: "api-keys",
+                            lazy: lazyPage(() => import("@/pages/settings/ApiKeysPage"), "ApiKeysPage"),
+                          }),
+                          guarded("auditlog:view", {
+                            path: "audit-log",
+                            lazy: lazyPage(() => import("@/pages/settings/AuditLogPage"), "AuditLogPage"),
+                          }),
+                        ],
+                      },
+                      {
+                        path: "monitors/:monitorId/edit",
+                        lazy: lazyPage(() => import("@/pages/monitors/EditMonitorPage"), "EditMonitorPage"),
+                      },
+                      guarded("billing:manage", {
+                        path: "upgrade",
+                        lazy: lazyPage(() => import("@/pages/billing/UpgradePage"), "UpgradePage"),
                       }),
-                      guarded("billing:read", {
-                        path: "billing",
-                        lazy: lazyPage(() => import("@/pages/settings/BillingPage"), "BillingPage"),
-                      }),
-                      guarded("apikey:manage", {
-                        path: "api-keys",
-                        lazy: lazyPage(() => import("@/pages/settings/ApiKeysPage"), "ApiKeysPage"),
-                      }),
-                      guarded("auditlog:view", {
-                        path: "audit-log",
-                        lazy: lazyPage(() => import("@/pages/settings/AuditLogPage"), "AuditLogPage"),
-                      }),
+                      { path: "*", Component: InAppNotFoundPage },
                     ],
                   },
-                  {
-                    path: "monitors/:monitorId/edit",
-                    lazy: lazyPage(() => import("@/pages/monitors/EditMonitorPage"), "EditMonitorPage"),
-                  },
-                  guarded("billing:manage", {
-                    path: "upgrade",
-                    lazy: lazyPage(() => import("@/pages/billing/UpgradePage"), "UpgradePage"),
-                  }),
-                  { path: "*", Component: InAppNotFoundPage },
                 ],
               },
             ],

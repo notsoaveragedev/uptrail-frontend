@@ -9,7 +9,7 @@ export function IncidentTimeline({ incident }: { incident: PublicIncident }) {
 
   return (
     <section aria-labelledby="incident-updates" className="flex flex-col gap-4">
-      <h2 id="incident-updates" className="text-md font-semibold">
+      <h2 id="incident-updates" className="text-md font-medium">
         Updates
       </h2>
       {updates.length === 0 ? (

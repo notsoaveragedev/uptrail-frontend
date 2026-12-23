@@ -58,7 +58,7 @@ function EventDetail({
               <TimeAgo timestamp={event.at} intervalMs={60_000} />
             </span>
           </span>
-          <h2 id="audit-event-title" className="text-md font-semibold">
+          <h2 id="audit-event-title" className="text-md font-medium">
             {describeAuditEvent(event)}
           </h2>
         </div>

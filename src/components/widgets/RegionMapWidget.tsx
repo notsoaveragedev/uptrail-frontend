@@ -52,7 +52,7 @@ function RegionTileView({ tile, config }: { tile: RegionTile; config: RegionMapC
       </div>
       <span className="truncate text-xs text-muted">{tile.city}</span>
       <p className="mt-1 flex items-baseline justify-between gap-2">
-        <span className="text-caps tracking-widest text-subtle uppercase">{REGION_METRIC_LABELS[config.metric]}</span>
+        <span className="text-xs font-medium text-subtle">{REGION_METRIC_LABELS[config.metric]}</span>
         {isUptime ? (
           <span className={`font-mono text-md ${tone}`}>{formatUptime(tile.value)}</span>
         ) : (

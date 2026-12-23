@@ -112,9 +112,7 @@ function PaletteContent({ onClose }: { onClose: () => void }) {
           {items.map((item, index) => (
             <li key={item.id}>
               {item.group !== items[index - 1]?.group && (
-                <span className="block px-2.5 pt-2 pb-1 text-caps font-semibold tracking-widest text-subtle uppercase">
-                  {item.group}
-                </span>
+                <span className="block px-2.5 pt-2 pb-1 text-xs font-medium text-subtle">{item.group}</span>
               )}
               <div
                 id={item.id}

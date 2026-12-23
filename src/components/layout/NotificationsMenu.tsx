@@ -32,7 +32,7 @@ export function NotificationsMenu() {
       popupRender={() => (
         <div className="w-96 overflow-hidden rounded-lg border border-line bg-card shadow-overlay">
           <div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4">
-            <span className="font-semibold">Notifications</span>
+            <span className="font-medium">Notifications</span>
             <Button size="small" type="text" disabled={unread.length === 0} onClick={() => actions.markAllRead(unread)}>
               Mark all read
             </Button>

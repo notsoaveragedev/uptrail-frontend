@@ -57,7 +57,7 @@ export function ScheduleStep({ values, errors, onChange }: MonitorFieldProps) {
                 }`}
               >
                 <Checkbox checked={isChecked} onChange={() => toggleRegion(region.code)} />
-                <span className="font-mono text-xs font-semibold text-ink">{region.code}</span>
+                <span className="font-mono text-xs font-medium text-ink">{region.code}</span>
                 <span className="text-muted">{region.city}</span>
               </label>
             );

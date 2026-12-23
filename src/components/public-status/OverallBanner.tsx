@@ -21,7 +21,7 @@ export function OverallBanner({ snapshot }: { snapshot: StatusSnapshot }) {
     <section className={`flex items-start gap-3 rounded-lg border px-5 py-4 ${TONE_SURFACE[tone]}`}>
       <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${TONE_TEXT[tone]}`} />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="text-md font-semibold">{OVERALL_STATUS_LABELS[snapshot.overall]}</h2>
+        <h2 className="text-md font-medium">{OVERALL_STATUS_LABELS[snapshot.overall]}</h2>
         {affected.length > 0 && <p className="text-muted">Affected: {affected.join(", ")}</p>}
       </div>
     </section>

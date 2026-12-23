@@ -175,7 +175,7 @@ export function EditableGrid({
 function EmptyCanvas({ onAddWidget }: { onAddWidget: () => void }) {
   return (
     <div className="absolute inset-x-0 top-0 flex h-full min-h-40 flex-col items-center justify-center gap-3 text-center">
-      <p className="text-md font-semibold">Add your first widget</p>
+      <p className="text-md font-medium">Add your first widget</p>
       <p className="max-w-80 text-muted">Charts, KPIs, heatmaps and live logs snap onto this grid.</p>
       <Button type="primary" icon={<LuPlus />} onClick={onAddWidget}>
         Add widget

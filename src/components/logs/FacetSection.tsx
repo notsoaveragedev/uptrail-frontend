@@ -34,7 +34,7 @@ export function FacetSection({
   return (
     <section className="flex flex-col gap-1 border-b border-line px-3 py-3">
       <div className="flex items-center justify-between px-1 pb-1">
-        <h3 className="text-caps font-semibold tracking-widest text-subtle uppercase">{title}</h3>
+        <h3 className="text-xs font-medium text-subtle">{title}</h3>
         {selected.length > 0 && (
           <button
             type="button"
