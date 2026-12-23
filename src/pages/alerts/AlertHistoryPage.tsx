@@ -4,20 +4,20 @@ import { LuBellOff } from "react-icons/lu";
 import { useParams } from "react-router";
 import { alertChannelsQuery, alertEventsQuery, alertRulesQuery } from "@/api/alerts";
 import { monitorsQuery } from "@/api/monitors";
-import { HistoryBulkBar } from "@/components/alerts/HistoryBulkBar";
+import { AlertTimeline } from "@/components/alerts/AlertTimeline";
+import { HistoryList } from "@/components/alerts/HistoryList";
 import { HistoryTable } from "@/components/alerts/HistoryTable";
 import { HistoryToolbar } from "@/components/alerts/HistoryToolbar";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { TableSkeleton } from "@/components/ui/TableSkeleton";
+import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
 import { useAlertHistoryFilters } from "@/hooks/useAlertHistoryFilters";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNow } from "@/hooks/useNow";
 import { filterEvents, HISTORY_RANGE_TEXT } from "@/lib/alertLists";
 import { lazyComponent } from "@/lib/lazyPage";
 
 const AlertEventDrawer = lazyComponent(() => import("@/components/alerts/AlertEventDrawer"), "AlertEventDrawer");
-
-const SKELETON_COLUMNS = ["w-4", "w-24", "flex-1", "w-28", "w-20", "w-16", "w-20", "w-14"];
 
 type DrawerState = { eventId: string; isOpen: boolean };
 
@@ -29,45 +29,51 @@ export function AlertHistoryPage() {
   const { data: channels = [] } = useQuery(alertChannelsQuery(orgSlug));
   const { data: monitors = [] } = useQuery(monitorsQuery(orgSlug));
   const { filters, hasFilters, clear } = useAlertHistoryFilters();
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const isPhone = useMediaQuery("(max-width: 767px)");
   const [drawer, setDrawer] = useState<DrawerState | null>(null);
 
   const visible = filterEvents(events, filters, now);
-  const liveSelection = selectedIds.filter((id) =>
-    visible.some((event) => event.id === id && event.acknowledgedBy === null),
-  );
   const openEvent = events.find((event) => event.id === drawer?.eventId);
 
-  const emptyState = hasFilters ? (
-    <EmptyState icon={<LuBellOff />} title="No alerts match these filters" onClear={clear} />
-  ) : (
-    <EmptyState icon={<LuBellOff />} title={`All clear · nothing fired in ${HISTORY_RANGE_TEXT[filters.range]}`} />
-  );
+  const openDrawer = (eventId: string) => setDrawer({ eventId, isOpen: true });
+  const filterKey = `${filters.ruleId}-${filters.status}-${filters.range}`;
 
   return (
     <>
       <title>Alert history · Uptrail</title>
-      <div className="flex flex-col gap-4 pt-4 pb-24">
-        <HistoryToolbar rules={rules} />
-        <SectionErrorBoundary>
-          {isPending ? (
-            <TableSkeleton columns={SKELETON_COLUMNS} rows={8} />
-          ) : (
-            <HistoryTable
-              key={`${filters.ruleId}-${filters.status}-${filters.range}`}
-              events={visible}
-              rules={rules}
-              channels={channels}
-              monitors={monitors}
-              selectedIds={liveSelection}
-              onSelect={setSelectedIds}
-              onOpen={(eventId) => setDrawer({ eventId, isOpen: true })}
-              emptyText={<div className="py-10">{emptyState}</div>}
-            />
-          )}
-        </SectionErrorBoundary>
+      <div className="pb-10">
+        <div className="overflow-hidden rounded-lg border border-line bg-card">
+          <HistoryToolbar rules={rules} events={visible} />
+          <SectionErrorBoundary>
+            {isPending ? (
+              <HistorySkeleton />
+            ) : (
+              <>
+                <AlertTimeline events={visible} rules={rules} range={filters.range} now={now} onOpen={openDrawer} />
+                {visible.length === 0 ? (
+                  <EmptyState
+                    icon={<LuBellOff />}
+                    title={hasFilters ? "No alerts match these filters" : "All clear"}
+                    description={hasFilters ? undefined : `Nothing fired in ${HISTORY_RANGE_TEXT[filters.range]}.`}
+                    onClear={hasFilters ? clear : undefined}
+                  />
+                ) : isPhone ? (
+                  <HistoryList key={filterKey} events={visible} rules={rules} monitors={monitors} onOpen={openDrawer} />
+                ) : (
+                  <HistoryTable
+                    key={filterKey}
+                    events={visible}
+                    rules={rules}
+                    channels={channels}
+                    monitors={monitors}
+                    onOpen={openDrawer}
+                  />
+                )}
+              </>
+            )}
+          </SectionErrorBoundary>
+        </div>
       </div>
-      <HistoryBulkBar selectedIds={liveSelection} onClear={() => setSelectedIds([])} />
       <Suspense fallback={null}>
         {drawer && (
           <AlertEventDrawer
@@ -81,5 +87,16 @@ export function AlertHistoryPage() {
         )}
       </Suspense>
     </>
+  );
+}
+
+function HistorySkeleton() {
+  return (
+    <div aria-busy aria-label="Loading alert history" className="flex flex-col gap-4 p-4">
+      <SkeletonBlock isInset className="h-36" />
+      {Array.from({ length: 6 }, (_, index) => (
+        <SkeletonBlock key={index} isInset className="h-9" />
+      ))}
+    </div>
   );
 }

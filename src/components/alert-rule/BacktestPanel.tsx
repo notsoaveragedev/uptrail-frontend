@@ -44,54 +44,56 @@ export function BacktestPanel({
     <aside
       aria-labelledby={titleId}
       aria-busy={isRunning}
-      className="flex w-full shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-card xl:sticky xl:top-6 xl:w-104"
+      className="w-full shrink-0 border-t border-line xl:w-104 xl:border-t-0 xl:border-l"
     >
-      <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
-        <h2 id={titleId} className="flex items-baseline gap-2 text-md font-medium">
-          Backtest
-          <span className="font-mono text-xs font-normal text-subtle">last 24h</span>
-        </h2>
-        <Button
-          type="text"
-          size="small"
-          icon={<LuRefreshCw className={isRunning ? "animate-spin" : ""} />}
-          disabled={!isValid || !monitorId}
-          onClick={onRerun}
-          className="text-muted"
-        >
-          Re-run
-        </Button>
-      </header>
+      <div className="flex flex-col xl:sticky xl:top-6">
+        <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
+          <h2 id={titleId} className="flex items-baseline gap-2 text-md font-medium">
+            Backtest
+            <span className="font-mono text-xs font-normal text-subtle">last 24h</span>
+          </h2>
+          <Button
+            type="text"
+            size="small"
+            icon={<LuRefreshCw className={isRunning ? "animate-spin" : ""} />}
+            disabled={!isValid || !monitorId}
+            onClick={onRerun}
+            className="text-muted"
+          >
+            Re-run
+          </Button>
+        </header>
 
-      <div aria-hidden className="relative h-px overflow-hidden bg-line">
-        {isRunning && <span className="absolute inset-y-0 left-0 w-1/3 animate-progress bg-accent" />}
-      </div>
+        <div aria-hidden className="relative h-px overflow-hidden bg-line">
+          {isRunning && <span className="absolute inset-y-0 left-0 w-1/3 animate-progress bg-accent" />}
+        </div>
 
-      <div className="flex flex-col gap-3 p-4">
-        <CustomSelect<string>
-          size="middle"
-          aria-label="Monitor to replay"
-          placeholder="No monitors in this project"
-          value={monitorId || undefined}
-          onChange={(value) => {
-            setZoom(null);
-            onMonitorChange(value);
-          }}
-          options={monitors.map((item) => ({ value: item.id, label: item.name }))}
-        />
+        <div className="flex flex-col gap-3 p-4">
+          <CustomSelect<string>
+            size="middle"
+            aria-label="Monitor to replay"
+            placeholder="No monitors in this project"
+            value={monitorId || undefined}
+            onChange={(value) => {
+              setZoom(null);
+              onMonitorChange(value);
+            }}
+            options={monitors.map((item) => ({ value: item.id, label: item.name }))}
+          />
 
-        {!isValid && (
-          <p role="status" className="text-xs text-degraded">
-            Fix the condition to re-run the backtest.
-          </p>
-        )}
-        {isError && <p className="text-xs text-down">Couldn't replay checks. Try Re-run.</p>}
+          {!isValid && (
+            <p role="status" className="text-xs text-degraded">
+              Fix the condition to re-run the backtest.
+            </p>
+          )}
+          {isError && <p className="text-xs text-down">Couldn't replay checks. Try Re-run.</p>}
 
-        {result ? (
-          <BacktestResultView result={result} zoom={zoom} onZoom={setZoom} />
-        ) : (
-          <BacktestSkeleton checks={checksReplayed(monitor)} />
-        )}
+          {result ? (
+            <BacktestResultView result={result} zoom={zoom} onZoom={setZoom} />
+          ) : (
+            <BacktestSkeleton checks={checksReplayed(monitor)} />
+          )}
+        </div>
       </div>
     </aside>
   );

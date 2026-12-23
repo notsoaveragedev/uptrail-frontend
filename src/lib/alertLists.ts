@@ -14,10 +14,10 @@ export const RULE_FILTER_KEYS = ["q", "project", "state", "severity"];
 
 export const RULE_STATES: AlertRuleState[] = ["firing", "pending", "ok"];
 
-export const EXAMPLE_EXPRESSIONS = [
-  'status == "down" and region_count >= 2',
-  "p95(latency) > 800",
-  "ssl_days_remaining < 14",
+export const EXAMPLE_RULES = [
+  { title: "Down in two regions", expression: 'status == "down" and region_count >= 2' },
+  { title: "Slow responses", expression: "p95(latency) > 800" },
+  { title: "Certificate expiring", expression: "ssl_days_remaining < 14" },
 ];
 
 export function readRuleFilters(params: URLSearchParams): RuleFilters {
@@ -45,8 +45,8 @@ export function ruleChannelIds(rule: AlertRule) {
   return [...new Set([...rule.channelIds, ...rule.escalation.flatMap((step) => step.channelIds)])];
 }
 
-export function countRulesUsing(rules: AlertRule[], channelId: string) {
-  return rules.filter((rule) => ruleChannelIds(rule).includes(channelId)).length;
+export function rulesUsing(rules: AlertRule[], channelId: string) {
+  return rules.filter((rule) => ruleChannelIds(rule).includes(channelId));
 }
 
 export type HistoryStatus = "all" | "firing" | "resolved" | "unacked";
@@ -70,7 +70,7 @@ export const HISTORY_RANGE_TEXT: Record<HistoryRange, string> = {
   "30d": "30 days",
 };
 
-const RANGE_MS: Record<HistoryRange, number> = {
+export const RANGE_MS: Record<HistoryRange, number> = {
   "24h": 86_400_000,
   "7d": 7 * 86_400_000,
   "30d": 30 * 86_400_000,

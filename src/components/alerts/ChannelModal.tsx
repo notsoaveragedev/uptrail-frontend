@@ -19,10 +19,11 @@ import { TestResultRow } from "./TestResultRow";
 type ChannelModalProps = {
   open: boolean;
   channel: AlertChannel | null;
+  initialType?: ChannelType;
   onClose: () => void;
 };
 
-export function ChannelModal({ open, channel, onClose }: ChannelModalProps) {
+export function ChannelModal({ open, channel, initialType = "email", onClose }: ChannelModalProps) {
   return (
     <Modal
       open={open}
@@ -32,17 +33,17 @@ export function ChannelModal({ open, channel, onClose }: ChannelModalProps) {
       destroyOnHidden
       width="30rem"
     >
-      <ChannelForm channel={channel} onClose={onClose} />
+      <ChannelForm channel={channel} initialType={initialType} onClose={onClose} />
     </Modal>
   );
 }
 
-function ChannelForm({ channel, onClose }: { channel: AlertChannel | null; onClose: () => void }) {
+function ChannelForm({ channel, initialType = "email", onClose }: Omit<ChannelModalProps, "open">) {
   const { orgSlug = "" } = useParams();
   const toast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [id] = useState(() => channel?.id ?? newChannelId());
-  const [type, setType] = useState<ChannelType>(channel?.type ?? "email");
+  const [type, setType] = useState<ChannelType>(channel?.type ?? initialType);
   const [method, setMethod] = useState<(typeof WEBHOOK_METHODS)[number]>("POST");
   const [testedAt, setTestedAt] = useState(0);
   const test = useChannelTest(orgSlug);

@@ -3,22 +3,28 @@ import { Button } from "antd";
 import { Suspense, useState } from "react";
 import { LuPlus } from "react-icons/lu";
 import { useParams } from "react-router";
-import { alertChannelsQuery, alertRulesQuery, useDeleteAlertChannel, useSaveAlertChannel } from "@/api/alerts";
-import { AddChannelCard } from "@/components/alerts/AddChannelCard";
+import {
+  alertChannelsQuery,
+  alertEventsQuery,
+  alertRulesQuery,
+  useDeleteAlertChannel,
+  useSaveAlertChannel,
+} from "@/api/alerts";
 import { ChannelCard } from "@/components/alerts/ChannelCard";
 import { ChannelGridSkeleton } from "@/components/alerts/ChannelGridSkeleton";
+import { ChannelTypeCells } from "@/components/alerts/ChannelTypeCells";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
 import { MetaList } from "@/components/ui/MetaList";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useToast } from "@/hooks/useToast";
-import { countRulesUsing } from "@/lib/alertLists";
+import { rulesUsing } from "@/lib/alertLists";
 import { plural } from "@/lib/format";
 import { lazyComponent } from "@/lib/lazyPage";
-import type { AlertChannel } from "@/types/alerts";
+import type { AlertChannel, ChannelType } from "@/types/alerts";
 
 const ChannelModal = lazyComponent(() => import("@/components/alerts/ChannelModal"), "ChannelModal");
 
-type ModalState = { isOpen: boolean; channel: AlertChannel | null };
+type ModalState = { isOpen: boolean; channel: AlertChannel | null; initialType?: ChannelType };
 
 export function AlertChannelsPage() {
   const { orgSlug = "" } = useParams();
@@ -26,14 +32,16 @@ export function AlertChannelsPage() {
   const confirm = useConfirm();
   const { data: channels = [], isPending } = useQuery(alertChannelsQuery(orgSlug));
   const { data: rules = [] } = useQuery(alertRulesQuery(orgSlug));
+  const { data: events = [] } = useQuery(alertEventsQuery(orgSlug));
   const deleteChannel = useDeleteAlertChannel(orgSlug);
   const saveChannel = useSaveAlertChannel(orgSlug);
   const [modal, setModal] = useState<ModalState | null>(null);
 
-  const openModal = (channel: AlertChannel | null) => setModal({ isOpen: true, channel });
+  const openModal = (channel: AlertChannel | null, initialType?: ChannelType) =>
+    setModal({ isOpen: true, channel, initialType });
 
   async function remove(channel: AlertChannel) {
-    const usedBy = countRulesUsing(rules, channel.id);
+    const usedBy = rulesUsing(rules, channel.id).length;
     const isConfirmed = await confirm({
       title: `Delete ${channel.name}?`,
       description:
@@ -51,48 +59,45 @@ export function AlertChannelsPage() {
   return (
     <>
       <title>Alert channels · Uptrail</title>
-      <div className="flex flex-col gap-4 pt-4 pb-10">
-        <div className="flex items-center justify-between gap-3">
-          <MetaList className={`text-muted ${isPending ? "invisible" : ""}`}>
-            <span>
-              <span className="font-mono text-ink">{channels.length}</span> channels
-            </span>
-            <span>
-              <span className="font-mono text-up">{channels.filter((channel) => channel.verified).length}</span>{" "}
-              verified
-            </span>
-          </MetaList>
-          <Button type="primary" icon={<LuPlus />} onClick={() => openModal(null)}>
-            Add channel
-          </Button>
-        </div>
-        <SectionErrorBoundary>
-          {isPending ? (
-            <ChannelGridSkeleton />
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {channels.map((channel) => (
-                <li key={channel.id}>
+      <div className="pb-10">
+        <div className="overflow-hidden rounded-lg border border-line bg-card">
+          <div className="flex items-center justify-between gap-3 border-b border-line p-3 pl-4">
+            <MetaList className={`text-muted ${isPending ? "invisible" : ""}`}>
+              <span>{plural(channels.length, "channel")}</span>
+              <span>{channels.filter((channel) => channel.verified).length} verified</span>
+            </MetaList>
+            <Button type="primary" icon={<LuPlus />} onClick={() => openModal(null)}>
+              Add channel
+            </Button>
+          </div>
+          <SectionErrorBoundary>
+            {isPending ? (
+              <ChannelGridSkeleton />
+            ) : channels.length === 0 ? (
+              <ChannelTypeCells onPick={(type) => openModal(null, type)} />
+            ) : (
+              <ul className="grid-lines -mr-px -mb-px grid grid-cols-[minmax(0,1fr)] bg-panel md:grid-cols-2">
+                {channels.map((channel) => (
                   <ChannelCard
+                    key={channel.id}
                     channel={channel}
-                    usedBy={countRulesUsing(rules, channel.id)}
+                    events={events}
+                    rules={rulesUsing(rules, channel.id)}
                     onEdit={() => openModal(channel)}
                     onDelete={() => remove(channel)}
                   />
-                </li>
-              ))}
-              <li>
-                <AddChannelCard isEmpty={channels.length === 0} onClick={() => openModal(null)} />
-              </li>
-            </ul>
-          )}
-        </SectionErrorBoundary>
+                ))}
+              </ul>
+            )}
+          </SectionErrorBoundary>
+        </div>
       </div>
       <Suspense fallback={null}>
         {modal && (
           <ChannelModal
             open={modal.isOpen}
             channel={modal.channel}
+            initialType={modal.initialType}
             onClose={() => setModal({ ...modal, isOpen: false })}
           />
         )}

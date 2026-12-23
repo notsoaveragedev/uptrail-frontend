@@ -1,28 +1,32 @@
-import { Button, Tooltip } from "antd";
-import { LuPencil, LuSend, LuTrash2 } from "react-icons/lu";
-import { useParams } from "react-router";
+import { Button, Dropdown } from "antd";
+import { LuBadgeCheck, LuCircleAlert, LuEllipsis, LuPencil, LuSend, LuTrash2 } from "react-icons/lu";
+import { Link, useParams } from "react-router";
 import { TimeAgo } from "@/components/monitors/TimeAgo";
-import { Card } from "@/components/ui/Card";
-import { MetaList } from "@/components/ui/MetaList";
 import { useChannelTest } from "@/hooks/useChannelTest";
 import { useToast } from "@/hooks/useToast";
 import { channelTargetText } from "@/lib/alertLists";
-import { plural } from "@/lib/format";
-import { TONE_BADGE } from "@/lib/status";
-import type { AlertChannel } from "@/types/alerts";
+import { deliveryTrail } from "@/lib/alertStats";
+import { paths } from "@/lib/paths";
+import type { AlertChannel, AlertEvent, AlertRule } from "@/types/alerts";
 import { ChannelIcon } from "./ChannelIcon";
+import { DeliveryTrail } from "./DeliveryTrail";
 
 type ChannelCardProps = {
   channel: AlertChannel;
-  usedBy: number;
+  events: AlertEvent[];
+  rules: AlertRule[];
   onEdit: () => void;
   onDelete: () => void;
 };
 
-export function ChannelCard({ channel, usedBy, onEdit, onDelete }: ChannelCardProps) {
+const MAX_RULES = 2;
+
+export function ChannelCard({ channel, events, rules, onEdit, onDelete }: ChannelCardProps) {
   const { orgSlug = "" } = useParams();
   const toast = useToast();
   const test = useChannelTest(orgSlug);
+  const deliveries = deliveryTrail(events, channel.id);
+  const lastFailure = deliveries.findLast((delivery) => !delivery.ok);
 
   async function sendTest() {
     const result = await test.send(channel);
@@ -30,61 +34,82 @@ export function ChannelCard({ channel, usedBy, onEdit, onDelete }: ChannelCardPr
     else toast.error(`Couldn't reach ${channel.name}`, result.message, { label: "Edit channel", onClick: onEdit });
   }
 
+  const items = [
+    { key: "edit", icon: <LuPencil />, label: "Edit", onClick: onEdit },
+    { type: "divider" as const },
+    { key: "delete", icon: <LuTrash2 />, label: "Delete", danger: true, onClick: onDelete },
+  ];
+
   return (
-    <Card isInteractive className="group h-full">
-      <div className="flex items-start gap-3 px-4 pt-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-panel">
-          <ChannelIcon type={channel.type} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{channel.name}</span>
-          <span className="truncate font-mono text-xs text-subtle">{channelTargetText(channel)}</span>
-        </span>
-        <span
-          className={`shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-medium ${TONE_BADGE[channel.verified ? "up" : "degraded"]}`}
-        >
-          {channel.verified ? "Verified" : "Unverified"}
-        </span>
+    <li className="flex flex-col border-r border-b border-line bg-card">
+      <div className="flex items-start gap-3 px-4 pt-3.5">
+        <ChannelIcon type={channel.type} className="mt-0.75 size-4" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h2 className="truncate text-md font-medium">{channel.name}</h2>
+          <span className="truncate font-mono text-xs text-muted">{channelTargetText(channel)}</span>
+        </div>
+        <VerifiedLabel isVerified={channel.verified} />
+        <Dropdown trigger={["click"]} menu={{ items }} placement="bottomRight">
+          <Button size="small" type="text" aria-label={`Actions for ${channel.name}`} icon={<LuEllipsis />} />
+        </Dropdown>
       </div>
-      <div className="mt-4 flex min-h-12 items-center justify-between gap-2 border-t border-line px-4 py-2">
-        <MetaList className="text-xs text-subtle">
-          <span>
+      <div className="flex flex-1 flex-col gap-1 p-4">
+        <DeliveryTrail deliveries={deliveries} />
+        {lastFailure && (
+          <p className="text-xs text-down">
+            Last failure: {lastFailure.error}, <TimeAgo timestamp={lastFailure.at} intervalMs={60_000} />
+          </p>
+        )}
+      </div>
+      <div className="flex min-h-12 items-center justify-between gap-3 border-t border-line px-4 py-2 text-xs text-muted">
+        <span className="min-w-0">
+          <UsedBy rules={rules} />
+          <span className="block">
             {channel.lastTestAt ? (
               <>
-                Last test <TimeAgo timestamp={channel.lastTestAt} intervalMs={60_000} />
+                Tested <TimeAgo timestamp={channel.lastTestAt} intervalMs={60_000} />
               </>
             ) : (
               "Never tested"
             )}
           </span>
-          <span>Used by {plural(usedBy, "rule")}</span>
-        </MetaList>
-        <span className="row-actions flex items-center">
-          <Tooltip title="Send test">
-            <Button
-              type="text"
-              size="small"
-              icon={<LuSend />}
-              loading={test.isSending}
-              aria-label={`Send test to ${channel.name}`}
-              onClick={sendTest}
-            />
-          </Tooltip>
-          <Tooltip title="Edit">
-            <Button type="text" size="small" icon={<LuPencil />} aria-label={`Edit ${channel.name}`} onClick={onEdit} />
-          </Tooltip>
-          <Tooltip title="Delete">
-            <Button
-              type="text"
-              size="small"
-              danger
-              icon={<LuTrash2 />}
-              aria-label={`Delete ${channel.name}`}
-              onClick={onDelete}
-            />
-          </Tooltip>
         </span>
+        <Button size="small" icon={<LuSend />} loading={test.isSending} onClick={sendTest}>
+          Send test
+        </Button>
       </div>
-    </Card>
+    </li>
+  );
+}
+
+function VerifiedLabel({ isVerified }: { isVerified: boolean }) {
+  const Icon = isVerified ? LuBadgeCheck : LuCircleAlert;
+  return (
+    <span
+      className={`flex h-6 shrink-0 items-center gap-1 text-xs font-medium ${isVerified ? "text-up" : "text-degraded"}`}
+    >
+      <Icon aria-hidden className="size-3.5" />
+      {isVerified ? "Verified" : "Unverified"}
+    </span>
+  );
+}
+
+function UsedBy({ rules }: { rules: AlertRule[] }) {
+  const { orgSlug = "" } = useParams();
+  if (rules.length === 0) return "Not used by any rule";
+
+  return (
+    <span className="flex flex-wrap gap-x-1">
+      Used by
+      {rules.slice(0, MAX_RULES).map((rule, index) => (
+        <span key={rule.id}>
+          <Link to={paths.alertRule(orgSlug, rule.id)} className="text-ink hover:text-ink hover:underline">
+            {rule.name}
+          </Link>
+          {index < Math.min(rules.length, MAX_RULES) - 1 && ","}
+        </span>
+      ))}
+      {rules.length > MAX_RULES && <span>and {rules.length - MAX_RULES} more</span>}
+    </span>
   );
 }

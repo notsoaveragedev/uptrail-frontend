@@ -15,6 +15,12 @@ export const SEVERITY_TONE: Record<Severity, Tone> = {
   critical: "down",
 };
 
+export const SEVERITY_FILL: Record<Severity, string> = {
+  minor: "bg-paused",
+  major: "bg-degraded",
+  critical: "bg-down",
+};
+
 export const RULE_STATE_LABELS: Record<AlertRuleState, string> = {
   firing: "Firing",
   pending: "Pending",
@@ -41,6 +47,10 @@ export function formatForDuration(seconds: number) {
   if (seconds < 60) return `for ${seconds}s`;
   if (seconds < 3600) return `for ${Math.round(seconds / 60)}m`;
   return `for ${Math.round(seconds / 3600)}h`;
+}
+
+export function holdText(seconds: number) {
+  return seconds === 0 ? "At once" : formatForDuration(seconds).replace("for ", "");
 }
 
 export function maskTarget(target: string) {

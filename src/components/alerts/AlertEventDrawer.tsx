@@ -12,7 +12,7 @@ import { AcknowledgeCell } from "./AcknowledgeCell";
 import { ChannelIcon } from "./ChannelIcon";
 import { EventStatus } from "./EventStatus";
 import { ExpressionText } from "./ExpressionText";
-import { SeverityTag } from "./SeverityTag";
+import { SeverityLabel } from "./SeverityLabel";
 
 type AlertEventDrawerProps = {
   open: boolean;
@@ -85,7 +85,7 @@ function EventDetail({ event, rule, monitor, channels, onClose }: EventDetailPro
               "—"
             )}
           </Fact>
-          <Fact label="Severity">{rule ? <SeverityTag severity={rule.severity} /> : "—"}</Fact>
+          <Fact label="Severity">{rule ? <SeverityLabel severity={rule.severity} /> : "—"}</Fact>
           <Fact label="Acknowledged">
             <AcknowledgeCell event={event} />
           </Fact>

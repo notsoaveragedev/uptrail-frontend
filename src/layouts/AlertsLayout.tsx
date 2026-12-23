@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Tabs } from "antd";
 import { Outlet, useLocation, useNavigate, useParams } from "react-router";
-import { alertChannelsQuery, alertEventsQuery, alertRulesQuery } from "@/api/alerts";
+import { alertEventsQuery, alertRulesQuery } from "@/api/alerts";
 import { MetaList } from "@/components/ui/MetaList";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { needsAcknowledgement } from "@/lib/alertStats";
 import { paths } from "@/lib/paths";
 
 const TABS = [
@@ -17,10 +18,9 @@ export function AlertsLayout() {
   const { orgSlug = "" } = useParams();
   const { pathname } = useLocation();
   const { data: rules = [] } = useQuery(alertRulesQuery(orgSlug));
-  const { data: channels = [] } = useQuery(alertChannelsQuery(orgSlug));
   const { data: events = [] } = useQuery(alertEventsQuery(orgSlug));
   const activeTab = TABS.find((tab) => pathname.includes(`/alerts/${tab.key}`))?.key ?? "rules";
-  const unacknowledged = events.filter((event) => event.status === "firing" && !event.acknowledgedBy).length;
+  const unacknowledged = events.filter(needsAcknowledgement).length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -38,9 +38,6 @@ export function AlertsLayout() {
             <span>
               <span className="font-mono text-degraded">{rules.filter((rule) => rule.state === "pending").length}</span>{" "}
               pending
-            </span>
-            <span>
-              <span className="font-mono text-ink">{channels.length}</span> channels
             </span>
             <span>
               <span className="font-mono text-ink">{unacknowledged}</span> unacknowledged

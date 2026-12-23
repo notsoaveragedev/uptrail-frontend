@@ -1,5 +1,5 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "@/lib/dates";
-import type { AlertChannel, AlertEvent, AlertRule } from "@/types/alerts";
+import type { AlertChannel, AlertDelivery, AlertEvent, AlertRule } from "@/types/alerts";
 import { seeded } from "./random";
 
 const now = Date.now();
@@ -39,7 +39,7 @@ export const ALERT_CHANNELS: AlertChannel[] = [
   },
 ];
 
-export const ALERT_RULES: AlertRule[] = [
+const RULES: Omit<AlertRule, "lastFiredAt">[] = [
   {
     id: "rule_down_regions",
     name: "Down in 2+ regions",
@@ -53,7 +53,6 @@ export const ALERT_RULES: AlertRule[] = [
     autoIncident: true,
     enabled: true,
     state: "firing",
-    lastFiredAt: now - 6 * MINUTE_MS,
     updatedAt: now - 12 * DAY_MS,
   },
   {
@@ -69,7 +68,6 @@ export const ALERT_RULES: AlertRule[] = [
     autoIncident: false,
     enabled: true,
     state: "firing",
-    lastFiredAt: now - 12 * MINUTE_MS,
     updatedAt: now - 20 * DAY_MS,
   },
   {
@@ -78,14 +76,13 @@ export const ALERT_RULES: AlertRule[] = [
     project: "pixelcraft",
     monitorIds: null,
     expression: "ssl_days_remaining < 14",
-    forSeconds: 0,
+    forSeconds: 3600,
     severity: "minor",
     channelIds: ["ch_email"],
     escalation: [],
     autoIncident: false,
     enabled: true,
     state: "pending",
-    lastFiredAt: now - 2 * HOUR_MS,
     updatedAt: now - 40 * DAY_MS,
   },
   {
@@ -101,7 +98,6 @@ export const ALERT_RULES: AlertRule[] = [
     autoIncident: false,
     enabled: true,
     state: "ok",
-    lastFiredAt: now - 38 * MINUTE_MS,
     updatedAt: now - 7 * DAY_MS,
   },
   {
@@ -117,7 +113,6 @@ export const ALERT_RULES: AlertRule[] = [
     autoIncident: true,
     enabled: false,
     state: "ok",
-    lastFiredAt: now - 9 * DAY_MS,
     updatedAt: now - 3 * DAY_MS,
   },
   {
@@ -133,7 +128,6 @@ export const ALERT_RULES: AlertRule[] = [
     autoIncident: true,
     enabled: true,
     state: "ok",
-    lastFiredAt: now - 4 * DAY_MS,
     updatedAt: now - 30 * DAY_MS,
   },
 ];
@@ -149,34 +143,50 @@ const EVENT_MONITORS: Record<string, string[]> = {
 
 const ACKNOWLEDGERS = ["Meera Iyer", "Arjun Rao", "Priya Nair"];
 
+const DISABLED_FOR_MS = 4 * DAY_MS;
+
+type Response = { firedAt: number; acknowledgedAt: number | null; resolvedAt: number };
+
+function buildDeliveries(rule: (typeof RULES)[number], response: Response, random: () => number): AlertDelivery[] {
+  const { firedAt, acknowledgedAt, resolvedAt } = response;
+  const handledAt = acknowledgedAt ?? resolvedAt;
+  const steps = [{ afterMinutes: 0, channelIds: rule.channelIds }, ...rule.escalation];
+
+  return steps.flatMap(({ afterMinutes, channelIds }, escalationStep) => {
+    const at = firedAt + afterMinutes * MINUTE_MS + 2_000;
+    if (escalationStep > 0 && at > handledAt) return [];
+    return channelIds.map((channelId) => {
+      const ok = channelId !== "ch_discord" || random() > 0.5;
+      return { channelId, at, ok, error: ok ? null : "Webhook returned 404", escalationStep };
+    });
+  });
+}
+
 function buildEvents(): AlertEvent[] {
   const random = seeded(7);
   const events: AlertEvent[] = [];
 
   for (let index = 0; index < 90; index++) {
-    const rule = ALERT_RULES[Math.floor(random() * ALERT_RULES.length)];
+    const rule = RULES[Math.floor(random() * RULES.length)];
     const monitors = EVENT_MONITORS[rule.id];
-    const firedAt = now - Math.round(random() * 30 * DAY_MS) - HOUR_MS;
-    const durationMs = Math.round((3 + random() * 55) * MINUTE_MS);
-    const isAcknowledged = random() > 0.3;
+    const minAge = rule.enabled ? HOUR_MS : DISABLED_FOR_MS;
+    const firedAt = Math.round(now - minAge - random() * (30 * DAY_MS - minAge));
+    const resolvedAt = firedAt + Math.round((3 + random() * 55) * MINUTE_MS);
+    const respondedAt = firedAt + Math.round((0.5 + random() ** 2 * 30) * MINUTE_MS);
+    const isAcknowledged = random() > 0.2 && respondedAt < resolvedAt;
+    const acknowledgedAt = isAcknowledged ? respondedAt : null;
     events.push({
       id: `evt_${index.toString(36).padStart(3, "0")}`,
       ruleId: rule.id,
       monitorId: monitors[Math.floor(random() * monitors.length)],
       status: "resolved",
       valueSnapshot: { latency_p95: Math.round(600 + random() * 1400), error_rate: Number((random() * 8).toFixed(2)) },
-      deliveries: rule.channelIds.map((channelId) => ({
-        channelId,
-        at: firedAt + 2_000,
-        ok: channelId !== "ch_discord" || random() > 0.5,
-        error: channelId === "ch_discord" ? "Webhook returned 404" : null,
-        escalationStep: 0,
-      })),
+      deliveries: buildDeliveries(rule, { firedAt, acknowledgedAt, resolvedAt }, random),
       acknowledgedBy: isAcknowledged ? ACKNOWLEDGERS[Math.floor(random() * ACKNOWLEDGERS.length)] : null,
-      acknowledgedAt: isAcknowledged ? firedAt + Math.round(random() * 9 * MINUTE_MS) : null,
+      acknowledgedAt,
       incidentId: rule.autoIncident && random() > 0.6 ? `INC-${12 + (index % 30)}` : null,
       firedAt,
-      resolvedAt: firedAt + durationMs,
+      resolvedAt,
     });
   }
 
@@ -216,3 +226,8 @@ function buildEvents(): AlertEvent[] {
 }
 
 export const ALERT_EVENTS = buildEvents();
+
+export const ALERT_RULES: AlertRule[] = RULES.map((rule) => ({
+  ...rule,
+  lastFiredAt: ALERT_EVENTS.find((event) => event.ruleId === rule.id)?.firedAt ?? null,
+}));

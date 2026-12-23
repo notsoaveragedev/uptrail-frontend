@@ -5,7 +5,6 @@ import { useNavigate } from "react-router";
 import { alertChannelsQuery, useSaveAlertRule } from "@/api/alerts";
 import { monitorsQuery } from "@/api/monitors";
 import { ChannelIcon } from "@/components/alerts/ChannelIcon";
-import { ExpressionText } from "@/components/alerts/ExpressionText";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { FieldShell } from "@/components/ui/FieldShell";
@@ -14,8 +13,8 @@ import { useToast } from "@/hooks/useToast";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { useWindowKeydown } from "@/hooks/useWindowKeydown";
 import { print } from "@/lib/alertExpression/print";
-import { SEVERITIES, SEVERITY_LABELS } from "@/lib/alerts";
-import { PROJECT_OPTIONS } from "@/lib/monitors";
+import { SEVERITY_FILL, SEVERITIES, SEVERITY_LABELS } from "@/lib/alerts";
+import { PROJECT_OPTIONS, projectLabel } from "@/lib/monitors";
 import { paths } from "@/lib/paths";
 import type { AlertRule, Severity } from "@/types/alerts";
 import { BacktestPanel } from "./BacktestPanel";
@@ -30,10 +29,11 @@ import {
   FOR_OPTIONS,
   newDraft,
   ruleFromDraft,
-  SEVERITY_DOT,
   visualBlockedReason,
   type RuleErrors,
 } from "./ruleFormUtils";
+import { RuleLane } from "./RuleLane";
+import { RuleSentence } from "./RuleSentence";
 import { useBacktest } from "./useBacktest";
 import { useRuleEditor } from "./useRuleEditor";
 import { VisualBuilder } from "./VisualBuilder";
@@ -56,6 +56,13 @@ export function RuleEditor({ orgSlug, rule, initialExpression }: RuleEditorProps
   const [selectedMonitorId, setSelectedMonitorId] = useState("");
   const ids = { name: useId(), project: useId(), channelIds: useId(), expression: useId(), condition: useId() };
   const sectionIds = { basics: useId(), timing: useId(), notify: useId(), severity: useId(), incident: useId() };
+  const targets = {
+    condition: useId(),
+    hold: useId(),
+    monitors: useId(),
+    channels: ids.channelIds,
+    escalation: useId(),
+  };
 
   const projectMonitors = monitors.filter((monitor) => monitor.project === draft.project);
   const scopedMonitors =
@@ -137,156 +144,160 @@ export function RuleEditor({ orgSlug, rule, initialExpression }: RuleEditorProps
         onSave={save}
       />
 
-      <div className="flex flex-col items-start gap-4 xl:flex-row">
-        <div className="w-full min-w-0 rounded-lg border border-line bg-card xl:flex-1">
-          <EditorSection title="Basics" titleId={sectionIds.basics}>
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <CustomInput
-                id={ids.name}
-                label="Name"
-                size="middle"
-                value={draft.name}
-                placeholder="Checkout p95 regression"
-                maxLength={80}
-                onChange={(event) => update({ name: event.target.value })}
-                error={errors.name}
-              />
-              <CustomSelect<string>
-                id={ids.project}
-                label="Project"
-                size="middle"
-                value={draft.project}
-                onChange={(project) => update({ project, monitorIds: [] })}
-                options={PROJECT_OPTIONS}
-                error={errors.project}
-              />
-            </div>
-            <CustomSelect<string[]>
-              label="Monitors"
-              mode="multiple"
-              size="middle"
-              allowClear
-              placeholder="All monitors in the project"
-              value={draft.monitorIds}
-              onChange={(monitorIds) => update({ monitorIds })}
-              options={projectMonitors.map((monitor) => ({ value: monitor.id, label: monitor.name }))}
-              showSearch={{ optionFilterProp: "label" }}
-              hint={
-                draft.monitorIds.length === 0
-                  ? `Applies to all ${projectMonitors.length} monitors, including ones added later.`
-                  : undefined
-              }
-            />
-          </EditorSection>
-
-          <EditorSection
-            title="Condition"
-            titleId={ids.condition}
-            extra={
-              <ConditionModeToggle
-                mode={editor.mode}
-                visualBlockedReason={visualBlockedReason(editor.parsed)}
-                onChange={editor.switchMode}
-              />
-            }
-          >
-            {editor.mode === "visual" ? (
-              <div className="flex flex-col gap-3">
-                <VisualBuilder tree={editor.tree} onChange={editor.updateTree} />
-                <div className="flex items-baseline gap-2 rounded-md bg-panel px-3 py-2">
-                  <span className="text-xs font-medium text-subtle">Expression</span>
-                  {editor.validity === "valid" ? (
-                    <ExpressionText expression={draft.expression} />
-                  ) : (
-                    <span role="status" className="text-xs text-degraded">
-                      Complete every condition to update the expression.
-                    </span>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <ExpressionEditor
-                id={ids.expression}
-                labelId={ids.condition}
-                value={draft.expression}
-                error={editor.parsed.ok ? null : editor.parsed.error}
-                onChange={(expression) => update({ expression })}
-              />
-            )}
-          </EditorSection>
-
-          <EditorSection title="Timing & severity" titleId={sectionIds.timing}>
-            <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-              <div className="w-36">
-                <CustomSelect<number>
-                  label="For"
-                  size="middle"
-                  value={draft.forSeconds}
-                  onChange={(forSeconds) => update({ forSeconds })}
-                  options={FOR_OPTIONS}
-                />
-              </div>
-              <FieldShell label="Severity" labelId={sectionIds.severity}>
-                <Segmented<Severity>
-                  aria-labelledby={sectionIds.severity}
-                  value={draft.severity}
-                  onChange={(severity) => update({ severity })}
-                  options={SEVERITIES.map((severity) => ({
-                    value: severity,
-                    label: (
-                      <span className="flex items-center gap-1.5">
-                        <StatusDot fill={SEVERITY_DOT[severity]} />
-                        {SEVERITY_LABELS[severity]}
-                      </span>
-                    ),
-                  }))}
-                />
-              </FieldShell>
-              <FieldShell label="Incident" htmlFor={sectionIds.incident}>
-                <span className="flex h-8 items-center gap-2">
-                  <Switch
-                    id={sectionIds.incident}
-                    size="small"
-                    checked={draft.autoIncident}
-                    onChange={(autoIncident) => update({ autoIncident })}
-                  />
-                  <span className="text-muted">Auto-open when it fires</span>
-                </span>
-              </FieldShell>
-            </div>
-          </EditorSection>
-
-          <EditorSection title="Notify" titleId={sectionIds.notify}>
-            <CustomSelect<string[]>
-              id={ids.channelIds}
-              label="Channels"
-              mode="multiple"
-              size="middle"
-              placeholder="Pick where alerts go"
-              value={draft.channelIds}
-              onChange={(channelIds) => update({ channelIds })}
-              options={channelOptions}
-              error={errors.channelIds}
-            />
-            <EscalationSteps
-              steps={draft.escalation}
-              channelOptions={channelOptions}
-              error={errors.escalation}
-              onChange={(escalation) => update({ escalation })}
-            />
-          </EditorSection>
-        </div>
-
-        <BacktestPanel
-          result={backtest.result}
-          isValid={backtest.isValid}
-          isRunning={backtest.isRunning}
-          isError={backtest.isError}
-          monitors={scopedMonitors}
-          monitorId={backtestMonitorId}
-          onMonitorChange={setSelectedMonitorId}
-          onRerun={() => backtest.rerun()}
+      <div className="overflow-clip rounded-lg border border-line bg-card">
+        <RuleSentence
+          draft={draft}
+          ast={editor.ast}
+          monitorNames={scopedMonitors.map((monitor) => monitor.name)}
+          projectName={projectLabel(draft.project)}
+          channels={channels}
+          targets={targets}
         />
+        <RuleLane draft={draft} channels={channels} />
+        <div className="flex flex-col border-t border-line xl:flex-row">
+          <div className="w-full min-w-0 xl:flex-1">
+            <EditorSection title="Basics" titleId={sectionIds.basics}>
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <CustomInput
+                  id={ids.name}
+                  label="Name"
+                  size="middle"
+                  value={draft.name}
+                  placeholder="Checkout p95 regression"
+                  maxLength={80}
+                  onChange={(event) => update({ name: event.target.value })}
+                  error={errors.name}
+                />
+                <CustomSelect<string>
+                  id={ids.project}
+                  label="Project"
+                  size="middle"
+                  value={draft.project}
+                  onChange={(project) => update({ project, monitorIds: [] })}
+                  options={PROJECT_OPTIONS}
+                  error={errors.project}
+                />
+              </div>
+              <CustomSelect<string[]>
+                id={targets.monitors}
+                label="Monitors"
+                mode="multiple"
+                size="middle"
+                allowClear
+                placeholder="All monitors in the project"
+                value={draft.monitorIds}
+                onChange={(monitorIds) => update({ monitorIds })}
+                options={projectMonitors.map((monitor) => ({ value: monitor.id, label: monitor.name }))}
+                showSearch={{ optionFilterProp: "label" }}
+                hint={
+                  draft.monitorIds.length === 0
+                    ? `Applies to all ${projectMonitors.length} monitors, including ones added later.`
+                    : undefined
+                }
+              />
+            </EditorSection>
+
+            <EditorSection
+              title="Condition"
+              titleId={ids.condition}
+              extra={
+                <ConditionModeToggle
+                  mode={editor.mode}
+                  visualBlockedReason={visualBlockedReason(editor.parsed)}
+                  onChange={editor.switchMode}
+                />
+              }
+            >
+              <div id={targets.condition} tabIndex={-1} className="rounded-md outline-offset-4">
+                {editor.mode === "visual" ? (
+                  <VisualBuilder tree={editor.tree} onChange={editor.updateTree} />
+                ) : (
+                  <ExpressionEditor
+                    id={ids.expression}
+                    labelId={ids.condition}
+                    value={draft.expression}
+                    error={editor.parsed.ok ? null : editor.parsed.error}
+                    onChange={(expression) => update({ expression })}
+                  />
+                )}
+              </div>
+            </EditorSection>
+
+            <EditorSection title="Timing & severity" titleId={sectionIds.timing}>
+              <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+                <div className="w-36">
+                  <CustomSelect<number>
+                    id={targets.hold}
+                    label="For"
+                    size="middle"
+                    value={draft.forSeconds}
+                    onChange={(forSeconds) => update({ forSeconds })}
+                    options={FOR_OPTIONS}
+                  />
+                </div>
+                <FieldShell label="Severity" labelId={sectionIds.severity}>
+                  <Segmented<Severity>
+                    aria-labelledby={sectionIds.severity}
+                    value={draft.severity}
+                    onChange={(severity) => update({ severity })}
+                    options={SEVERITIES.map((severity) => ({
+                      value: severity,
+                      label: (
+                        <span className="flex items-center gap-1.5">
+                          <StatusDot fill={SEVERITY_FILL[severity]} />
+                          {SEVERITY_LABELS[severity]}
+                        </span>
+                      ),
+                    }))}
+                  />
+                </FieldShell>
+                <FieldShell label="Incident" htmlFor={sectionIds.incident}>
+                  <span className="flex h-8 items-center gap-2">
+                    <Switch
+                      id={sectionIds.incident}
+                      size="small"
+                      checked={draft.autoIncident}
+                      onChange={(autoIncident) => update({ autoIncident })}
+                    />
+                    <span className="text-muted">Auto-open when it fires</span>
+                  </span>
+                </FieldShell>
+              </div>
+            </EditorSection>
+
+            <EditorSection title="Notify" titleId={sectionIds.notify}>
+              <CustomSelect<string[]>
+                id={ids.channelIds}
+                label="Channels"
+                mode="multiple"
+                size="middle"
+                placeholder="Pick where alerts go"
+                value={draft.channelIds}
+                onChange={(channelIds) => update({ channelIds })}
+                options={channelOptions}
+                error={errors.channelIds}
+              />
+              <EscalationSteps
+                id={targets.escalation}
+                steps={draft.escalation}
+                channelOptions={channelOptions}
+                error={errors.escalation}
+                onChange={(escalation) => update({ escalation })}
+              />
+            </EditorSection>
+          </div>
+
+          <BacktestPanel
+            result={backtest.result}
+            isValid={backtest.isValid}
+            isRunning={backtest.isRunning}
+            isError={backtest.isError}
+            monitors={scopedMonitors}
+            monitorId={backtestMonitorId}
+            onMonitorChange={setSelectedMonitorId}
+            onRerun={() => backtest.rerun()}
+          />
+        </div>
       </div>
     </div>
   );

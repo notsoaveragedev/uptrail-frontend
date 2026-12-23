@@ -12,7 +12,7 @@ import { PROJECT_OPTIONS } from "@/lib/monitors";
 import { paths } from "@/lib/paths";
 import type { AlertRule } from "@/types/alerts";
 import { RuleStateLabel } from "./RuleStateLabel";
-import { SeverityTag } from "./SeverityTag";
+import { SeverityLabel } from "./SeverityLabel";
 
 export function RulesToolbar({ rules }: { rules: AlertRule[] }) {
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ export function RulesToolbar({ rules }: { rules: AlertRule[] }) {
   const severityCounts = countBy(rules, (rule) => rule.severity);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
       <ToolbarSearch
         label="Search rules"
         placeholder="Search by name or expression"
@@ -54,7 +54,7 @@ export function RulesToolbar({ rules }: { rules: AlertRule[] }) {
         onChange={(values) => setParam("severity", values)}
         options={SEVERITIES.map((severity) => ({
           value: severity,
-          label: <SeverityTag severity={severity} />,
+          label: <SeverityLabel severity={severity} />,
           searchText: SEVERITY_LABELS[severity],
           count: severityCounts[severity],
         }))}

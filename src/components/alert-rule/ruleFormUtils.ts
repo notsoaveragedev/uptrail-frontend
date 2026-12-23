@@ -31,12 +31,6 @@ export const FOR_OPTIONS = [0, 60, 120, 180, 300, 600, 900, 1800, 3600].map((sec
   label: seconds === 0 ? "Immediately" : seconds < 3600 ? `${seconds / 60}m` : `${seconds / 3600}h`,
 }));
 
-export const SEVERITY_DOT: Record<Severity, string> = {
-  minor: "bg-paused",
-  major: "bg-degraded",
-  critical: "bg-down",
-};
-
 const ruleDraftSchema = z.object({
   name: z.string().trim().min(1, "Give the rule a name").max(80, "Keep the name under 80 characters"),
   project: z.string().min(1, "Pick a project"),

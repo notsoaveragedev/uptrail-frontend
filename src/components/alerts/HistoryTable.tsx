@@ -1,5 +1,4 @@
 import { Table, type TableColumnsType } from "antd";
-import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { isRowControl } from "@/lib/dom";
 import { formatDateTime } from "@/lib/format";
@@ -9,31 +8,18 @@ import type { Monitor } from "@/types/monitor";
 import { AcknowledgeCell } from "./AcknowledgeCell";
 import { DeliveryIcons } from "./DeliveryIcons";
 import { EventStatus } from "./EventStatus";
-import { ExpressionCell } from "./ExpressionCell";
 
 type HistoryTableProps = {
   events: AlertEvent[];
   rules: AlertRule[];
   channels: AlertChannel[];
   monitors: Monitor[];
-  selectedIds: string[];
-  onSelect: (ids: string[]) => void;
   onOpen: (eventId: string) => void;
-  emptyText: ReactNode;
 };
 
 const PAGE_SIZE = 15;
 
-export function HistoryTable({
-  events,
-  rules,
-  channels,
-  monitors,
-  selectedIds,
-  onSelect,
-  onOpen,
-  emptyText,
-}: HistoryTableProps) {
+export function HistoryTable({ events, rules, channels, monitors, onOpen }: HistoryTableProps) {
   const { orgSlug = "" } = useParams();
   const ruleById = new Map(rules.map((rule) => [rule.id, rule]));
   const monitorById = new Map(monitors.map((monitor) => [monitor.id, monitor]));
@@ -46,10 +32,10 @@ export function HistoryTable({
       render: (_, event) => <span className="font-mono text-xs">{formatDateTime(event.firedAt)}</span>,
     },
     {
-      title: "Rule",
+      title: "Alert",
       key: "rule",
       render: (_, event) => {
-        const rule = ruleById.get(event.ruleId);
+        const monitor = event.monitorId ? monitorById.get(event.monitorId) : undefined;
         return (
           <span className="flex min-w-0 flex-col items-start">
             <button
@@ -57,46 +43,36 @@ export function HistoryTable({
               onClick={() => onOpen(event.id)}
               className="max-w-full cursor-pointer truncate font-medium text-ink hover:underline"
             >
-              {rule?.name ?? "Deleted rule"}
+              {ruleById.get(event.ruleId)?.name ?? "Deleted rule"}
             </button>
-            {rule && <ExpressionCell expression={rule.expression} className="max-w-full opacity-60" />}
+            {monitor && (
+              <Link
+                to={paths.monitor(orgSlug, monitor.id)}
+                className="max-w-full truncate text-xs text-muted hover:text-ink hover:underline"
+              >
+                {monitor.name}
+              </Link>
+            )}
           </span>
-        );
-      },
-    },
-    {
-      title: "Monitor",
-      key: "monitor",
-      width: 160,
-      render: (_, event) => {
-        const monitor = event.monitorId ? monitorById.get(event.monitorId) : undefined;
-        if (!monitor) return <span className="text-subtle">—</span>;
-        return (
-          <Link
-            to={paths.monitor(orgSlug, monitor.id)}
-            className="block truncate text-muted hover:text-ink hover:underline"
-          >
-            {monitor.name}
-          </Link>
         );
       },
     },
     {
       title: "Status",
       key: "status",
-      width: 140,
+      width: 148,
       render: (_, event) => <EventStatus event={event} />,
     },
     {
-      title: "Delivered",
+      title: "Sent to",
       key: "delivered",
       width: 104,
       render: (_, event) => <DeliveryIcons deliveries={event.deliveries} channels={channels} />,
     },
     {
-      title: "Ack",
+      title: "Acknowledged",
       key: "ack",
-      width: 128,
+      width: 184,
       render: (_, event) => <AcknowledgeCell event={event} />,
     },
     {
@@ -123,23 +99,14 @@ export function HistoryTable({
       columns={columns}
       dataSource={events}
       tableLayout="fixed"
-      scroll={{ x: 1100 }}
-      rowClassName={(event) => `cursor-pointer ${event.status === "firing" ? "[&>td]:bg-down-soft/40" : ""}`}
+      scroll={{ x: 860 }}
+      rowClassName="cursor-pointer"
       onRow={(event) => ({
         onClick: (clickEvent) => {
           if (isRowControl(clickEvent.target)) return;
           onOpen(event.id);
         },
       })}
-      rowSelection={{
-        selectedRowKeys: selectedIds,
-        onChange: (keys) => onSelect(keys as string[]),
-        getCheckboxProps: (event) => ({
-          disabled: event.acknowledgedBy !== null,
-          "aria-label": event.acknowledgedBy ? "Already acknowledged" : "Select alert",
-        }),
-        columnWidth: 44,
-      }}
       pagination={{
         pageSize: PAGE_SIZE,
         showSizeChanger: false,
@@ -154,8 +121,7 @@ export function HistoryTable({
           </span>
         ),
       }}
-      locale={{ emptyText }}
-      className="rounded-lg border border-line bg-card [&_.ant-table-pagination]:px-4"
+      className="[&_.ant-table-pagination]:px-4"
     />
   );
 }

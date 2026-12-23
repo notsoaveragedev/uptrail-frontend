@@ -9,9 +9,15 @@ export function RuleEditorSkeleton() {
         <SkeletonBlock isInset className="h-7 w-72" />
         <SkeletonBlock isInset className="h-4 w-80" />
       </div>
-      <div className="flex flex-col items-start gap-4 xl:flex-row">
-        <SkeletonBlock className="h-160 w-full border border-line xl:flex-1" />
-        <SkeletonBlock className="h-100 w-full border border-line xl:w-104" />
+      <div className="overflow-hidden rounded-lg border border-line bg-card">
+        <div className="flex flex-col gap-3 border-b border-line p-5">
+          <SkeletonBlock isInset className="h-5 w-3/4" />
+          <SkeletonBlock isInset className="h-14" />
+        </div>
+        <div className="flex flex-col xl:flex-row">
+          <SkeletonBlock isInset className="m-5 h-140 xl:flex-1" />
+          <SkeletonBlock isInset className="m-5 h-80 xl:w-94" />
+        </div>
       </div>
     </div>
   );

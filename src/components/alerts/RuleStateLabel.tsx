@@ -7,10 +7,7 @@ export function RuleStateLabel({ state }: { state: AlertRuleState }) {
   const tone = RULE_STATE_TONE[state];
   return (
     <span className={`flex items-center gap-1.5 ${TONE_TEXT[tone]}`}>
-      <StatusDot
-        fill={tone === "info" ? "bg-maintenance" : STATUS_FILL[tone]}
-        className={state === "firing" ? "animate-pulse" : ""}
-      />
+      <StatusDot fill={tone === "info" ? "bg-maintenance" : STATUS_FILL[tone]} />
       {RULE_STATE_LABELS[state]}
     </span>
   );

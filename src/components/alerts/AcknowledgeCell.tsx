@@ -1,8 +1,9 @@
-import { Button, Tooltip } from "antd";
+import { Button } from "antd";
 import { useParams } from "react-router";
 import { useAcknowledgeAlert } from "@/api/alerts";
 import { useToast } from "@/hooks/useToast";
-import { formatDateTime } from "@/lib/format";
+import { needsAcknowledgement } from "@/lib/alertStats";
+import { formatElapsed } from "@/lib/format";
 import type { AlertEvent } from "@/types/alerts";
 
 export function AcknowledgeCell({ event }: { event: AlertEvent }) {
@@ -12,11 +13,15 @@ export function AcknowledgeCell({ event }: { event: AlertEvent }) {
 
   if (event.acknowledgedBy) {
     return (
-      <Tooltip title={event.acknowledgedAt ? `Acknowledged ${formatDateTime(event.acknowledgedAt)}` : undefined}>
-        <span className="truncate text-muted">{event.acknowledgedBy}</span>
-      </Tooltip>
+      <span className="block truncate text-muted">
+        {event.acknowledgedBy}
+        {event.acknowledgedAt && (
+          <span className="text-xs text-subtle"> in {formatElapsed(event.acknowledgedAt - event.firedAt)}</span>
+        )}
+      </span>
     );
   }
+  if (!needsAcknowledgement(event)) return <span className="text-subtle">Not acknowledged</span>;
 
   return (
     <Button

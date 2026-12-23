@@ -5,13 +5,14 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { newEscalationStep, type EscalationDraft } from "./ruleFormUtils";
 
 type EscalationStepsProps = {
+  id: string;
   steps: EscalationDraft[];
   channelOptions: { value: string; label: ReactNode }[];
   error?: string;
   onChange: (steps: EscalationDraft[]) => void;
 };
 
-export function EscalationSteps({ steps, channelOptions, error, onChange }: EscalationStepsProps) {
+export function EscalationSteps({ id, steps, channelOptions, error, onChange }: EscalationStepsProps) {
   const labelId = useId();
 
   function updateStep(id: string, patch: Partial<EscalationDraft>) {
@@ -35,12 +36,13 @@ export function EscalationSteps({ steps, channelOptions, error, onChange }: Esca
       {steps.length > 0 && (
         <ol aria-labelledby={labelId} className="flex flex-col gap-2">
           {steps.map((step, index) => (
-            <li key={step.id} className="flex items-center gap-2">
+            <li key={step.id} className="flex flex-wrap items-center gap-2">
               <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-hover font-mono text-caps text-muted">
                 {index + 1}
               </span>
               <span className="text-muted">After</span>
               <InputNumber<number>
+                id={index === 0 ? id : undefined}
                 aria-label={`Step ${index + 1} delay in minutes`}
                 value={step.afterMinutes}
                 min={1}
@@ -49,8 +51,8 @@ export function EscalationSteps({ steps, channelOptions, error, onChange }: Esca
                 suffix={<span className="font-mono text-xs text-subtle">min</span>}
                 className="w-24 shrink-0 font-mono"
               />
-              <LuArrowRight aria-hidden className="shrink-0 text-subtle" />
-              <div className="min-w-0 flex-1">
+              <LuArrowRight aria-hidden className="shrink-0 text-subtle max-sm:hidden" />
+              <div className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
                 <CustomSelect<string[]>
                   mode="multiple"
                   size="middle"
@@ -67,7 +69,7 @@ export function EscalationSteps({ steps, channelOptions, error, onChange }: Esca
                 aria-label={`Remove step ${index + 1}`}
                 icon={<LuX />}
                 onClick={() => onChange(steps.filter((item) => item.id !== step.id))}
-                className="text-subtle"
+                className="text-subtle max-sm:ml-auto"
               />
             </li>
           ))}
