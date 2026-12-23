@@ -50,7 +50,7 @@ export function AppLayout() {
         <SectionErrorBoundary>
           <TopBar onOpenSearch={search.toggle} onOpenMenu={() => setIsMenuOpen(true)} />
         </SectionErrorBoundary>
-        <main className="flex-1 overflow-y-auto">
+        <main className="relative flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-360 px-4 py-6 lg:px-8">
             <Outlet />
           </div>

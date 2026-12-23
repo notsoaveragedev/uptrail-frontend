@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { addMonitors, monitorsQuery } from "@/api/monitors";
 import { ReviewStep } from "@/components/monitor-form/ReviewStep";
 import { StepFields } from "@/components/monitor-form/StepFields";
@@ -24,8 +24,13 @@ export function NewMonitorPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const [startValues] = useState(() => ({
+    ...DEFAULT_VALUES,
+    project: searchParams.get("project") ?? DEFAULT_VALUES.project,
+  }));
   const [restoredDraft] = useState(() => readDraft(orgSlug));
-  const { values, errors, update, validate, reset } = useMonitorForm(restoredDraft?.values ?? DEFAULT_VALUES);
+  const { values, errors, update, validate, reset } = useMonitorForm(restoredDraft?.values ?? startValues);
   const [step, setStep] = useState(restoredDraft?.step ?? 0);
   const [furthest, setFurthest] = useState(restoredDraft?.step ?? 0);
   const [isCreating, setIsCreating] = useState(false);
@@ -33,7 +38,7 @@ export function NewMonitorPage() {
   const hasMovedRef = useRef(false);
   const hasAnnouncedDraftRef = useRef(false);
 
-  const isDirty = !isSameForm(values, DEFAULT_VALUES);
+  const isDirty = !isSameForm(values, startValues);
   const draft = useMonitorDraft({ orgSlug, values, step, isDirty, initialSavedAt: restoredDraft?.savedAt ?? null });
   const monitorsPath = paths.monitors(orgSlug);
   const { allowLeave } = useUnsavedChangesGuard({
@@ -59,7 +64,7 @@ export function NewMonitorPage() {
 
   function discardDraft() {
     draft.clear();
-    reset(DEFAULT_VALUES);
+    reset(startValues);
     moveTo(0);
     setFurthest(0);
     toast.success("Draft discarded", "Starting a new monitor from scratch.");

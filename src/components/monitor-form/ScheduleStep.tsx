@@ -4,11 +4,13 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { FieldShell } from "@/components/ui/FieldShell";
 import { toggleItem } from "@/lib/list";
 import { INTERVALS, monthlyChecks, type MonitorFieldProps } from "@/lib/monitorForm";
-import { formatInterval, PROJECT_OPTIONS, REGIONS, TAGS } from "@/lib/monitors";
+import { useProjectOptions } from "@/hooks/useProject";
+import { formatInterval, REGIONS, TAGS } from "@/lib/monitors";
 import type { RegionCode } from "@/types/monitor";
 import { plural } from "@/lib/format";
 
 export function ScheduleStep({ values, errors, onChange }: MonitorFieldProps) {
+  const projectOptions = useProjectOptions();
   const intervalLabelId = useId();
   const regionsLabelId = useId();
   const regionsMessageId = useId();
@@ -70,7 +72,7 @@ export function ScheduleStep({ values, errors, onChange }: MonitorFieldProps) {
           label="Project"
           value={values.project}
           onChange={(project) => onChange({ project })}
-          options={PROJECT_OPTIONS}
+          options={projectOptions}
           error={errors.project}
         />
         <CustomSelect

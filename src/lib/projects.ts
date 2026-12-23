@@ -34,14 +34,30 @@ export type ProjectHealth = {
   total: number;
   worst: MonitorStatus | null;
   uptime30d: number | null;
+  avgLatencyMs: number | null;
   openIncidents: number;
 };
+
+function average(values: (number | null)[]) {
+  const known = values.filter((value) => value !== null);
+  return known.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null;
+}
+
+export function averageHistory(monitors: Monitor[]) {
+  const running = monitors.filter((monitor) => monitor.latencyMs !== null);
+  const length = Math.min(...running.map((monitor) => monitor.latencyHistory.length));
+  if (running.length === 0) return [];
+  return Array.from({ length }, (_, index) => average(running.map((monitor) => monitor.latencyHistory[index])) ?? 0);
+}
+
+export function worstFirst(a: Monitor, b: Monitor) {
+  return STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.name.localeCompare(b.name);
+}
 
 export function projectHealth(slug: string, monitors: Monitor[], incidents: Incident[]): ProjectHealth {
   const scoped = monitors.filter((monitor) => monitor.project === slug);
   const counts = Object.fromEntries(STATUSES.map((status) => [status, 0])) as Record<MonitorStatus, number>;
   scoped.forEach((monitor) => counts[monitor.status]++);
-  const uptimes = scoped.flatMap((monitor) => (monitor.uptime30d === null ? [] : [monitor.uptime30d]));
   const active = scoped.filter((monitor) => monitor.status !== "paused");
   return {
     counts,
@@ -52,7 +68,8 @@ export function projectHealth(slug: string, monitors: Monitor[], incidents: Inci
           "up" as MonitorStatus,
         )
       : null,
-    uptime30d: uptimes.length ? uptimes.reduce((sum, value) => sum + value, 0) / uptimes.length : null,
+    uptime30d: average(scoped.map((monitor) => monitor.uptime30d)),
+    avgLatencyMs: average(scoped.map((monitor) => monitor.latencyMs)),
     openIncidents: incidents.filter((incident) => incident.project === slug && isIncidentOpen(incident)).length,
   };
 }

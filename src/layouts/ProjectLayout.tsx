@@ -1,29 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
 import { Breadcrumb, Button, Tabs, Tag } from "antd";
+import { useState } from "react";
 import { LuPlus } from "react-icons/lu";
 import { Link, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { incidentsQuery } from "@/api/incidents";
 import { membersQuery } from "@/api/members";
 import { monitorsQuery } from "@/api/monitors";
-import { UptimeValue } from "@/components/monitors/UptimeValue";
-import { ProjectMark } from "@/components/projects/ProjectMark";
+import { projectsQuery } from "@/api/projects";
+import { ProjectMenu } from "@/components/projects/ProjectMenu";
+import { ProjectModal } from "@/components/projects/ProjectModal";
 import { ProjectStatus } from "@/components/projects/ProjectStatus";
 import { Can } from "@/components/rbac/Can";
 import { TabLabel } from "@/components/ui/TabLabel";
-import { MetaList } from "@/components/ui/MetaList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
 import { useProject } from "@/hooks/useProject";
 import { paths } from "@/lib/paths";
-import { PROJECT_TABS, projectHealth } from "@/lib/projects";
+import { PROJECT_TABS, projectHealth, projectTags } from "@/lib/projects";
 import { InAppNotFoundPage } from "@/pages/NotFoundPage";
-import { plural } from "@/lib/format";
+import type { Project } from "@/types/project";
 
 export function ProjectLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { orgSlug = "", projectSlug = "" } = useParams();
   const { project, isPending } = useProject();
+  const { data: projects = [] } = useQuery(projectsQuery(orgSlug));
+  const [editing, setEditing] = useState<Project>();
   const { data: monitors = [] } = useQuery(monitorsQuery(orgSlug));
   const { data: incidents = [] } = useQuery(incidentsQuery(orgSlug));
   const { data: members = [] } = useQuery(membersQuery(orgSlug));
@@ -48,22 +51,11 @@ export function ProjectLayout() {
       />
       {project ? (
         <PageHeader
-          title={
-            <span className="flex items-center gap-3">
-              <ProjectMark name={project.name} />
-              {project.name}
-            </span>
-          }
+          title={project.name}
           meta={
-            <MetaList>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <ProjectStatus health={health} />
-              <span>{plural(health.total, "monitor")}</span>
-              <span>
-                <UptimeValue value={health.uptime30d} /> 30d
-              </span>
-              <span className={health.openIncidents ? "text-down" : ""}>
-                {plural(health.openIncidents, "open incident")}
-              </span>
+              {project.description && <span className="text-pretty">{project.description}</span>}
               {project.tags.length > 0 && (
                 <span className="flex gap-1">
                   {project.tags.map((tag) => (
@@ -73,14 +65,25 @@ export function ProjectLayout() {
                   ))}
                 </span>
               )}
-            </MetaList>
+            </div>
           }
           actions={
-            <Can permission="monitor:create">
-              <Button type="primary" icon={<LuPlus />} onClick={() => navigate(paths.monitorNew(orgSlug))}>
-                New monitor
-              </Button>
-            </Can>
+            <>
+              <Can permission="monitor:create">
+                <Button
+                  type="primary"
+                  icon={<LuPlus />}
+                  onClick={() => navigate(paths.monitorNew(orgSlug, { project: projectSlug }))}
+                >
+                  New monitor
+                </Button>
+              </Can>
+              <ProjectMenu
+                project={project}
+                onEdit={() => setEditing(project)}
+                onDeleted={() => navigate(paths.projects(orgSlug))}
+              />
+            </>
           }
         />
       ) : (
@@ -96,6 +99,12 @@ export function ProjectLayout() {
         className="-mb-4"
       />
       {project && <Outlet />}
+      <ProjectModal
+        project={editing}
+        projects={projects}
+        tagOptions={projectTags(projects)}
+        onClose={() => setEditing(undefined)}
+      />
     </div>
   );
 }

@@ -15,7 +15,7 @@ import type { Monitor } from "@/types/monitor";
 import { FacetFilter } from "./FacetFilter";
 
 export function MonitorsToolbar({ monitors }: { monitors: Monitor[] }) {
-  const { orgSlug = "" } = useParams();
+  const { orgSlug = "", projectSlug } = useParams();
   const queryClient = useQueryClient();
   const { filters, hasFilters, setParam, setSort, clear } = useMonitorFilters();
 
@@ -60,12 +60,14 @@ export function MonitorsToolbar({ monitors }: { monitors: Monitor[] }) {
           count: typeCounts[type],
         }))}
       />
-      <FacetFilter
-        label="Project"
-        selected={filters.projects}
-        onChange={(values) => setParam("project", values)}
-        options={PROJECT_OPTIONS.map((project) => ({ ...project, count: projectCounts[project.value] }))}
-      />
+      {!projectSlug && (
+        <FacetFilter
+          label="Project"
+          selected={filters.projects}
+          onChange={(values) => setParam("project", values)}
+          options={PROJECT_OPTIONS.map((project) => ({ ...project, count: projectCounts[project.value] }))}
+        />
+      )}
       <FacetFilter
         label="Tags"
         selected={filters.tags}

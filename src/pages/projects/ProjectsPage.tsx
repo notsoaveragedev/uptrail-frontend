@@ -8,9 +8,8 @@ import { monitorsQuery } from "@/api/monitors";
 import { projectsQuery } from "@/api/projects";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
 import { FacetFilter } from "@/components/monitors-list/FacetFilter";
-import { ProjectCard } from "@/components/projects/ProjectCard";
+import { ProjectList } from "@/components/projects/ProjectList";
 import { ProjectModal } from "@/components/projects/ProjectModal";
-import { useDeleteProjectFlow } from "@/components/projects/useDeleteProjectFlow";
 import { Can } from "@/components/rbac/Can";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -29,6 +28,7 @@ import {
   projectTags,
   readProjectFilters,
 } from "@/lib/projects";
+import type { Monitor } from "@/types/monitor";
 import type { Project } from "@/types/project";
 import { ResetFiltersButton } from "@/components/ui/ResetFiltersButton";
 import { ToolbarSearch } from "@/components/ui/ToolbarSearch";
@@ -47,7 +47,7 @@ export function ProjectsPage() {
       new Map(projects.map((project) => [project.slug, projectHealth(project.slug, monitors, incidents)])),
     [projects, monitors, incidents],
   );
-  const isReady = projects && health;
+  const isReady = projects && monitors && health;
 
   return (
     <>
@@ -66,12 +66,17 @@ export function ProjectsPage() {
         />
         <SectionErrorBoundary>
           {isReady ? (
-            <ProjectsView projects={projects} health={health} onCreate={() => setEditing(null)} onEdit={setEditing} />
+            <ProjectsView
+              projects={projects}
+              monitors={monitors}
+              health={health}
+              onCreate={() => setEditing(null)}
+              onEdit={setEditing}
+            />
           ) : (
-            <div aria-busy className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 3 }, (_, index) => (
-                <SkeletonBlock key={index} className="h-60 border border-line" />
-              ))}
+            <div aria-busy aria-label="Loading projects" className="flex flex-col gap-3">
+              <SkeletonBlock className="h-8 w-96 max-w-full" />
+              <SkeletonBlock className="h-144" />
             </div>
           )}
         </SectionErrorBoundary>
@@ -98,7 +103,7 @@ function ProjectsSummary({ projects, health }: { projects: Project[]; health: He
   return (
     <MetaList>
       <span>
-        <span className="font-mono text-ink">{projects.length}</span> projects
+        <span className="font-mono text-ink">{projects.length}</span> {projects.length === 1 ? "project" : "projects"}
       </span>
       <span>
         <span className="font-mono text-ink">{all.reduce((sum, item) => sum + item.total, 0)}</span> monitors
@@ -107,7 +112,8 @@ function ProjectsSummary({ projects, health }: { projects: Project[]; health: He
         <span className={`font-mono ${down ? "text-down" : "text-ink"}`}>{down}</span> down
       </span>
       <span>
-        <span className={`font-mono ${open ? "text-down" : "text-ink"}`}>{open}</span> open incidents
+        <span className={`font-mono ${open ? "text-down" : "text-ink"}`}>{open}</span> open{" "}
+        {open === 1 ? "incident" : "incidents"}
       </span>
     </MetaList>
   );
@@ -115,14 +121,14 @@ function ProjectsSummary({ projects, health }: { projects: Project[]; health: He
 
 type ProjectsViewProps = {
   projects: Project[];
+  monitors: Monitor[];
   health: HealthMap;
   onCreate: () => void;
   onEdit: (project: Project) => void;
 };
 
-function ProjectsView({ projects, health, onCreate, onEdit }: ProjectsViewProps) {
+function ProjectsView({ projects, monitors, health, onCreate, onEdit }: ProjectsViewProps) {
   const { filters, hasFilters, setParam, clear } = useFilterParams(PROJECT_FILTER_KEYS, readProjectFilters);
-  const deleteProject = useDeleteProjectFlow();
   const visible = filterProjects(projects, filters, health);
   const tagCounts = countBy(projects, (project) => project.tags);
 
@@ -136,10 +142,10 @@ function ProjectsView({ projects, health, onCreate, onEdit }: ProjectsViewProps)
           options={projectTags(projects).map((tag) => ({ value: tag, label: tag, count: tagCounts[tag] }))}
         />
         <ResetFiltersButton isVisible={hasFilters} onClick={clear} />
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 max-sm:w-full">
           <CustomSelect
             size="middle"
-            className="w-36"
+            className="w-36 shrink-0"
             aria-label="Sort projects"
             value={filters.sort}
             onChange={(sort) => setParam("sort", sort, "health")}
@@ -152,7 +158,7 @@ function ProjectsView({ projects, health, onCreate, onEdit }: ProjectsViewProps)
             placeholder="Search projects"
             value={filters.query}
             onChange={(value) => setParam("q", value)}
-            className=""
+            className="min-w-0 max-sm:flex-1"
           />
         </div>
       </div>
@@ -174,18 +180,13 @@ function ProjectsView({ projects, health, onCreate, onEdit }: ProjectsViewProps)
           )}
         </div>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              health={health.get(project.slug) ?? projectHealth(project.slug, [], [])}
-              onTag={(tag) => setParam("tag", toggleItem(filters.tags, tag))}
-              onEdit={onEdit}
-              onDelete={deleteProject}
-            />
-          ))}
-        </ul>
+        <ProjectList
+          projects={visible}
+          monitors={monitors}
+          health={health}
+          onTag={(tag) => setParam("tag", toggleItem(filters.tags, tag))}
+          onEdit={onEdit}
+        />
       )}
     </div>
   );

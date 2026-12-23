@@ -7,6 +7,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { checksBetween, countByRegion, STREAM_WINDOW_MS } from "@/lib/checkStream";
 import { REGIONS } from "@/lib/monitors";
 import type { Monitor, RegionCode } from "@/types/monitor";
+import { StreamAxis } from "./StreamAxis";
 import { StreamLane } from "./StreamLane";
 
 const COUNT_REFRESH_MS = 1000;
@@ -18,7 +19,9 @@ function onlyRegion(monitors: Monitor[], code: RegionCode) {
     .filter((monitor) => monitor.regions.length > 0);
 }
 
-export function CheckStream({ isPaused }: { isPaused: boolean }) {
+type CheckStreamProps = { isPaused: boolean; project?: string; onToggle?: () => void };
+
+export function CheckStream({ isPaused, project, onToggle }: CheckStreamProps) {
   const { orgSlug = "" } = useParams();
   const { data: monitors = NO_MONITORS } = useQuery(monitorsQuery(orgSlug));
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -27,10 +30,14 @@ export function CheckStream({ isPaused }: { isPaused: boolean }) {
 
   const lanes = useMemo(
     () =>
-      REGIONS.map((region) => ({ ...region, monitors: onlyRegion(monitors, region.code) })).filter(
-        (lane) => lane.monitors.length > 0,
-      ),
-    [monitors],
+      REGIONS.map((region) => ({
+        ...region,
+        monitors: onlyRegion(
+          monitors.filter((monitor) => !project || monitor.project === project),
+          region.code,
+        ),
+      })).filter((lane) => lane.monitors.length > 0),
+    [monitors, project],
   );
 
   return (
@@ -66,14 +73,7 @@ export function CheckStream({ isPaused }: { isPaused: boolean }) {
           );
         })}
       </ul>
-      <div className="grid grid-cols-[7rem_1fr] border-t border-line text-xs text-subtle sm:grid-cols-[14rem_1fr]">
-        <span className="border-r border-line px-4 py-2 sm:px-5">Live checks</span>
-        <span className="flex justify-between px-3 py-2">
-          <span>60s ago</span>
-          <span className="hidden sm:inline">Taller is slower</span>
-          <span>{isPaused ? "Paused" : "Now"}</span>
-        </span>
-      </div>
+      <StreamAxis isPaused={isPaused} onToggle={onToggle} className="grid-cols-[7rem_1fr] sm:grid-cols-[14rem_1fr]" />
     </section>
   );
 }

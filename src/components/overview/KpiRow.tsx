@@ -5,6 +5,7 @@ import { errorBudgetLeft, sampleEvery } from "@/lib/overview";
 import { STATUS_FILL, STATUS_LABELS, STATUSES } from "@/lib/status";
 import type { MonitorStatus } from "@/types/monitor";
 import type { Kpis, StatusCounts } from "@/types/overview";
+import { FleetGrid } from "./FleetGrid";
 import { DeltaPill, KpiCell } from "./KpiCell";
 
 const BUDGET_TICKS = 12;
@@ -79,15 +80,5 @@ export function KpiRow({ kpis, counts, totalMonitors, p95History }: KpiRowProps)
         }
       />
     </div>
-  );
-}
-
-function FleetGrid({ statuses }: { statuses: MonitorStatus[] }) {
-  return (
-    <span aria-hidden className="grid grid-flow-col grid-rows-4 gap-0.75">
-      {statuses.map((status, index) => (
-        <span key={index} className={`size-1.75 rounded-xs ${STATUS_FILL[status]}`} />
-      ))}
-    </span>
   );
 }

@@ -1,3 +1,4 @@
+import { useParams } from "react-router";
 import { SeverityTag } from "@/components/alerts/SeverityTag";
 import { FacetFilter } from "@/components/monitors-list/FacetFilter";
 import { ListTabs } from "@/components/ui/ListTabs";
@@ -22,6 +23,7 @@ type IncidentsToolbarProps = {
 const TAB_LABELS: Record<IncidentTab, string> = { open: "Open", resolved: "Resolved" };
 
 export function IncidentsToolbar({ incidents, tabCounts }: IncidentsToolbarProps) {
+  const { projectSlug } = useParams();
   const { tab, filters, hasFilters, setTab, setParam, clear } = useIncidentFilters();
   const severityCounts = countBy(incidents, (incident) => incident.severity);
   const projectCounts = countBy(incidents, (incident) => incident.project);
@@ -50,12 +52,14 @@ export function IncidentsToolbar({ incidents, tabCounts }: IncidentsToolbarProps
           count: severityCounts[severity],
         }))}
       />
-      <FacetFilter
-        label="Project"
-        selected={filters.projects}
-        onChange={(values) => setParam("project", values)}
-        options={PROJECT_OPTIONS.map((project) => ({ ...project, count: projectCounts[project.value] }))}
-      />
+      {!projectSlug && (
+        <FacetFilter
+          label="Project"
+          selected={filters.projects}
+          onChange={(values) => setParam("project", values)}
+          options={PROJECT_OPTIONS.map((project) => ({ ...project, count: projectCounts[project.value] }))}
+        />
+      )}
       <FacetFilter
         label="Assignee"
         selected={filters.assignees}

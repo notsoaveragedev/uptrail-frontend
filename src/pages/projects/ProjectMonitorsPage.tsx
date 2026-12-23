@@ -41,7 +41,11 @@ export function ProjectMonitorsPage() {
                 icon={<LuActivity />}
                 title={`No monitors in ${project?.name ?? "this project"} yet`}
                 description="Add a URL and Uptrail checks it from three regions."
-                action={<Button onClick={() => navigate(paths.monitorNew(orgSlug))}>New monitor</Button>}
+                action={
+                  <Button onClick={() => navigate(paths.monitorNew(orgSlug, { project: projectSlug }))}>
+                    New monitor
+                  </Button>
+                }
               />
             )
           }

@@ -1,11 +1,12 @@
 import { LuFolder } from "react-icons/lu";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useStoredState } from "@/hooks/useStoredState";
-import { PROJECT_OPTIONS } from "@/lib/monitors";
+import { useProjectOptions } from "@/hooks/useProject";
 
-const OPTIONS = [{ value: "all", label: "All projects" }, ...PROJECT_OPTIONS];
+const ALL_PROJECTS = { value: "all", label: "All projects" };
 
 export function ProjectSelect() {
+  const projectOptions = useProjectOptions();
   const [project, setProject] = useStoredState("uptrail:project", "all");
 
   return (
@@ -14,7 +15,7 @@ export function ProjectSelect() {
       aria-label="Project"
       value={project}
       onChange={setProject}
-      options={OPTIONS}
+      options={[ALL_PROJECTS, ...projectOptions]}
       prefix={<LuFolder className="size-4 text-subtle" />}
     />
   );
