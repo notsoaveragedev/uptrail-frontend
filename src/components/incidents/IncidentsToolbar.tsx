@@ -1,5 +1,7 @@
+import { Button } from "antd";
+import { LuPlus } from "react-icons/lu";
 import { useParams } from "react-router";
-import { SeverityTag } from "@/components/alerts/SeverityTag";
+import { SeverityLabel } from "@/components/alerts/SeverityLabel";
 import { FacetFilter } from "@/components/monitors-list/FacetFilter";
 import { ListTabs } from "@/components/ui/ListTabs";
 import { ToolbarDivider } from "@/components/ui/ToolbarDivider";
@@ -18,11 +20,12 @@ import { ToolbarSearch } from "@/components/ui/ToolbarSearch";
 type IncidentsToolbarProps = {
   incidents: Incident[];
   tabCounts: Record<IncidentTab, number>;
+  onDeclare?: () => void;
 };
 
 const TAB_LABELS: Record<IncidentTab, string> = { open: "Open", resolved: "Resolved" };
 
-export function IncidentsToolbar({ incidents, tabCounts }: IncidentsToolbarProps) {
+export function IncidentsToolbar({ incidents, tabCounts, onDeclare }: IncidentsToolbarProps) {
   const { projectSlug } = useParams();
   const { tab, filters, hasFilters, setTab, setParam, clear } = useIncidentFilters();
   const severityCounts = countBy(incidents, (incident) => incident.severity);
@@ -33,7 +36,7 @@ export function IncidentsToolbar({ incidents, tabCounts }: IncidentsToolbarProps
   const others = INCIDENT_PEOPLE.filter((name) => name !== currentUser.name);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
       <ListTabs
         label="Incident status"
         value={tab}
@@ -47,7 +50,7 @@ export function IncidentsToolbar({ incidents, tabCounts }: IncidentsToolbarProps
         onChange={(values) => setParam("severity", values)}
         options={[...SEVERITIES].reverse().map((severity) => ({
           value: severity,
-          label: <SeverityTag severity={severity} />,
+          label: <SeverityLabel severity={severity} />,
           searchText: SEVERITY_LABELS[severity],
           count: severityCounts[severity],
         }))}
@@ -84,7 +87,13 @@ export function IncidentsToolbar({ incidents, tabCounts }: IncidentsToolbarProps
         placeholder="Search by ID or title"
         value={filters.query}
         onChange={(value) => setParam("q", value)}
+        className="ml-auto max-sm:w-full"
       />
+      {onDeclare && (
+        <Button type="primary" icon={<LuPlus />} className="max-sm:w-full" onClick={onDeclare}>
+          Declare incident
+        </Button>
+      )}
     </div>
   );
 }

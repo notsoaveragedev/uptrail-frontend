@@ -89,6 +89,7 @@
 
   --animate-progress: progress 1s ease-in-out infinite;
   --animate-flash: flash 1.6s ease-out;
+  --animate-appear: appear 0.15s ease-out;
   --animate-tick: tick 1s ease-in-out infinite;
 
   @keyframes tick {
@@ -100,6 +101,12 @@
     40% {
       opacity: 1;
       transform: scaleY(1);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
     }
   }
 
@@ -279,6 +286,11 @@
     mask-image: repeating-linear-gradient(to right, #000 0 0.1875rem, transparent 0.1875rem 0.3125rem);
     transform-origin: left;
     animation: trail-grow 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  .phase-bar {
+    transform-origin: left;
+    animation: trail-grow 0.4s cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
 
   @keyframes skyline-grow {

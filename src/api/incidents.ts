@@ -37,21 +37,24 @@ export type IncidentChange =
   | { type: "assign"; assignee: string | null }
   | { type: "severity"; severity: Incident["severity"] };
 
-function timelineEntry(incidentId: string, fields: Omit<TimelineEntry, "id" | "at">): TimelineEntry {
-  return { id: `${incidentId}-${Date.now()}`, at: Date.now(), ...fields };
-}
-
 export function applyIncidentChange(incident: Incident, change: IncidentChange): Incident {
   const at = Date.now();
   const author = currentUser.name;
-  const add = (entry: Omit<TimelineEntry, "id" | "at">) => [timelineEntry(incident.id, entry), ...incident.timeline];
+  const add = (entry: Omit<TimelineEntry, "id" | "at">) => [
+    { id: `${incident.id}-${at}`, at, ...entry },
+    ...incident.timeline,
+  ];
+
+  const acknowledgement = {
+    acknowledgedAt: incident.acknowledgedAt ?? at,
+    acknowledgedBy: incident.acknowledgedBy ?? author,
+  };
 
   switch (change.type) {
     case "acknowledge":
       return {
         ...incident,
-        acknowledgedAt: at,
-        acknowledgedBy: author,
+        ...acknowledgement,
         timeline: add({ kind: "auto", event: "acknowledged", status: null, message: null, isPublic: false, author }),
         updatedAt: at,
       };
@@ -60,6 +63,7 @@ export function applyIncidentChange(incident: Incident, change: IncidentChange):
         ...incident,
         status: "resolved",
         resolvedAt: at,
+        ...acknowledgement,
         timeline: add({
           kind: "update",
           event: "status_changed",
@@ -88,8 +92,9 @@ export function applyIncidentChange(incident: Incident, change: IncidentChange):
     case "update":
       return {
         ...incident,
+        ...(change.status !== incident.status && acknowledgement),
         status: change.status,
-        resolvedAt: change.status === "resolved" ? at : incident.resolvedAt,
+        resolvedAt: change.status === "resolved" ? (incident.resolvedAt ?? at) : null,
         timeline: add({
           kind: "update",
           event: change.status === incident.status ? "note" : "status_changed",

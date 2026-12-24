@@ -10,40 +10,42 @@ import { MarkdownText } from "@/components/ui/MarkdownText";
 import { SwitchField } from "@/components/ui/SwitchField";
 import { useIncidentActions } from "./useIncidentActions";
 
+export type ComposerPreset = { status: IncidentStatus; message?: string };
+
 type UpdateComposerProps = {
   incident: Incident;
-  initialMessage?: string;
+  preset: ComposerPreset | null;
 };
 
-export function UpdateComposer({ incident, initialMessage = "" }: UpdateComposerProps) {
-  const [isExpanded, setIsExpanded] = useState(initialMessage !== "");
+export function UpdateComposer({ incident, preset }: UpdateComposerProps) {
+  const [isExpanded, setIsExpanded] = useState(preset !== null);
 
   if (!isExpanded) {
     return (
       <Input
         size="large"
         aria-label="Post an update"
-        placeholder="Post an update…"
+        placeholder="Post an update"
         onFocus={() => setIsExpanded(true)}
       />
     );
   }
 
-  return <ComposerForm incident={incident} initialMessage={initialMessage} onClose={() => setIsExpanded(false)} />;
+  return <ComposerForm incident={incident} preset={preset} onClose={() => setIsExpanded(false)} />;
 }
 
 type ComposerFormProps = {
   incident: Incident;
-  initialMessage: string;
+  preset: ComposerPreset | null;
   onClose: () => void;
 };
 
-function ComposerForm({ incident, initialMessage, onClose }: ComposerFormProps) {
+function ComposerForm({ incident, preset, onClose }: ComposerFormProps) {
   const actions = useIncidentActions();
   const formRef = useRef<HTMLFormElement>(null);
-  const [status, setStatus] = useState<IncidentStatus>(incident.status);
-  const [message, setMessage] = useState(initialMessage);
-  const [isPublic, setIsPublic] = useState(!initialMessage);
+  const [status, setStatus] = useState<IncidentStatus>(preset?.status ?? incident.status);
+  const [message, setMessage] = useState(preset?.message ?? "");
+  const [isPublic, setIsPublic] = useState(!preset?.message);
   const [mode, setMode] = useState("write");
 
   const { formProps, fieldErrors } = useForm({
@@ -81,16 +83,12 @@ function ComposerForm({ incident, initialMessage, onClose }: ComposerFormProps) 
   );
 
   return (
-    <form
-      ref={formRef}
-      {...formProps}
-      aria-label="Post an update"
-      className="flex flex-col gap-3 rounded-lg border border-line-strong bg-card p-3"
-    >
+    <form ref={formRef} {...formProps} aria-label="Post an update" className="flex flex-col gap-3">
       <input type="hidden" name="status" value={status} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Segmented
           size="small"
+          className="max-w-full overflow-x-auto"
           aria-label="Status"
           value={status}
           onChange={setStatus}
@@ -129,7 +127,7 @@ function ComposerForm({ incident, initialMessage, onClose }: ComposerFormProps) 
             onChange={setIsPublic}
           />
         </div>
-        <span className="ml-auto flex items-center gap-1 text-xs text-subtle">
+        <span className="ml-auto flex items-center gap-1 text-xs text-subtle max-sm:hidden">
           <kbd className="kbd">⌘</kbd>
           <kbd className="kbd">↵</kbd>
           to post

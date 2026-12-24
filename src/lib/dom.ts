@@ -18,3 +18,12 @@ export function rootFontSize() {
 export function isRowControl(target: EventTarget | null) {
   return !!(target as HTMLElement | null)?.closest("a, button, input, label, .ant-table-selection-column");
 }
+
+export function scrollToElement(element: HTMLElement) {
+  const isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({ behavior: isReducedMotion ? "auto" : "smooth", block: "center" });
+}
+
+export function flashElement(element: HTMLElement) {
+  element.animate([{ backgroundColor: "var(--accent-soft)" }, { backgroundColor: "transparent" }], 1600);
+}

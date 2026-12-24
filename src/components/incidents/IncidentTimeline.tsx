@@ -1,11 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { Card } from "@/components/ui/Card";
-import { useNow } from "@/hooks/useNow";
 import { DayHeader } from "@/components/ui/DayHeader";
+import { useNow } from "@/hooks/useNow";
 import { groupByDay } from "@/lib/dates";
 import type { Incident } from "@/types/incident";
-import { TimelineEventRow } from "./TimelineEventRow";
-import { TimelineUpdateCard } from "./TimelineUpdateCard";
+import { TimelineRow } from "./TimelineRow";
 
 type IncidentTimelineProps = {
   incident: Incident;
@@ -18,25 +16,19 @@ export function IncidentTimeline({ incident, composer }: IncidentTimelineProps) 
   const days = groupByDay(incident.timeline, (entry) => entry.at, now);
 
   return (
-    <Card title="Timeline" meta={incident.timeline.length}>
-      <div className="flex flex-col gap-5 px-4 pb-4">
-        {composer}
-        {days.map((day) => (
-          <section key={day.key} aria-label={day.label} className="flex flex-col gap-3">
-            <DayHeader label={day.label} className="-mx-4" />
-            <ol className="relative flex flex-col gap-3 before:absolute before:inset-y-0 before:left-2.75 before:w-px before:bg-line">
-              {day.items.map((entry) => {
-                const isNew = !initialIds.has(entry.id);
-                return entry.kind === "update" ? (
-                  <TimelineUpdateCard key={entry.id} entry={entry} isNew={isNew} />
-                ) : (
-                  <TimelineEventRow key={entry.id} entry={entry} isNew={isNew} />
-                );
-              })}
-            </ol>
-          </section>
-        ))}
-      </div>
-    </Card>
+    <section aria-label="Timeline" className="min-w-0 bg-card">
+      <h2 className="border-b border-line px-4 py-3 font-medium text-ink">Timeline</h2>
+      <div className="border-b border-line p-4">{composer}</div>
+      {days.map((day) => (
+        <section key={day.key} aria-label={day.label}>
+          <DayHeader label={day.label} className="border-b border-line" />
+          <ol className="divide-y divide-line border-b border-line">
+            {day.items.map((entry) => (
+              <TimelineRow key={entry.id} entry={entry} isNew={!initialIds.has(entry.id)} />
+            ))}
+          </ol>
+        </section>
+      ))}
+    </section>
   );
 }

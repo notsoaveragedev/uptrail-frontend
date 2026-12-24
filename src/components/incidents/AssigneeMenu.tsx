@@ -40,7 +40,12 @@ export function AssigneeMenu({ incident }: { incident: Incident }) {
         onClick: ({ key }) => select(key),
       }}
     >
-      <Button type="text" size="small" aria-label={`Assignee: ${incident.assignee ?? "unassigned"}. Change assignee`}>
+      <Button
+        type="text"
+        size="small"
+        className="-ml-2"
+        aria-label={`Assignee: ${incident.assignee ?? "unassigned"}. Change assignee`}
+      >
         <span className="flex items-center gap-2">
           <PersonAvatar name={incident.assignee} hasTooltip={false} />
           {incident.assignee ? shortName(incident.assignee) : "Unassigned"}

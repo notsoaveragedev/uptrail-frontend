@@ -1,5 +1,6 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "@/lib/dates";
 import type { AlertChannel, AlertDelivery, AlertEvent, AlertRule } from "@/types/alerts";
+import { INCIDENTS } from "./incidents";
 import { seeded } from "./random";
 
 const now = Date.now();
@@ -143,6 +144,7 @@ const EVENT_MONITORS: Record<string, string[]> = {
 
 const ACKNOWLEDGERS = ["Meera Iyer", "Arjun Rao", "Priya Nair"];
 
+const LIVE_DOWN_AT = now - 260_000;
 const DISABLED_FOR_MS = 4 * DAY_MS;
 
 type Response = { firedAt: number; acknowledgedAt: number | null; resolvedAt: number };
@@ -159,6 +161,38 @@ function buildDeliveries(rule: (typeof RULES)[number], response: Response, rando
       const ok = channelId !== "ch_discord" || random() > 0.5;
       return { channelId, at, ok, error: ok ? null : "Webhook returned 404", escalationStep };
     });
+  });
+}
+
+const INCIDENT_RULES = ["rule_down_regions", "rule_error_rate"];
+
+function incidentEvents(): AlertEvent[] {
+  return INCIDENTS.flatMap((incident) => {
+    const monitorId = incident.monitorIds[0];
+    const rule = RULES.find(
+      (item) =>
+        INCIDENT_RULES.includes(item.id) &&
+        item.project === incident.project &&
+        (item.monitorIds?.includes(monitorId) ?? true),
+    );
+    const { acknowledgedAt, acknowledgedBy, resolvedAt, startedAt } = incident;
+    const isRecent = startedAt > now - 30 * DAY_MS;
+    if (!rule || !isRecent || incident.source === "manual" || resolvedAt === null) return [];
+
+    const firedAt = startedAt + rule.forSeconds * 1000;
+    return {
+      id: `evt_${incident.id}`,
+      ruleId: rule.id,
+      monitorId,
+      status: "resolved" as const,
+      valueSnapshot: { regions_down: 2, error_rate: 16.67 },
+      deliveries: buildDeliveries(rule, { firedAt, acknowledgedAt, resolvedAt }, () => 1),
+      acknowledgedBy,
+      acknowledgedAt,
+      incidentId: incident.id,
+      firedAt,
+      resolvedAt,
+    };
   });
 }
 
@@ -184,7 +218,7 @@ function buildEvents(): AlertEvent[] {
       deliveries: buildDeliveries(rule, { firedAt, acknowledgedAt, resolvedAt }, random),
       acknowledgedBy: isAcknowledged ? ACKNOWLEDGERS[Math.floor(random() * ACKNOWLEDGERS.length)] : null,
       acknowledgedAt,
-      incidentId: rule.autoIncident && random() > 0.6 ? `INC-${12 + (index % 30)}` : null,
+      incidentId: null,
       firedAt,
       resolvedAt,
     });
@@ -198,13 +232,13 @@ function buildEvents(): AlertEvent[] {
       status: "firing",
       valueSnapshot: { regions_down: 2, latency_p95: 10_000 },
       deliveries: [
-        { channelId: "ch_slack", at: now - 6 * MINUTE_MS, ok: true, error: null, escalationStep: 0 },
-        { channelId: "ch_webhook", at: now - 6 * MINUTE_MS, ok: true, error: null, escalationStep: 0 },
+        { channelId: "ch_slack", at: LIVE_DOWN_AT, ok: true, error: null, escalationStep: 0 },
+        { channelId: "ch_webhook", at: LIVE_DOWN_AT, ok: true, error: null, escalationStep: 0 },
       ],
       acknowledgedBy: null,
       acknowledgedAt: null,
       incidentId: "INC-42",
-      firedAt: now - 6 * MINUTE_MS,
+      firedAt: LIVE_DOWN_AT,
       resolvedAt: null,
     },
     {
@@ -222,7 +256,7 @@ function buildEvents(): AlertEvent[] {
     },
   ];
 
-  return [...firing, ...events.sort((a, b) => b.firedAt - a.firedAt)];
+  return [...firing, ...[...events, ...incidentEvents()].sort((a, b) => b.firedAt - a.firedAt)];
 }
 
 export const ALERT_EVENTS = buildEvents();

@@ -1,62 +1,21 @@
-import { Button, Dropdown, Space } from "antd";
-import { useState } from "react";
-import { LuCheckCheck, LuCircleCheck, LuEllipsis, LuFileText, LuLink, LuRotateCcw, LuTrash2 } from "react-icons/lu";
+import { Button, Dropdown } from "antd";
+import { LuEllipsis, LuLink, LuTrash2 } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
 import { useDeleteIncident, useRestoreIncident } from "@/api/incidents";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useCopy } from "@/hooks/useCopy";
 import { useToast } from "@/hooks/useToast";
 import { SEVERITIES, SEVERITY_LABELS } from "@/lib/alerts";
-import { isIncidentOpen } from "@/lib/incidents";
 import { paths } from "@/lib/paths";
 import type { Severity } from "@/types/alerts";
 import type { Incident } from "@/types/incident";
-import { ResolveIncidentModal } from "./ResolveIncidentModal";
 import { useIncidentActions } from "./useIncidentActions";
 
-type IncidentActionsProps = {
-  incident: Incident;
-  onWritePostmortem: () => void;
-};
-
-export function IncidentActions({ incident, onWritePostmortem }: IncidentActionsProps) {
-  const actions = useIncidentActions();
-  const [isResolveOpen, setIsResolveOpen] = useState(false);
-  const menu = useIncidentMenu(incident);
-
-  if (!isIncidentOpen(incident)) {
-    return (
-      <div className="flex items-center gap-2">
-        <Button icon={<LuRotateCcw />} onClick={() => actions.reopen(incident)}>
-          Reopen
-        </Button>
-        <Button type="primary" icon={<LuFileText />} onClick={onWritePostmortem}>
-          Write postmortem
-        </Button>
-        <Dropdown trigger={["click"]} menu={menu}>
-          <Button aria-label="More incident actions" icon={<LuEllipsis />} />
-        </Dropdown>
-      </div>
-    );
-  }
-
+export function IncidentMenu({ incident }: { incident: Incident }) {
   return (
-    <div className="flex items-center gap-2">
-      {!incident.acknowledgedAt && (
-        <Button icon={<LuCheckCheck />} onClick={() => actions.acknowledge(incident)}>
-          Acknowledge
-        </Button>
-      )}
-      <Space.Compact>
-        <Button type="primary" icon={<LuCircleCheck />} onClick={() => setIsResolveOpen(true)}>
-          Resolve
-        </Button>
-        <Dropdown trigger={["click"]} menu={menu} placement="bottomRight">
-          <Button type="primary" aria-label="More incident actions" icon={<LuEllipsis />} />
-        </Dropdown>
-      </Space.Compact>
-      <ResolveIncidentModal incident={incident} open={isResolveOpen} onClose={() => setIsResolveOpen(false)} />
-    </div>
+    <Dropdown trigger={["click"]} placement="bottomRight" menu={useIncidentMenu(incident)}>
+      <Button aria-label="More incident actions" icon={<LuEllipsis />} />
+    </Dropdown>
   );
 }
 

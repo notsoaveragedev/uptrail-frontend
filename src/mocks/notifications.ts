@@ -9,6 +9,15 @@ type Template = Omit<AppNotification, "id" | "at" | "isUnread">;
 
 const RECENT: (Template & { minutesAgo: number; isUnread: boolean })[] = [
   {
+    type: "incident_updated",
+    title: "INC-42 assigned to Arjun Rao",
+    detail: "Checkout API unreachable. Nobody has acknowledged it yet.",
+    project: "shopnest",
+    href: "incidents/INC-42",
+    minutesAgo: 4,
+    isUnread: true,
+  },
+  {
     type: "monitor_down",
     title: "Checkout API is down",
     detail: "Failing from BOM and FRA · INC-42 opened",
@@ -24,15 +33,6 @@ const RECENT: (Template & { minutesAgo: number; isUnread: boolean })[] = [
     project: "pixelcraft",
     href: "monitors/mon_search",
     minutesAgo: 12,
-    isUnread: true,
-  },
-  {
-    type: "incident_updated",
-    title: "INC-42 moved to Identified",
-    detail: "Kabir Shah: a slow query after the 14:05 deploy is holding connections.",
-    project: "shopnest",
-    href: "incidents/INC-42",
-    minutesAgo: 31,
     isUnread: true,
   },
   {

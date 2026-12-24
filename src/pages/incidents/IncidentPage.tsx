@@ -3,15 +3,16 @@ import { useRef, useState } from "react";
 import { useParams } from "react-router";
 import { incidentQuery } from "@/api/incidents";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
-import { AffectedMonitors } from "@/components/incidents/AffectedMonitors";
 import { IncidentDetailSkeleton } from "@/components/incidents/IncidentDetailSkeleton";
 import { IncidentHeader } from "@/components/incidents/IncidentHeader";
-import { IncidentStepper } from "@/components/incidents/IncidentStepper";
+import { IncidentLane } from "@/components/incidents/IncidentLane";
 import { IncidentTimeline } from "@/components/incidents/IncidentTimeline";
-import { KeyTimes } from "@/components/incidents/KeyTimes";
+import { NextAction } from "@/components/incidents/NextAction";
+import { PhaseStrip } from "@/components/incidents/PhaseStrip";
 import { RelatedAlerts } from "@/components/incidents/RelatedAlerts";
-import { UpdateComposer } from "@/components/incidents/UpdateComposer";
-import { POSTMORTEM_TEMPLATE } from "@/lib/incidents";
+import { UpdateComposer, type ComposerPreset } from "@/components/incidents/UpdateComposer";
+import { flashElement, scrollToElement } from "@/lib/dom";
+import { timelineEntryId } from "@/lib/incidents";
 import { InAppNotFoundPage } from "@/pages/NotFoundPage";
 import type { Incident } from "@/types/incident";
 
@@ -27,45 +28,47 @@ export function IncidentPage() {
 
 function IncidentDetail({ incident }: { incident: Incident }) {
   const composerRef = useRef<HTMLDivElement>(null);
-  const [postmortemCount, setPostmortemCount] = useState(0);
+  const [composer, setComposer] = useState<{ key: number; preset: ComposerPreset | null }>({ key: 0, preset: null });
 
-  function writePostmortem() {
-    setPostmortemCount((count) => count + 1);
-    composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  function openComposer(preset: ComposerPreset) {
+    setComposer({ key: composer.key + 1, preset });
+    if (composerRef.current) scrollToElement(composerRef.current);
+  }
+
+  function showEntry(entryId: string) {
+    const row = document.getElementById(timelineEntryId(entryId));
+    if (!row) return;
+    scrollToElement(row);
+    flashElement(row);
+    row.focus({ preventScroll: true });
   }
 
   return (
     <>
       <title>{`${incident.id} ${incident.title} · Uptrail`}</title>
-      <div className="flex flex-col gap-4 pb-12">
-        <IncidentHeader incident={incident} onWritePostmortem={writePostmortem} />
-        <IncidentStepper incident={incident} />
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 pb-12">
+        <IncidentHeader incident={incident} />
+        <div className="overflow-hidden rounded-lg border border-line bg-card">
+          <NextAction incident={incident} onCompose={openComposer} />
+          <PhaseStrip incident={incident} />
+          <SectionErrorBoundary>
+            <IncidentLane incident={incident} onSelectEntry={showEntry} />
+          </SectionErrorBoundary>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-clip rounded-lg border border-line bg-line xl:grid-cols-[minmax(0,1fr)_22rem]">
           <SectionErrorBoundary>
             <IncidentTimeline
               incident={incident}
               composer={
                 <div ref={composerRef}>
-                  <UpdateComposer
-                    key={postmortemCount}
-                    incident={incident}
-                    initialMessage={postmortemCount ? POSTMORTEM_TEMPLATE : ""}
-                  />
+                  <UpdateComposer key={composer.key} incident={incident} preset={composer.preset} />
                 </div>
               }
             />
           </SectionErrorBoundary>
-          <aside aria-label="Incident details" className="flex flex-col gap-4 xl:sticky xl:top-0">
-            <SectionErrorBoundary>
-              <AffectedMonitors incident={incident} />
-            </SectionErrorBoundary>
-            <SectionErrorBoundary>
-              <RelatedAlerts incident={incident} />
-            </SectionErrorBoundary>
-            <SectionErrorBoundary>
-              <KeyTimes incident={incident} />
-            </SectionErrorBoundary>
-          </aside>
+          <SectionErrorBoundary>
+            <RelatedAlerts incident={incident} />
+          </SectionErrorBoundary>
         </div>
       </div>
     </>

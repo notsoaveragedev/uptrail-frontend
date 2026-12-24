@@ -1,7 +1,5 @@
 import type { Severity } from "@/types/alerts";
 import type { Incident, IncidentStatus, TimelineEntry } from "@/types/incident";
-import type { Monitor } from "@/types/monitor";
-import type { DownBand } from "@/types/monitorDetail";
 import { DAY_MS } from "./dates";
 import { matchesAny } from "./list";
 import { parseMarkdown } from "./markdown";
@@ -23,31 +21,6 @@ export const INCIDENT_STATUS_TONE: Record<IncidentStatus, Tone> = {
   monitoring: "info",
   resolved: "up",
 };
-
-function average(values: number[]) {
-  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-}
-
-export function incidentMetrics(incidents: Incident[], windowDays: number, now = Date.now()) {
-  const inWindow = (start: number, end: number) =>
-    incidents.filter((incident) => incident.startedAt >= start && incident.startedAt < end);
-  const summarize = (list: Incident[]) => ({
-    count: list.length,
-    mttaMs: average(list.flatMap((item) => (item.acknowledgedAt ? [item.acknowledgedAt - item.startedAt] : []))),
-    mttrMs: average(list.flatMap((item) => (item.resolvedAt ? [item.resolvedAt - item.startedAt] : []))),
-  });
-  const windowMs = windowDays * DAY_MS;
-  const current = inWindow(now - windowMs, now);
-
-  return {
-    current: summarize(current),
-    previous: summarize(inWindow(now - 2 * windowMs, now - windowMs)),
-    daily: Array.from({ length: windowDays }, (_, index) => {
-      const start = now - (windowDays - index) * DAY_MS;
-      return { date: start, ...summarize(inWindow(start, start + DAY_MS)) };
-    }),
-  };
-}
 
 export type IncidentTab = "open" | "resolved";
 
@@ -126,57 +99,7 @@ export function formatSpanShort(ms: number) {
 
 export function daysSinceLastIncident(incidents: Incident[], now: number) {
   const lastEnd = Math.max(0, ...incidents.map((incident) => incident.resolvedAt ?? now));
-  return lastEnd === 0 ? null : Math.floor((now - lastEnd) / DAY_MS);
-}
-
-export type IncidentStage = { status: IncidentStatus; at: number | null; isReached: boolean; isCurrent: boolean };
-
-export function incidentStages(incident: Incident): IncidentStage[] {
-  const currentIndex = INCIDENT_STATUSES.indexOf(incident.status);
-  const firstAt = (status: IncidentStatus) => {
-    if (status === "investigating") return incident.startedAt;
-    if (status === "resolved") return incident.resolvedAt;
-    const times = incident.timeline.filter((entry) => entry.status === status).map((entry) => entry.at);
-    return times.length ? Math.min(...times) : null;
-  };
-
-  return INCIDENT_STATUSES.map((status, index) => ({
-    status,
-    at: index <= currentIndex ? firstAt(status) : null,
-    isReached: index <= currentIndex,
-    isCurrent: index === currentIndex,
-  }));
-}
-
-export function incidentWindow(incident: Incident, now: number) {
-  return { start: incident.startedAt - 30 * 60_000, end: incident.resolvedAt ?? now };
-}
-
-const WINDOW_POINTS = 48;
-
-export function incidentLatency(monitor: Monitor, incident: Incident, now: number) {
-  const { start, end } = incidentWindow(incident, now);
-  const step = (end - start) / (WINDOW_POINTS - 1);
-  const isDown = isIncidentOpen(incident) && monitor.status === "down";
-  const history = monitor.latencyHistory.length ? monitor.latencyHistory : [monitor.latencyMs ?? 300];
-  const timestamps: number[] = [];
-  const p50: (number | null)[] = [];
-  const p95: (number | null)[] = [];
-
-  for (let index = 0; index < WINDOW_POINTS; index++) {
-    const at = start + index * step;
-    const base = history[index % history.length];
-    const isDuring = at >= incident.startedAt;
-    const gap = isDuring && isDown;
-    timestamps.push(Math.floor(at / 1000));
-    p50.push(gap ? null : Math.round(base * (isDuring ? 1.6 : 0.8)));
-    p95.push(gap ? null : Math.round(base * (isDuring ? 3.2 : 1.7)));
-  }
-
-  const bands: DownBand[] = [
-    { start: Math.floor(incident.startedAt / 1000), end: Math.floor(end / 1000), label: incident.id },
-  ];
-  return { timestamps, p50, p95, bands };
+  return lastEnd === 0 ? null : Math.floor(Math.max(0, now - lastEnd) / DAY_MS);
 }
 
 export const POSTMORTEM_TEMPLATE = `## Summary
@@ -261,4 +184,16 @@ export function openIncidentsFor(incidents: Incident[], monitorId?: string) {
   return incidents.filter(
     (incident) => isIncidentOpen(incident) && (!monitorId || incident.monitorIds.includes(monitorId)),
   );
+}
+
+export function timelineSentence(entry: TimelineEntry) {
+  const by = entry.author ?? "Uptrail";
+  if (entry.event === "acknowledged") return `Acknowledged by ${by}`;
+  if (entry.event === "declared") return `Declared by ${by}`;
+  if (entry.event === "status_changed" && entry.status) return `${INCIDENT_STATUS_LABELS[entry.status]}, ${by}`;
+  return entry.kind === "update" ? `Update from ${by}` : (entry.message ?? "");
+}
+
+export function timelineEntryId(entryId: string) {
+  return `timeline-${entryId}`;
 }

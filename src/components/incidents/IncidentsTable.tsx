@@ -1,108 +1,98 @@
-import { Table, Tooltip, type TableColumnsType } from "antd";
-import type { ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { SeverityTag } from "@/components/alerts/SeverityTag";
-import { TimeAgo } from "@/components/monitors/TimeAgo";
+import { Table, type TableColumnsType } from "antd";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { isRowControl } from "@/lib/dom";
-import { formatDateTime } from "@/lib/format";
+import { responseScale, responseText, scaleTicks } from "@/lib/incidentPhases";
 import { isIncidentOpen } from "@/lib/incidents";
-import { projectLabel } from "@/lib/monitors";
 import { paths } from "@/lib/paths";
 import type { Incident } from "@/types/incident";
-import type { Monitor } from "@/types/monitor";
-import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { IncidentDuration } from "./IncidentDuration";
 import { IncidentRowActions } from "./IncidentRowActions";
-import { IncidentStatusPill } from "./IncidentStatusPill";
-import { MonitorNames } from "./MonitorNames";
+import { IncidentStatusLabel } from "./IncidentStatusLabel";
+import { IncidentTitle } from "./IncidentTitle";
+import { IncidentWhen } from "./IncidentWhen";
+import { PhaseBar } from "./PhaseBar";
+import { ResponseScale } from "./ResponseScale";
 
 type IncidentsTableProps = {
   incidents: Incident[];
-  monitors: Monitor[];
   selectedIds: string[];
   onSelect: (ids: string[]) => void;
-  emptyText: ReactNode;
+  now: number;
 };
 
-export function IncidentsTable({ incidents, monitors, selectedIds, onSelect, emptyText }: IncidentsTableProps) {
+const PAGE_SIZE = 15;
+const STAGGERED_ROWS = 10;
+
+export function IncidentsTable({ incidents, selectedIds, onSelect, now }: IncidentsTableProps) {
   const navigate = useNavigate();
   const { orgSlug = "" } = useParams();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const active = incidents.find((incident) => incident.id === activeId);
+  const scaleMs = responseScale(incidents, now);
 
   const columns: TableColumnsType<Incident> = [
     {
-      title: "ID",
-      key: "id",
-      width: 80,
-      render: (_, incident) => <span className="font-mono text-xs text-muted">{incident.id}</span>,
-    },
-    {
-      title: "Title",
-      key: "title",
-      render: (_, incident) => (
-        <span className="flex min-w-0 flex-col">
-          <Link
-            to={paths.incident(orgSlug, incident.id)}
-            className="truncate font-medium text-ink hover:text-ink hover:underline"
-          >
-            {incident.title}
-          </Link>
-          <span className="truncate text-xs text-subtle">
-            {incident.source === "auto" ? "Auto-created" : "Declared"} · {projectLabel(incident.project)}
-          </span>
-        </span>
-      ),
-    },
-    {
-      title: "Severity",
-      key: "severity",
-      width: 100,
-      render: (_, incident) => <SeverityTag severity={incident.severity} />,
+      title: "Incident",
+      key: "incident",
+      render: (_, incident) => <IncidentTitle incident={incident} />,
     },
     {
       title: "Status",
       key: "status",
-      width: 124,
-      render: (_, incident) => <IncidentStatusPill status={incident.status} />,
+      width: 128,
+      render: (_, incident) => <IncidentStatusLabel status={incident.status} />,
     },
     {
-      title: "Monitors",
-      key: "monitors",
-      width: 170,
-      render: (_, incident) => <MonitorNames monitorIds={incident.monitorIds} monitors={monitors} />,
-    },
-    {
-      title: "Duration",
-      key: "duration",
-      width: 96,
-      align: "right",
-      render: (_, incident) => (
-        <span className={`font-mono text-xs ${isIncidentOpen(incident) ? "text-down" : "text-muted"}`}>
-          <IncidentDuration incident={incident} />
+      title: <ResponseScale scaleMs={scaleMs} readout={active ? responseText(active, now) : null} />,
+      key: "response",
+      width: 380,
+      onCell: () => ({ className: "relative overflow-hidden" }),
+      render: (_, incident, index) => (
+        <span className="absolute inset-x-4 inset-y-0 flex items-center">
+          {scaleTicks(scaleMs).map((tick) => (
+            <span
+              key={tick}
+              aria-hidden
+              className="absolute inset-y-0 w-px bg-line"
+              style={{ left: `${(tick / scaleMs) * 100}%` }}
+            />
+          ))}
+          <PhaseBar
+            incident={incident}
+            window={{ start: incident.startedAt, end: incident.startedAt + scaleMs }}
+            now={now}
+            label={responseText(incident, now)}
+            delayMs={Math.min(index, STAGGERED_ROWS) * 20}
+            className="h-2 w-full"
+          />
         </span>
       ),
     },
     {
-      title: "Who",
-      key: "assignee",
-      width: 64,
-      render: (_, incident) => <PersonAvatar name={incident.assignee} />,
+      title: "Duration",
+      key: "duration",
+      width: 108,
+      render: (_, incident) => (
+        <span className="flex flex-col">
+          <span className={`font-mono ${isIncidentOpen(incident) ? "text-down" : "text-ink"}`}>
+            <IncidentDuration incident={incident} />
+          </span>
+          <IncidentWhen incident={incident} />
+        </span>
+      ),
     },
     {
-      title: "Started",
-      key: "started",
+      title: "Assignee",
+      key: "assignee",
       width: 88,
-      render: (_, incident) => (
-        <Tooltip title={formatDateTime(incident.startedAt)}>
-          <span className="font-mono text-xs text-subtle">
-            <TimeAgo timestamp={incident.startedAt} intervalMs={30_000} />
-          </span>
-        </Tooltip>
-      ),
+      render: (_, incident) => <PersonAvatar name={incident.assignee} />,
     },
     {
       title: <span className="sr-only">Actions</span>,
       key: "actions",
-      width: 80,
+      width: 88,
       render: (_, incident) => <IncidentRowActions incident={incident} />,
     },
   ];
@@ -113,11 +103,13 @@ export function IncidentsTable({ incidents, monitors, selectedIds, onSelect, emp
       columns={columns}
       dataSource={incidents}
       tableLayout="fixed"
-      scroll={{ x: 1100 }}
-      rowClassName={(incident) =>
-        `group cursor-pointer ${isIncidentOpen(incident) && incident.severity === "critical" ? "[&>td]:bg-down-soft/40" : ""}`
-      }
+      scroll={{ x: 1060 }}
+      rowClassName="group cursor-pointer"
       onRow={(incident) => ({
+        onMouseEnter: () => setActiveId(incident.id),
+        onMouseLeave: () => setActiveId(null),
+        onFocus: () => setActiveId(incident.id),
+        onBlur: () => setActiveId(null),
         onClick: (event) => {
           if (isRowControl(event.target)) return;
           navigate(paths.incident(orgSlug, incident.id));
@@ -128,9 +120,8 @@ export function IncidentsTable({ incidents, monitors, selectedIds, onSelect, emp
         onChange: (keys) => onSelect(keys as string[]),
         columnWidth: 44,
       }}
-      pagination={incidents.length > 20 ? { pageSize: 20, size: "small", showSizeChanger: false } : false}
-      locale={{ emptyText }}
-      className="rounded-lg border border-line bg-card"
+      pagination={{ pageSize: PAGE_SIZE, showSizeChanger: false, hideOnSinglePage: true }}
+      className="[&_.ant-table-pagination]:px-4"
     />
   );
 }
