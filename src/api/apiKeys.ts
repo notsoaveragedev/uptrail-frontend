@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { fakeRequest } from "@/lib/fakeRequest";
-import { apiKeyStore } from "@/mocks/settingsStore";
+import { apiKeyStore } from "@/mocks/orgStores";
 import type { ApiKey } from "@/types/apiKey";
 import { useUpsertMutation } from "./optimistic";
 
@@ -13,11 +13,11 @@ export function apiKeysQuery(orgSlug: string) {
     queryKey: apiKeysKey(orgSlug),
     queryFn: async () => {
       await fakeRequest(300);
-      return apiKeyStore.list();
+      return apiKeyStore(orgSlug).list();
     },
   });
 }
 
 export function useSaveApiKey(orgSlug: string) {
-  return useUpsertMutation<ApiKey>(apiKeysKey(orgSlug), apiKeyStore);
+  return useUpsertMutation<ApiKey>(apiKeysKey(orgSlug), apiKeyStore(orgSlug));
 }

@@ -1,121 +1,81 @@
-import { Button, Table, Tooltip, type TableColumnsType } from "antd";
-import type { ReactNode } from "react";
-import { LuLink, LuRotateCw, LuX } from "react-icons/lu";
-import { StatusBadge } from "@/components/monitors/StatusBadge";
-import { TimeAgo } from "@/components/monitors/TimeAgo";
-import { RoleTag } from "@/components/settings/RoleTag";
-import { ExpiresIn } from "@/components/ui/ExpiresIn";
+import { Table, type TableColumnsType } from "antd";
+import { AccessRuler } from "@/components/access/AccessRuler";
+import { RoleName } from "@/components/settings/RoleName";
 import { PersonCell } from "@/components/ui/PersonCell";
-import { useCopy } from "@/hooks/useCopy";
+import { useHoveredPermission } from "@/hooks/useHoveredPermission";
 import { useNow } from "@/hooks/useNow";
 import { usePermission } from "@/hooks/usePermission";
-import { formatDateTime } from "@/lib/format";
-import { findRole, isInvitationExpired } from "@/lib/members";
+import { findRole } from "@/lib/members";
+import { expandPermissions, permissionTitle } from "@/lib/permissions";
 import type { Invitation } from "@/types/member";
 import type { Role } from "@/types/rbac";
-import { useMemberActions } from "./useMemberActions";
+import { InvitationActions } from "./InvitationActions";
+import { InvitationExpiry } from "./InvitationExpiry";
 
-type InvitationsTableProps = {
-  invitations: Invitation[];
-  roles: Role[];
-  emptyText: ReactNode;
-};
+type InvitationsTableProps = { invitations: Invitation[]; roles: Role[] };
 
-export function InvitationsTable({ invitations, roles, emptyText }: InvitationsTableProps) {
+export function InvitationsTable({ invitations, roles }: InvitationsTableProps) {
   const now = useNow(60_000);
-  const copy = useCopy();
-  const actions = useMemberActions();
   const canInvite = usePermission("member:invite");
+  const { hovered, hoverProps } = useHoveredPermission();
 
   const columns: TableColumnsType<Invitation> = [
     {
       title: "Email",
       key: "email",
-      render: (_, invitation) => <span className="truncate font-medium text-ink">{invitation.email}</span>,
+      ellipsis: true,
+      render: (_, invitation) => <span className="font-medium text-ink">{invitation.email}</span>,
     },
     {
       title: "Role",
       key: "role",
-      width: 150,
-      render: (_, invitation) => <RoleTag role={findRole(roles, invitation.roleId)} />,
+      width: 152,
+      render: (_, invitation) => <RoleName role={findRole(roles, invitation.roleId)} />,
+    },
+    {
+      title: hovered ? <span className="text-ink">{permissionTitle(hovered)}</span> : "Access they'll get",
+      key: "access",
+      width: 288,
+      render: (_, invitation, index) => (
+        <AccessRuler
+          permissions={expandPermissions(findRole(roles, invitation.roleId)?.permissions ?? [])}
+          activeKey={hovered}
+          delayMs={index * 20}
+        />
+      ),
     },
     {
       title: "Invited by",
       key: "invitedBy",
-      width: 150,
+      width: 160,
       render: (_, invitation) => <PersonCell name={invitation.invitedBy} isMuted />,
-    },
-    {
-      title: "Sent",
-      key: "sent",
-      width: 90,
-      render: (_, invitation) => (
-        <Tooltip title={formatDateTime(invitation.createdAt)}>
-          <span className="font-mono text-xs text-subtle">
-            <TimeAgo timestamp={invitation.createdAt} intervalMs={60_000} />
-          </span>
-        </Tooltip>
-      ),
     },
     {
       title: "Expires",
       key: "expires",
-      width: 110,
-      render: (_, invitation) =>
-        isInvitationExpired(invitation, now) ? (
-          <StatusBadge status="paused" label="Expired" />
-        ) : (
-          <ExpiresIn expiresAt={invitation.expiresAt} />
-        ),
+      width: 128,
+      render: (_, invitation) => <InvitationExpiry invitation={invitation} now={now} />,
     },
     {
       title: <span className="sr-only">Actions</span>,
       key: "actions",
-      width: 120,
+      width: 128,
       render: (_, invitation) =>
-        canInvite.allowed && (
-          <div className="row-actions flex justify-end gap-1">
-            <Tooltip title="Resend">
-              <Button
-                size="small"
-                aria-label={`Resend invite to ${invitation.email}`}
-                icon={<LuRotateCw />}
-                onClick={() => actions.resend(invitation)}
-              />
-            </Tooltip>
-            <Tooltip title="Copy invite link">
-              <Button
-                size="small"
-                aria-label={`Copy invite link for ${invitation.email}`}
-                icon={<LuLink />}
-                onClick={() => copy(`${window.location.origin}/invite/${invitation.id}`, "Invite link copied")}
-              />
-            </Tooltip>
-            <Tooltip title="Revoke">
-              <Button
-                size="small"
-                danger
-                aria-label={`Revoke invite for ${invitation.email}`}
-                icon={<LuX />}
-                onClick={() => actions.revoke(invitation)}
-              />
-            </Tooltip>
-          </div>
-        ),
+        canInvite.allowed && <InvitationActions invitation={invitation} now={now} className="row-actions" />,
     },
   ];
 
   return (
-    <Table
-      rowKey="id"
-      columns={columns}
-      dataSource={invitations}
-      tableLayout="fixed"
-      scroll={{ x: 760 }}
-      rowClassName="group"
-      pagination={false}
-      locale={{ emptyText }}
-      className="rounded-lg border border-line bg-card"
-    />
+    <div {...hoverProps}>
+      <Table
+        rowKey="id"
+        columns={columns}
+        dataSource={invitations}
+        tableLayout="fixed"
+        scroll={{ x: 1060 }}
+        rowClassName="group"
+        pagination={false}
+      />
+    </div>
   );
 }

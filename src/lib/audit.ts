@@ -2,7 +2,6 @@ import type { AuditEvent, AuditValue } from "@/types/audit";
 import { csvRow } from "./csv";
 import { DAY_MS } from "./dates";
 import { readEnum, readList } from "./searchParams";
-import type { Tone } from "./status";
 import { matchesAny, matchesText } from "./list";
 
 export const AUDIT_RANGES = ["24h", "7d", "30d", "90d"] as const;
@@ -10,6 +9,13 @@ export const AUDIT_RANGES = ["24h", "7d", "30d", "90d"] as const;
 export type AuditRange = (typeof AUDIT_RANGES)[number];
 
 export const DEFAULT_AUDIT_RANGE: AuditRange = "30d";
+
+export const AUDIT_RANGE_LABELS: Record<AuditRange, string> = {
+  "24h": "last 24 hours",
+  "7d": "last 7 days",
+  "30d": "last 30 days",
+  "90d": "last 90 days",
+};
 
 const RANGE_MS: Record<AuditRange, number> = {
   "24h": DAY_MS,
@@ -45,7 +51,6 @@ const VERBS: Record<string, string> = {
 };
 
 const DESTRUCTIVE = ["delete", "remove", "revoke"];
-const ADDITIVE = ["create", "invite", "publish"];
 
 export function readAuditFilters(params: URLSearchParams) {
   return {
@@ -59,11 +64,13 @@ export function readAuditFilters(params: URLSearchParams) {
 
 export type AuditFilters = ReturnType<typeof readAuditFilters>;
 
+export function auditEventsInRange(events: AuditEvent[], range: AuditRange, now: number) {
+  return events.filter((event) => event.at >= now - RANGE_MS[range]);
+}
+
 export function filterAuditEvents(events: AuditEvent[], filters: AuditFilters, now: number) {
-  const since = now - RANGE_MS[filters.range];
-  return events.filter(
+  return auditEventsInRange(events, filters.range, now).filter(
     (event) =>
-      event.at >= since &&
       matchesAny(filters.actors, event.actor.name) &&
       matchesAny(filters.actions, event.action) &&
       matchesAny(filters.resources, event.resource.type) &&
@@ -75,16 +82,24 @@ function verbOf(action: string) {
   return action.split(".")[1] ?? action;
 }
 
-export function actionTone(action: string): Tone | null {
-  const verb = verbOf(action);
-  if (DESTRUCTIVE.includes(verb)) return "down";
-  return ADDITIVE.includes(verb) ? "up" : null;
+export function isDestructive(action: string) {
+  return DESTRUCTIVE.includes(verbOf(action));
+}
+
+function resourceNoun(type: string) {
+  if (type === "member") return "";
+  const label = RESOURCE_LABELS[type] ?? type;
+  return type === "api_key" ? label : label.toLowerCase();
+}
+
+export function auditPhrase(event: AuditEvent) {
+  const verb = VERBS[verbOf(event.action)] ?? verbOf(event.action);
+  return { verb, noun: resourceNoun(event.resource.type), name: event.resource.name };
 }
 
 export function describeAuditEvent(event: AuditEvent) {
-  const verb = VERBS[verbOf(event.action)] ?? verbOf(event.action);
-  const resource = (RESOURCE_LABELS[event.resource.type] ?? event.resource.type).toLowerCase();
-  return `${event.actor.name} ${verb} ${resource} ${event.resource.name}`;
+  const { verb, noun, name } = auditPhrase(event);
+  return [event.actor.name, verb, noun, name].filter(Boolean).join(" ");
 }
 
 export type DiffRow = { field: string; before: AuditValue | undefined; after: AuditValue | undefined };
@@ -102,6 +117,22 @@ export function formatAuditValue(value: AuditValue | undefined) {
   if (value === undefined) return "—";
   if (Array.isArray(value)) return value.join(", ");
   return String(value);
+}
+
+export function changeText({ before, after }: DiffRow) {
+  if (before === undefined) return formatAuditValue(after);
+  if (!Array.isArray(before) || !Array.isArray(after)) {
+    return `${formatAuditValue(before)} → ${formatAuditValue(after)}`;
+  }
+  const added = after.filter((item) => !before.includes(item)).map((item) => `+${item}`);
+  const removed = before.filter((item) => !after.includes(item)).map((item) => `−${item}`);
+  return [...added, ...removed].join(" ");
+}
+
+export function auditChange(event: AuditEvent) {
+  if (event.after === null) return null;
+  const [first, ...rest] = auditDiff(event).filter((row) => !isSameValue(row.before, row.after));
+  return first ? { field: first.field, text: changeText(first), more: rest.length } : null;
 }
 
 export function auditCsv(events: AuditEvent[]) {

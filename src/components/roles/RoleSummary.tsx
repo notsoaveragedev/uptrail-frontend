@@ -1,46 +1,33 @@
-import { LuCheck, LuMinus } from "react-icons/lu";
-import { Card } from "@/components/ui/Card";
-import { ALL_PERMISSIONS, PERMISSION_RESOURCES, permissionSummary } from "@/lib/permissions";
+import { PERMISSION_RESOURCES, permissionSummary } from "@/lib/permissions";
 
 export function RoleSummary({ selected }: { selected: Set<string> }) {
   const granted = permissionSummary(selected);
   const missing = PERMISSION_RESOURCES.filter((resource) => !granted.some((item) => item.resource === resource.label));
 
   return (
-    <Card title="What this role can do" meta={`${selected.size} of ${ALL_PERMISSIONS.length}`}>
-      <div className="flex flex-col gap-4 px-4 pb-4">
-        {granted.length === 0 ? (
-          <p className="text-muted">Nothing yet. Tick permissions in the matrix to grant access.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {granted.map((item) => (
-              <li key={item.resource} className="flex gap-2">
-                <LuCheck aria-hidden className="mt-0.5 size-3.5 shrink-0 text-up" />
-                <span>
-                  <span className="font-medium text-ink">{item.resource}</span>
-                  <span className="text-muted"> · {item.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {missing.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-line pt-3">
-            <span className="text-xs font-medium text-subtle">No access</span>
-            <ul className="flex flex-wrap gap-x-3 gap-y-1">
-              {missing.map((resource) => (
-                <li key={resource.key} className="flex items-center gap-1 text-muted">
-                  <LuMinus aria-hidden className="size-3 text-faint" />
-                  {resource.label}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <p className="text-xs text-subtle">
-          Applies org-wide. Project overrides on a member can replace it per project.
+    <div className="flex flex-col gap-4 p-4 md:p-5">
+      <h3 className="font-medium text-ink">What this role can do</h3>
+      {granted.length === 0 ? (
+        <p className="text-muted">Nothing yet. Tick permissions to grant access.</p>
+      ) : (
+        <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-2">
+          {granted.map((item) => (
+            <div key={item.resource} className="contents">
+              <dt className="text-ink">{item.resource}</dt>
+              <dd className="text-muted">{item.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {missing.length > 0 && (
+        <p className="border-t border-line pt-4 text-muted">
+          <span className="text-ink">No access to</span>{" "}
+          {missing.map((resource) => resource.label.toLowerCase().replace("api", "API")).join(", ")}.
         </p>
-      </div>
-    </Card>
+      )}
+      <p className="border-t border-line pt-4 text-xs text-muted">
+        Applies to the whole organization. A project role on a member replaces it inside that project.
+      </p>
+    </div>
   );
 }

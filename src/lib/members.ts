@@ -1,6 +1,7 @@
 import type { Invitation, Member } from "@/types/member";
 import type { PermissionCheck, Role } from "@/types/rbac";
 import { DAY_MS } from "./dates";
+import { plural } from "./format";
 import { canGrantRole } from "./permissions";
 import { readList } from "./searchParams";
 import { newId } from "./ids";
@@ -53,7 +54,8 @@ export function readMemberFilters(params: URLSearchParams) {
 
 export function filterMembers(members: Member[], filters: ReturnType<typeof readMemberFilters>) {
   return members.filter(
-    (member) => matchesAny(filters.roles, member.roleId) && matchesText(filters.query, member.name, member.email),
+    (member) =>
+      matchesAny(filters.roles, memberRoleIds(member)) && matchesText(filters.query, member.name, member.email),
   );
 }
 
@@ -83,22 +85,37 @@ type EmailCheck = { email: string; problem: string | null };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function checkInviteEmails(emails: string[], members: Member[], invitations: Invitation[]): EmailCheck[] {
+export function checkInviteEmails(
+  emails: string[],
+  members: Member[],
+  invitations: Invitation[],
+  now: number,
+): EmailCheck[] {
   return emails.map((raw, index) => {
     const email = raw.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(email)) return { email, problem: "Not a valid email" };
     if (emails.findIndex((item) => item.trim().toLowerCase() === email) !== index)
       return { email, problem: "Duplicate" };
     if (members.some((member) => member.email === email)) return { email, problem: "Already a member" };
-    if (invitations.some((invitation) => invitation.email === email)) return { email, problem: "Already invited" };
+    if (pendingInvitations(invitations, now).some((invitation) => invitation.email === email))
+      return { email, problem: "Already invited" };
     return { email, problem: null };
   });
 }
 
+export function memberRoleIds(member: Member) {
+  return [...new Set([member.roleId, ...member.projectOverrides.map((override) => override.roleId)])];
+}
+
 export function membersWithRole(members: Member[], roleId: string) {
-  return members.filter(
-    (member) => member.roleId === roleId || member.projectOverrides.some((override) => override.roleId === roleId),
-  );
+  return members.filter((member) => memberRoleIds(member).includes(roleId));
+}
+
+export function holdersText(members: Member[], roleId: string) {
+  const holders = membersWithRole(members, roleId);
+  const byProject = holders.filter((member) => member.roleId !== roleId).length;
+  if (holders.length === 0) return "Nobody";
+  return `${plural(holders.length, "member")}${byProject ? `, ${byProject} by project` : ""}`;
 }
 
 export function memberEditCheck(

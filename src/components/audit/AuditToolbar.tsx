@@ -1,35 +1,55 @@
-import { Segmented } from "antd";
+import { Button, Segmented } from "antd";
+import { LuDownload } from "react-icons/lu";
 import { FacetFilter } from "@/components/monitors-list/FacetFilter";
 import { ResetFiltersButton } from "@/components/ui/ResetFiltersButton";
 import { ToolbarDivider } from "@/components/ui/ToolbarDivider";
 import { ToolbarSearch } from "@/components/ui/ToolbarSearch";
-import { AUDIT_RANGES, DEFAULT_AUDIT_RANGE, RESOURCE_LABELS, type AuditFilters } from "@/lib/audit";
+import { useFilterParams } from "@/hooks/useFilterParams";
+import { useToast } from "@/hooks/useToast";
+import {
+  AUDIT_FILTER_KEYS,
+  AUDIT_RANGES,
+  auditCsv,
+  auditEventsInRange,
+  DEFAULT_AUDIT_RANGE,
+  readAuditFilters,
+  RESOURCE_LABELS,
+} from "@/lib/audit";
+import { downloadBlob } from "@/lib/download";
 import { countBy } from "@/lib/list";
 import type { AuditEvent } from "@/types/audit";
 import { AuditAction } from "./AuditAction";
 
 type AuditToolbarProps = {
   events: AuditEvent[];
-  filters: AuditFilters;
-  hasFilters: boolean;
-  setParam: (key: string, value: string | string[] | null, fallback?: string) => void;
-  onClear: () => void;
+  visible: AuditEvent[];
+  now: number;
 };
 
-export function AuditToolbar({ events, filters, hasFilters, setParam, onClear }: AuditToolbarProps) {
-  const actorCounts = countBy(events, (event) => event.actor.name);
-  const actionCounts = countBy(events, (event) => event.action);
-  const resourceCounts = countBy(events, (event) => event.resource.type);
+export function AuditToolbar({ events, visible, now }: AuditToolbarProps) {
+  const toast = useToast();
+  const { filters, hasFilters, setParam, clear } = useFilterParams(AUDIT_FILTER_KEYS, readAuditFilters);
+  const inRange = auditEventsInRange(events, filters.range, now);
+  const actorCounts = countBy(inRange, (event) => event.actor.name);
+  const actionCounts = countBy(inRange, (event) => event.action);
+  const resourceCounts = countBy(inRange, (event) => event.resource.type);
+
+  function exportCsv() {
+    downloadBlob(new Blob([auditCsv(visible)], { type: "text/csv" }), `uptrail-audit-log-${filters.range}.csv`);
+    toast.success("Audit log exported", `${visible.length.toLocaleString("en-US")} events`);
+  }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
       <Segmented
         aria-label="Time range"
         value={filters.range}
         onChange={(range) => setParam("range", range, DEFAULT_AUDIT_RANGE)}
         options={AUDIT_RANGES.map((range) => ({ value: range, label: range }))}
       />
-      <ToolbarDivider />
+      <span className="max-sm:hidden">
+        <ToolbarDivider />
+      </span>
       <FacetFilter
         label="Actor"
         selected={filters.actors}
@@ -61,13 +81,17 @@ export function AuditToolbar({ events, filters, hasFilters, setParam, onClear }:
           count: resourceCounts[type],
         }))}
       />
-      <ResetFiltersButton isVisible={hasFilters} onClick={onClear} />
+      <ResetFiltersButton isVisible={hasFilters} onClick={clear} />
       <ToolbarSearch
         label="Search audit log"
         placeholder="Resource, IP or request ID"
         value={filters.query}
         onChange={(value) => setParam("q", value)}
+        className="ml-auto max-sm:w-full"
       />
+      <Button icon={<LuDownload />} disabled={visible.length === 0} onClick={exportCsv} className="max-sm:w-full">
+        Export CSV
+      </Button>
     </div>
   );
 }

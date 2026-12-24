@@ -13,6 +13,8 @@ export function withoutLegacyPrefix(pathname: string) {
   return pathname.replace(/^\/o\/*/, "/");
 }
 
+export const ONBOARDING_PATH = "/onboarding";
+
 export const paths = {
   overview: (orgSlug: string) => `${org(orgSlug)}/overview`,
   section: (orgSlug: string, section: string) => `${org(orgSlug)}/${section}`,

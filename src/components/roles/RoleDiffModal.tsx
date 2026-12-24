@@ -1,4 +1,4 @@
-import { Alert, Avatar, Button, Modal } from "antd";
+import { Avatar, Button, Modal } from "antd";
 import { LuMinus, LuPlus } from "react-icons/lu";
 import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { permissionLabel } from "@/lib/permissions";
@@ -55,7 +55,7 @@ export function RoleDiffModal({
           </ul>
         )}
         {detailsChanged && <p className="text-muted">The name or description also changed.</p>}
-        <div className="flex items-center gap-3 rounded-md bg-panel px-3 py-2.5">
+        <div className="flex items-center gap-3 border-t border-line pt-4">
           {affected.length > 0 && (
             <Avatar.Group max={{ count: 4 }} size="small">
               {affected.map((member) => (
@@ -66,21 +66,13 @@ export function RoleDiffModal({
           <span className="text-muted">
             {affected.length > 0 ? (
               <>
-                Affects <span className="text-ink">{plural(affected.length, "member")}</span> the next time they load a
-                page.
+                Affects <span className="text-ink">{plural(affected.length, "member")}</span> as soon as you save.
               </>
             ) : (
               "No members have this role yet."
             )}
           </span>
         </div>
-        {removed.length > 0 && affected.length > 0 && (
-          <Alert
-            type="warning"
-            showIcon
-            title="Removed permissions take effect immediately for everyone with this role."
-          />
-        )}
       </div>
     </Modal>
   );
@@ -88,7 +80,7 @@ export function RoleDiffModal({
 
 function DiffRow({ permission, isAdded }: { permission: string; isAdded: boolean }) {
   return (
-    <li className={`flex items-center gap-3 px-3 py-2 ${isAdded ? "bg-up-soft/50" : "bg-down-soft/50"}`}>
+    <li className="flex items-center gap-3 px-3 py-2">
       {isAdded ? (
         <LuPlus aria-label="Added" className="size-3.5 shrink-0 text-up" />
       ) : (

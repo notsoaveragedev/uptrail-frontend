@@ -1,7 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "antd";
 import { useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
+import { membersQuery } from "@/api/members";
+import { rolesQuery } from "@/api/roles";
 import { IncidentStatusPill } from "@/components/incidents/IncidentStatusPill";
 import { CheckTrail } from "@/components/monitors/CheckTrail";
 import { MetaList } from "@/components/ui/MetaList";
@@ -14,27 +17,28 @@ import { paths } from "@/lib/paths";
 import { permissionLabel } from "@/lib/permissions";
 import { shortName } from "@/lib/people";
 import { DEFAULT_APP_PATH } from "@/lib/safeRedirect";
-import { CURRENT_MEMBER_ID, MEMBERS, ROLES } from "@/mocks/team";
+import { CURRENT_MEMBER_ID } from "@/mocks/team";
 
 type ForbiddenScreenProps = {
   permission?: string | null;
   isFullPage?: boolean;
 };
 
-const GRANTERS = accessGranters(MEMBERS, CURRENT_MEMBER_ID);
-
 export function ForbiddenScreen({ permission = null, isFullPage = false }: ForbiddenScreenProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const { orgSlug } = useParams();
   const { role, granted } = useCurrentRole();
+  const { data: members = [] } = useQuery(membersQuery(orgSlug ?? ""));
+  const { data: roles = [] } = useQuery(rolesQuery(orgSlug ?? ""));
+  const granters = accessGranters(members, CURRENT_MEMBER_ID);
   const [isRequested, setIsRequested] = useState(false);
   const isBlockedByRole = permission !== null && !granted.has(permission);
   const action = isBlockedByRole ? permissionLabel(permission) : "open this page";
   const cause = isBlockedByRole
     ? `Your role (${role.name}) can't ${action}.`
     : "This page is off limits for your account.";
-  const granterNames = GRANTERS.map((member) => shortName(member.name)).join(" and ");
+  const granterNames = granters.map((member) => shortName(member.name)).join(" and ");
 
   function requestAccess() {
     setIsRequested(true);
@@ -82,15 +86,15 @@ export function ForbiddenScreen({ permission = null, isFullPage = false }: Forbi
             </li>
           ))}
         </ol>
-        {GRANTERS.length > 0 && (
+        {granters.length > 0 && (
           <div className="mt-5 border-t border-line pt-4">
             <p className="text-xs text-subtle">People who can let you in. Asking nicely helps. Snacks help more.</p>
             <ul className="mt-3 flex flex-col gap-2">
-              {GRANTERS.map((member) => (
+              {granters.map((member) => (
                 <li key={member.id} className="flex items-center gap-2.5">
                   <PersonAvatar name={member.name} hasTooltip={false} />
                   <span className="font-medium">{member.name}</span>
-                  <span className="ml-auto text-xs text-subtle">{roleName(ROLES, member.roleId)}</span>
+                  <span className="ml-auto text-xs text-subtle">{roleName(roles, member.roleId)}</span>
                 </li>
               ))}
             </ul>
@@ -99,7 +103,7 @@ export function ForbiddenScreen({ permission = null, isFullPage = false }: Forbi
       </section>
 
       <div className="mt-8 flex flex-wrap justify-center gap-2">
-        <Button type="primary" disabled={isRequested || GRANTERS.length === 0} onClick={requestAccess}>
+        <Button type="primary" disabled={isRequested || granters.length === 0} onClick={requestAccess}>
           {isRequested ? "Request sent" : "Request access"}
         </Button>
         <Button icon={<LuArrowLeft />} onClick={() => navigate(-1)}>

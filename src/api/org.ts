@@ -1,13 +1,14 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { findOrganization } from "@/lib/currentOrg";
 import { fakeRequest } from "@/lib/fakeRequest";
+import { initials } from "@/lib/people";
 import { RESERVED_ORG_SLUGS } from "@/lib/reservedSlugs";
 import { accountOrgStore } from "@/mocks/settingsStore";
 import { ORG_SETTINGS, TAKEN_ORG_SLUGS } from "@/mocks/workspace";
 import type { OrgSettings } from "@/types/workspace";
 import { accountOrganizationsQuery } from "./account";
 
-let settings = ORG_SETTINGS;
+const settingsByOrg: Record<string, OrgSettings> = {};
 
 function orgSettingsKey(orgSlug: string) {
   return ["org-settings", orgSlug] as const;
@@ -18,8 +19,8 @@ export function orgSettingsQuery(orgSlug: string) {
     queryKey: orgSettingsKey(orgSlug),
     queryFn: async () => {
       await fakeRequest(300);
-      const { name, slug } = findOrganization(orgSlug);
-      return { ...settings, name, slug };
+      const { id, name, slug } = findOrganization(orgSlug);
+      return { ...(settingsByOrg[id] ?? ORG_SETTINGS), name, slug };
     },
   });
 }
@@ -43,8 +44,14 @@ export function useSaveOrgSettings(orgSlug: string) {
   return useMutation({
     mutationFn: async (next: OrgSettings) => {
       await fakeRequest(600);
-      settings = next;
-      accountOrgStore.upsert({ ...findOrganization(orgSlug), name: next.name, slug: next.slug });
+      const organization = findOrganization(orgSlug);
+      settingsByOrg[organization.id] = next;
+      accountOrgStore.upsert({
+        ...organization,
+        name: next.name,
+        slug: next.slug,
+        initials: initials(next.name),
+      });
       return next;
     },
     onSuccess: (next) => {

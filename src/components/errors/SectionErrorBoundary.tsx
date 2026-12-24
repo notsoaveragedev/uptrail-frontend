@@ -1,3 +1,4 @@
+import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import { LuTriangleAlert } from "react-icons/lu";
@@ -19,5 +20,13 @@ function SectionFallback({ resetErrorBoundary }: FallbackProps) {
 }
 
 export function SectionErrorBoundary({ children }: { children: ReactNode }) {
-  return <ErrorBoundary FallbackComponent={SectionFallback}>{children}</ErrorBoundary>;
+  return (
+    <QueryErrorResetBoundary>
+      {({ reset }) => (
+        <ErrorBoundary FallbackComponent={SectionFallback} onReset={reset}>
+          {children}
+        </ErrorBoundary>
+      )}
+    </QueryErrorResetBoundary>
+  );
 }

@@ -16,10 +16,11 @@ import { DiffView } from "./DiffView";
 type AuditEventDrawerProps = {
   event: AuditEvent | undefined;
   onClose: () => void;
-  onStep: (offset: number) => void;
+  onNewer?: () => void;
+  onOlder?: () => void;
 };
 
-export function AuditEventDrawer({ event, onClose, onStep }: AuditEventDrawerProps) {
+export function AuditEventDrawer({ event, onClose, onNewer, onOlder }: AuditEventDrawerProps) {
   return (
     <Drawer
       open={event !== undefined}
@@ -32,7 +33,7 @@ export function AuditEventDrawer({ event, onClose, onStep }: AuditEventDrawerPro
       aria-labelledby="audit-event-title"
       styles={{ body: { padding: 0 } }}
     >
-      {event && <EventDetail event={event} onClose={onClose} onStep={onStep} />}
+      {event && <EventDetail event={event} onClose={onClose} onNewer={onNewer} onOlder={onOlder} />}
     </Drawer>
   );
 }
@@ -40,11 +41,13 @@ export function AuditEventDrawer({ event, onClose, onStep }: AuditEventDrawerPro
 function EventDetail({
   event,
   onClose,
-  onStep,
+  onNewer,
+  onOlder,
 }: {
   event: AuditEvent;
   onClose: () => void;
-  onStep: (offset: number) => void;
+  onNewer?: () => void;
+  onOlder?: () => void;
 }) {
   const copy = useCopy();
 
@@ -63,8 +66,8 @@ function EventDetail({
           </h2>
         </div>
         <div className="flex items-center">
-          <KbdButton label="Newer event" hint="K" icon={<LuChevronUp />} onClick={() => onStep(-1)} />
-          <KbdButton label="Older event" hint="J" icon={<LuChevronDown />} onClick={() => onStep(1)} />
+          <KbdButton label="Newer event" hint="K" icon={<LuChevronUp />} onClick={onNewer} />
+          <KbdButton label="Older event" hint="J" icon={<LuChevronDown />} onClick={onOlder} />
           <Button type="text" aria-label="Close" icon={<LuX />} onClick={onClose} />
         </div>
       </header>

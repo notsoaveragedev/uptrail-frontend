@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { fakeRequest } from "@/lib/fakeRequest";
-import { roleStore } from "@/mocks/settingsStore";
+import { roleStore } from "@/mocks/orgStores";
 import type { Role } from "@/types/rbac";
 import { useRemoveMutation, useUpsertMutation } from "./optimistic";
 
@@ -13,16 +13,16 @@ export function rolesQuery(orgSlug: string) {
     queryKey: rolesKey(orgSlug),
     queryFn: async () => {
       await fakeRequest(250);
-      return roleStore.list();
+      return roleStore(orgSlug).list();
     },
     staleTime: 60_000,
   });
 }
 
 export function useSaveRole(orgSlug: string) {
-  return useUpsertMutation<Role>(rolesKey(orgSlug), roleStore);
+  return useUpsertMutation<Role>(rolesKey(orgSlug), roleStore(orgSlug));
 }
 
 export function useDeleteRoles(orgSlug: string) {
-  return useRemoveMutation<Role>(rolesKey(orgSlug), roleStore);
+  return useRemoveMutation<Role>(rolesKey(orgSlug), roleStore(orgSlug));
 }

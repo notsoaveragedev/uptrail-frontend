@@ -4,14 +4,17 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { invitationsQuery, membersQuery, useSaveInvitation } from "@/api/members";
 import { rolesQuery } from "@/api/roles";
+import { AccessRuler } from "@/components/access/AccessRuler";
 import { RoleSelect } from "@/components/settings/RoleSelect";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { FieldShell } from "@/components/ui/FieldShell";
 import { useNow } from "@/hooks/useNow";
+import { useCurrentRole } from "@/hooks/usePermission";
 import { usePlan } from "@/hooks/usePlan";
 import { useToast } from "@/hooks/useToast";
 import { plural } from "@/lib/format";
 import { checkInviteEmails, findRole, newInvitation, seatsUsed } from "@/lib/members";
+import { canGrantRole, expandPermissions } from "@/lib/permissions";
 import { currentUser } from "@/mocks/workspace";
 
 type InviteMembersModalProps = { open: boolean; onClose: () => void };
@@ -35,11 +38,16 @@ function InviteForm({ onClose }: { onClose: () => void }) {
   const [roleId, setRoleId] = useState("role_viewer");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const now = useNow(60_000);
-  const { memberLimit } = usePlan();
+  const { limits } = usePlan();
+  const { granted } = useCurrentRole();
+  const memberLimit = limits?.members ?? null;
 
-  const checks = checkInviteEmails(emails, members, invitations);
+  const checks = checkInviteEmails(emails, members, invitations, now);
   const problems = checks.filter((check) => check.problem);
-  const seatsAfter = seatsUsed(members, invitations, now) + emails.length;
+  const sendableCount = emails.length - problems.length;
+  const seatsAfter = seatsUsed(members, invitations, now) + sendableCount;
+  const role = findRole(roles, roleId);
+  const roleCheck = role && canGrantRole(granted, role);
   const isOverLimit = memberLimit !== null && seatsAfter > memberLimit;
   const error = isSubmitted
     ? emails.length === 0
@@ -53,10 +61,13 @@ function InviteForm({ onClose }: { onClose: () => void }) {
 
   function send() {
     setIsSubmitted(true);
-    if (emails.length === 0 || problems.length > 0 || isOverLimit) return;
-    checks.forEach((check) => save.mutate(newInvitation(check.email, roleId, currentUser.name)));
-    const role = findRole(roles, roleId)?.name ?? "";
-    toast.success(`${plural(emails.length, "invite")} sent`, `As ${role}. Links expire in 7 days.`);
+    if (emails.length === 0 || problems.length > 0 || isOverLimit || !role || !roleCheck?.allowed) return;
+    for (const { email } of checks) {
+      const expired = invitations.find((invitation) => invitation.email === email);
+      const invitation = newInvitation(email, roleId, currentUser.name);
+      save.mutate(expired ? { ...invitation, id: expired.id } : invitation);
+    }
+    toast.success(`${plural(emails.length, "invite")} sent`, `As ${role.name}. Links expire in 7 days.`);
     onClose();
   }
 
@@ -89,14 +100,17 @@ function InviteForm({ onClose }: { onClose: () => void }) {
         hint={
           problems.length > 0
             ? problems.map((check) => `${check.email}: ${check.problem}`).join(" · ")
-            : memberLimit === null
-              ? `${seatsAfter} members after these invites. Your plan has no member limit.`
-              : `${seatsAfter} of ${memberLimit} seats after these invites`
+            : !limits
+              ? undefined
+              : memberLimit === null
+                ? `${seatsAfter} members after these invites. Your plan has no member limit.`
+                : `${seatsAfter} of ${memberLimit} seats after these invites`
         }
       />
       <FieldShell
         label="Role"
         htmlFor="invite-role"
+        error={isSubmitted ? roleCheck?.reason : null}
         hint="You can only grant roles with the same or less access than yours."
       >
         <RoleSelect
@@ -107,11 +121,12 @@ function InviteForm({ onClose }: { onClose: () => void }) {
           onChange={setRoleId}
           className="w-full"
         />
+        {role && <AccessRuler permissions={expandPermissions(role.permissions)} className="mt-1 h-4" />}
       </FieldShell>
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>
         <Button type="primary" onClick={send}>
-          {emails.length > 1 ? `Send ${emails.length} invites` : "Send invite"}
+          {sendableCount > 1 ? `Send ${sendableCount} invites` : "Send invite"}
         </Button>
       </div>
     </div>

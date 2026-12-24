@@ -7,13 +7,16 @@ import {
   isFutureExpiry,
   isLuhnValid,
   isOverFreeLimits,
+  invoicesCsv,
   limitWarning,
+  nextChargeCents,
+  planLedger,
   toPaymentMethod,
   usageLevel,
 } from "./billing";
 
-const pro = BILLING_BY_ORG.pixelcraft;
-const free = BILLING_BY_ORG["meera-labs"];
+const pro = BILLING_BY_ORG.org_pixelcraft;
+const free = BILLING_BY_ORG["org_meera-labs"];
 
 describe("usageLevel", () => {
   it("is ok below 80%, near from 80% and at the limit from 100%", () => {
@@ -63,6 +66,25 @@ describe("plan limits", () => {
   it("warns about monitors when members are fine", () => {
     const nearMonitors = { ...free, usage: { ...free.usage, members: 1 } };
     expect(limitWarning(nearMonitors)?.title).toBe("You're close to your monitor limit");
+  });
+
+  it("shows what each plan would hold against what's in use", () => {
+    expect(planLedger(pro)[0]).toEqual({ label: "Monitors", used: "42", pro: "200", free: "20", loss: "22 over" });
+    expect(planLedger(free)[1].loss).toBeNull();
+  });
+
+  it("charges the scheduled cycle at the next renewal", () => {
+    expect(nextChargeCents(pro)).toBe(1900);
+    expect(nextChargeCents({ ...pro, cycle: "yearly", nextCycle: null })).toBe(19000);
+    expect(nextChargeCents({ ...pro, cycle: "yearly", nextCycle: "monthly" })).toBe(1900);
+  });
+
+  it("exports invoices with plain dates and amounts", () => {
+    const at = new Date(2026, 0, 1).getTime();
+    const invoice = { id: "i", number: "INV-1", issuedAt: at, periodStart: at, periodEnd: at, amountCents: 1900 };
+    expect(invoicesCsv([{ ...invoice, status: "paid" }]).split("\n")[1]).toBe(
+      "INV-1,2026-01-01,2026-01-01,2026-01-01,19.00,paid",
+    );
   });
 
   it("lists what a Pro org loses when it cancels", () => {

@@ -68,6 +68,10 @@ export function formatDay(timestamp: number) {
   return new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+export function formatMonth(timestamp: number) {
+  return new Date(timestamp).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
 export function formatLongDate(timestamp: number) {
   return new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }

@@ -1,7 +1,7 @@
 import { Button, Dropdown, Tag, Tooltip } from "antd";
 import { LuEllipsis, LuLogOut, LuSettings } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import { RoleTag } from "@/components/settings/RoleTag";
+import { RoleName } from "@/components/settings/RoleName";
 import { Card } from "@/components/ui/Card";
 import { MetaList } from "@/components/ui/MetaList";
 import { canLeaveOrganization } from "@/lib/account";
@@ -45,7 +45,7 @@ export function OrganizationCard({ org, role, isCurrent, onLeave }: Organization
               <span>joined {formatDay(org.joinedAt)}</span>
             </MetaList>
           </div>
-          <RoleTag role={role} />
+          <RoleName role={role} />
           <Button onClick={() => navigate(paths.overview(org.slug))}>Open</Button>
           <Dropdown
             trigger={["click"]}

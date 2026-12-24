@@ -1,24 +1,27 @@
-import { Alert } from "antd";
 import { useState } from "react";
-import { LuLock } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
 import { useSaveRole } from "@/api/roles";
-import { Card } from "@/components/ui/Card";
+import { AccessRuler } from "@/components/access/AccessRuler";
+import { AccessRulerHeader } from "@/components/access/AccessRulerHeader";
+import { SettingsFrame } from "@/components/settings/SettingsFrame";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { useCurrentRole, usePermission } from "@/hooks/usePermission";
+import { usePlan } from "@/hooks/usePlan";
 import { useToast } from "@/hooks/useToast";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { plural } from "@/lib/format";
 import { membersWithRole } from "@/lib/members";
 import { paths } from "@/lib/paths";
-import { canGrantRole, expandPermissions, permissionDiff } from "@/lib/permissions";
+import { ALL_PERMISSIONS, canGrantRole, expandPermissions, permissionDiff } from "@/lib/permissions";
 import { isRoleNameTaken } from "@/lib/roles";
 import type { Member } from "@/types/member";
 import type { Role } from "@/types/rbac";
 import { PermissionMatrix } from "./PermissionMatrix";
 import { RoleDiffModal } from "./RoleDiffModal";
 import { RoleSummary } from "./RoleSummary";
+
+const NAME_FIELD_ID = "role-name";
 
 type RoleEditorProps = {
   role: Role;
@@ -34,7 +37,10 @@ export function RoleEditor({ role, roles, members }: RoleEditorProps) {
   const canManage = usePermission("role:manage");
   const { granted } = useCurrentRole();
   const grantCheck = canGrantRole(granted, role);
-  const isReadOnly = role.isSystem || !canManage.allowed || !grantCheck.allowed;
+  const { limits } = usePlan();
+  const lockReason =
+    canManage.reason ?? grantCheck.reason ?? (limits?.customRoles === false ? "Editing custom roles needs Pro." : null);
+  const isReadOnly = role.isSystem || lockReason !== null;
   const [saved] = useState(() => expandPermissions(role.permissions));
   const [selected, setSelected] = useState(saved);
   const [name, setName] = useState(role.name);
@@ -63,6 +69,11 @@ export function RoleEditor({ role, roles, members }: RoleEditorProps) {
     setNote(null);
   }
 
+  function review() {
+    if (nameError) document.getElementById(NAME_FIELD_ID)?.focus();
+    else setIsReviewing(true);
+  }
+
   async function confirmSave() {
     try {
       await save.mutateAsync({
@@ -83,69 +94,71 @@ export function RoleEditor({ role, roles, members }: RoleEditorProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      {isReadOnly && (
-        <Alert
-          type="info"
-          showIcon
-          icon={<LuLock />}
-          title={role.isSystem ? "Built-in roles can't be edited" : "You can view this role but not change it"}
-          description={
-            role.isSystem
-              ? "Clone this role to start a custom one from the same permissions."
-              : (canManage.reason ?? grantCheck.reason)
-          }
-        />
-      )}
-      <Card>
-        <div className="grid gap-4 p-4 md:grid-cols-[18rem_minmax(0,1fr)]">
-          <CustomInput
-            label="Name"
-            size="middle"
-            value={name}
-            disabled={isReadOnly}
-            error={isReadOnly ? null : nameError}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <CustomInput
-            label="Description"
-            size="middle"
-            value={description}
-            disabled={isReadOnly}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </div>
-      </Card>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card
-          title="Permissions"
-          extra={!isReadOnly && <span className="text-xs text-subtle">Update, delete and manage need read</span>}
-        >
-          <PermissionMatrix
-            selected={selected}
-            allowed={granted}
-            baseline={saved}
-            isReadOnly={isReadOnly}
-            onChange={(next, nextNote) => {
-              setSelected(next);
-              setNote(nextNote);
-            }}
-          />
-          <p aria-live="polite" className="min-h-9 border-t border-line px-4 py-2 text-xs text-muted">
-            {note}
+    <div className="flex flex-col gap-4">
+      <SettingsFrame title={role.name}>
+        {isReadOnly ? (
+          <ReadOnlyIntro role={role} reason={lockReason} />
+        ) : (
+          <div className="grid gap-4 border-b border-line p-4 md:grid-cols-[18rem_minmax(0,1fr)] md:p-5">
+            <CustomInput
+              id={NAME_FIELD_ID}
+              label="Name"
+              value={name}
+              maxLength={40}
+              error={nameError}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <CustomInput
+              label="Description"
+              value={description}
+              maxLength={140}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </div>
+        )}
+        <div className="flex flex-col gap-3 border-b border-line px-4 py-4 md:px-5">
+          <p className="text-muted">
+            <span className="text-ink">
+              {selected.size} of {ALL_PERMISSIONS.length} permissions
+            </span>
+            {diff.added.length > 0 && `, ${diff.added.length} added`}
+            {diff.removed.length > 0 && `, ${diff.removed.length} removed`}
           </p>
-        </Card>
-        <div className="xl:sticky xl:top-0">
-          <RoleSummary selected={selected} />
+          <div className="flex flex-col gap-1.5">
+            <AccessRuler permissions={selected} baseline={saved} className="h-6" />
+            <AccessRulerHeader />
+          </div>
         </div>
-      </div>
+        <div className="grid xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0">
+            <PermissionMatrix
+              selected={selected}
+              allowed={isReadOnly ? undefined : granted}
+              baseline={saved}
+              isReadOnly={isReadOnly}
+              onChange={(next, nextNote) => {
+                setSelected(next);
+                setNote(nextNote);
+              }}
+            />
+            {!isReadOnly && (
+              <p aria-live="polite" className="min-h-9 border-t border-line px-4 py-2 text-xs text-muted">
+                {note ?? "Every other permission needs read, so it turns on by itself."}
+              </p>
+            )}
+          </div>
+          <div className="border-line max-xl:border-t xl:border-l">
+            <RoleSummary selected={selected} />
+          </div>
+        </div>
+      </SettingsFrame>
       {!isReadOnly && (
         <SaveBar
           isVisible={changeCount > 0}
           summary={`${plural(changeCount, "unsaved change")}`}
           saveLabel="Review & save"
           onDiscard={discard}
-          onSave={() => !nameError && setIsReviewing(true)}
+          onSave={review}
         />
       )}
       <RoleDiffModal
@@ -159,6 +172,17 @@ export function RoleEditor({ role, roles, members }: RoleEditorProps) {
         onCancel={() => setIsReviewing(false)}
         onConfirm={confirmSave}
       />
+    </div>
+  );
+}
+
+function ReadOnlyIntro({ role, reason }: { role: Role; reason: string | null }) {
+  return (
+    <div className="flex flex-col gap-1 border-b border-line px-4 py-4 md:px-5">
+      <p className="text-ink">{role.description}</p>
+      <p className="text-muted">
+        {role.isSystem ? "Built-in role, read-only. Clone it to make changes." : `Read-only. ${reason}`}
+      </p>
     </div>
   );
 }

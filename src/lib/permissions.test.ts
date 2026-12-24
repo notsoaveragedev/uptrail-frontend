@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ALL_PERMISSIONS,
+  accessText,
   canGrantRole,
+  dependencyNote,
   checkPermission,
   columnState,
   expandPermissions,
@@ -80,6 +82,17 @@ describe("summaries and diffs", () => {
       { resource: "Monitors", text: "Read and update", isFull: false },
       { resource: "Alerts", text: "Full access", isFull: true },
     ]);
+  });
+
+  it("describes a ruler for screen readers", () => {
+    expect(accessText(new Set(["monitor:read"]))).toBe("1 of 32 permissions. Monitors: read");
+  });
+
+  it("explains permissions that moved along with a click", () => {
+    const update = togglePermission(new Set(), "monitor:update");
+    expect(dependencyNote(new Set(), update, ["monitor:update"])).toContain("read monitors");
+    expect(dependencyNote(update, new Set(), ["monitor:read"])).toContain("turned off");
+    expect(dependencyNote(new Set(), new Set(["monitor:read"]), ["monitor:read"])).toBeNull();
   });
 
   it("lists added and removed permissions", () => {

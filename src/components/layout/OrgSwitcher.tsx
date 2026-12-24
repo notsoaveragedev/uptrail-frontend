@@ -3,16 +3,16 @@ import { Dropdown } from "antd";
 import { LuCheck, LuChevronsUpDown, LuPlus } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
 import { accountOrganizationsQuery } from "@/api/account";
+import { useCurrentRole } from "@/hooks/usePermission";
 import { findOrganization } from "@/lib/currentOrg";
-import { roleName } from "@/lib/members";
 import { paths } from "@/lib/paths";
-import { ROLES } from "@/mocks/team";
 
 const NEW_ORG_KEY = "new";
 
 export function OrgSwitcher() {
   const navigate = useNavigate();
   const { orgSlug = "" } = useParams();
+  const { role } = useCurrentRole();
   const { data: organizations = [] } = useQuery(accountOrganizationsQuery);
   const current = organizations.find((org) => org.slug === orgSlug) ?? findOrganization(orgSlug);
 
@@ -48,7 +48,7 @@ export function OrgSwitcher() {
         <OrgTile initials={current.initials} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{current.name}</span>
-          <span className="text-xs text-subtle">{roleName(ROLES, current.roleId)}</span>
+          <span className="text-xs text-subtle">{role.name}</span>
         </span>
         <LuChevronsUpDown className="size-4 text-subtle" />
       </button>

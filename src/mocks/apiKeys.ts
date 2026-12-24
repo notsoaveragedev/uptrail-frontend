@@ -3,7 +3,7 @@ import { DAY_MS, HOUR_MS } from "@/lib/dates";
 
 const now = Date.now();
 
-export const API_KEYS: ApiKey[] = [
+const API_KEYS: ApiKey[] = [
   {
     id: "key_ci",
     name: "GitHub Actions deploy",
@@ -70,3 +70,5 @@ export const API_KEYS: ApiKey[] = [
     revokedAt: now - 150 * DAY_MS,
   },
 ];
+
+export const API_KEYS_BY_ORG: Record<string, ApiKey[]> = { org_pixelcraft: API_KEYS };

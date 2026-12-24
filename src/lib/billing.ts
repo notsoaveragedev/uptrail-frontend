@@ -1,6 +1,7 @@
 import type { BillingCycle, Invoice, InvoiceStatus, OrgBilling, PaymentMethod, TaxIdType } from "@/types/billing";
 import type { Tone } from "./status";
-import { PLAN_LIMITS } from "./plans";
+import { csvRow } from "./csv";
+import { historyText, PLAN_LIMITS, PRO_PRICE_CENTS } from "./plans";
 
 export type UsageLevel = "ok" | "near" | "at";
 
@@ -10,7 +11,7 @@ export const USAGE_TEXT: Record<UsageLevel, string> = { ok: "text-ink", near: "t
 
 export const USAGE_LABEL: Record<UsageLevel, string> = { ok: "", near: "Near limit", at: "At limit" };
 
-export const INVOICE_BADGE: Record<InvoiceStatus, { tone: Tone; label: string }> = {
+export const INVOICE_STATUS: Record<InvoiceStatus, { tone: Tone; label: string }> = {
   paid: { tone: "up", label: "Paid" },
   open: { tone: "degraded", label: "Open" },
   failed: { tone: "down", label: "Failed" },
@@ -71,6 +72,70 @@ export function downgradeLosses(billing: OrgBilling) {
     `Check history older than ${limits.historyDays} days is deleted.`,
     "Custom roles become read-only and checks slow to once a minute.",
   ];
+}
+
+export function nextChargeCents(billing: OrgBilling) {
+  return PRO_PRICE_CENTS[billing.nextCycle ?? billing.cycle ?? "monthly"];
+}
+
+type LedgerRow = { label: string; used: string | null; pro: string; free: string; loss: string | null };
+
+export function planLedger({ usage }: OrgBilling): LedgerRow[] {
+  const { free, pro } = PLAN_LIMITS;
+  const extraMonitors = usage.monitors - free.monitors;
+  const extraMembers = usage.members - free.members;
+  return [
+    {
+      label: "Monitors",
+      used: String(usage.monitors),
+      pro: String(pro.monitors),
+      free: String(free.monitors),
+      loss: extraMonitors > 0 ? `${extraMonitors} over` : null,
+    },
+    {
+      label: "Members",
+      used: String(usage.members),
+      pro: "Unlimited",
+      free: String(free.members),
+      loss: extraMembers > 0 ? `${extraMembers} over` : null,
+    },
+    {
+      label: "Fastest check",
+      used: `${usage.fastestIntervalSec}s`,
+      pro: `${pro.minIntervalSec}s`,
+      free: `${free.minIntervalSec}s`,
+      loss: usage.fastestIntervalSec < free.minIntervalSec ? "slower" : null,
+    },
+    {
+      label: "Check history",
+      used: null,
+      pro: historyText(pro.historyDays),
+      free: historyText(free.historyDays),
+      loss: null,
+    },
+    { label: "Custom roles and audit log", used: null, pro: "Included", free: "Not included", loss: null },
+    { label: "Custom status page domain", used: null, pro: "Included", free: "Not included", loss: null },
+  ];
+}
+
+export function invoicesCsv(invoices: Invoice[]) {
+  const rows = invoices.map((invoice) =>
+    csvRow([
+      invoice.number,
+      dateText(invoice.issuedAt),
+      dateText(invoice.periodStart),
+      dateText(invoice.periodEnd),
+      (invoice.amountCents / 100).toFixed(2),
+      invoice.status,
+    ]),
+  );
+  return [csvRow(["invoice", "date", "period_start", "period_end", "amount_usd", "status"]), ...rows].join("\n");
+}
+
+function dateText(timestamp: number) {
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export function isOverFreeLimits(billing: OrgBilling) {

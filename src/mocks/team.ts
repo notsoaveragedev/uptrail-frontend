@@ -15,7 +15,7 @@ const EDITOR_PERMISSIONS = [
   "role:read",
 ];
 
-export const ROLES: Role[] = [
+export const SYSTEM_ROLES: Role[] = [
   {
     id: "role_owner",
     key: "owner",
@@ -74,6 +74,9 @@ export const ROLES: Role[] = [
     isSystem: true,
     updatedAt: now - 400 * DAY_MS,
   },
+];
+
+const CUSTOM_ROLES: Role[] = [
   {
     id: "role_oncall",
     key: null,
@@ -104,6 +107,10 @@ export const ROLES: Role[] = [
     updatedAt: now - 41 * DAY_MS,
   },
 ];
+
+export const CUSTOM_ROLES_BY_ORG: Record<string, Role[]> = { org_pixelcraft: CUSTOM_ROLES };
+
+export const ROLES = [...SYSTEM_ROLES, ...CUSTOM_ROLES];
 
 function member(
   id: string,
@@ -150,7 +157,38 @@ export const MEMBERS: Member[] = [
   ]),
 ];
 
-export const INVITATIONS: Invitation[] = [
+function currentMember(roleId: string, joinedDaysAgo: number) {
+  return member(CURRENT_MEMBER_ID, "Meera Iyer", "meera@pixelcraft.io", roleId, joinedDaysAgo, 0.05);
+}
+
+const MEMBERS_BY_ORG: Record<string, Member[]> = {
+  org_pixelcraft: MEMBERS,
+  org_bluepeak: [
+    member("mem_lena", "Lena Fischer", "lena@bluepeak.agency", "role_owner", 310, 4),
+    member("mem_jonas", "Jonas Weber", "jonas@bluepeak.agency", "role_admin", 280, 1),
+    currentMember("role_editor", 140),
+    member("mem_claire", "Claire Dubois", "claire@bluepeak.agency", "role_editor", 122, 30),
+    member("mem_marta", "Marta Silva", "marta@bluepeak.agency", "role_viewer", 80, 52),
+    member("mem_omar", "Omar Haddad", "omar@bluepeak.agency", "role_billing", 75, 190),
+  ],
+  org_shopnest: [
+    member("mem_tom", "Tom Becker", "tom@shopnest.com", "role_owner", 200, 6),
+    member("mem_yuki", "Yuki Tanaka", "yuki@shopnest.com", "role_admin", 160, 2),
+    currentMember("role_viewer", 60),
+    member("mem_grace", "Grace Lee", "grace@shopnest.com", "role_editor", 41, 25),
+  ],
+  "org_meera-labs": [
+    currentMember("role_owner", 30),
+    member("mem_kabir", "Kabir Shah", "kabir@pixelcraft.io", "role_editor", 28, 70),
+    member("mem_aditi", "Aditi Rao", "aditi.rao@hey.com", "role_viewer", 16, 120),
+  ],
+};
+
+export function membersOf(orgId: string) {
+  return MEMBERS_BY_ORG[orgId] ?? [currentMember("role_owner", 0)];
+}
+
+const INVITATIONS: Invitation[] = [
   {
     id: "inv_1",
     email: "nikhil@pixelcraft.io",
@@ -176,3 +214,5 @@ export const INVITATIONS: Invitation[] = [
     expiresAt: now - 2 * DAY_MS,
   },
 ];
+
+export const INVITATIONS_BY_ORG: Record<string, Invitation[]> = { org_pixelcraft: INVITATIONS };

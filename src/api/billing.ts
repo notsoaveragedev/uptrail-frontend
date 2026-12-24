@@ -1,8 +1,10 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { nextRenewalAt } from "@/lib/billing";
+import { findOrganization } from "@/lib/currentOrg";
 import { fakeRequest } from "@/lib/fakeRequest";
 import { PRO_PRICE_CENTS } from "@/lib/plans";
 import { BILLING_BY_ORG, fallbackBilling, INVOICES_BY_ORG } from "@/mocks/billing";
+import { memberStore } from "@/mocks/orgStores";
 import type { BillingCycle, Invoice, OrgBilling, PaymentMethod } from "@/types/billing";
 
 const billingByOrg = { ...BILLING_BY_ORG };
@@ -17,8 +19,15 @@ function invoicesKey(orgSlug: string) {
 }
 
 function readBilling(orgSlug: string) {
-  billingByOrg[orgSlug] ??= fallbackBilling();
-  return billingByOrg[orgSlug];
+  const { id } = findOrganization(orgSlug);
+  billingByOrg[id] ??= fallbackBilling();
+  const billing = billingByOrg[id];
+  return { ...billing, usage: { ...billing.usage, members: memberStore(orgSlug).list().length } };
+}
+
+function writeBilling(orgSlug: string, changes: Partial<OrgBilling>) {
+  billingByOrg[findOrganization(orgSlug).id] = { ...readBilling(orgSlug), ...changes };
+  return readBilling(orgSlug);
 }
 
 export function billingQuery(orgSlug: string) {
@@ -36,7 +45,7 @@ export function invoicesQuery(orgSlug: string) {
     queryKey: invoicesKey(orgSlug),
     queryFn: async () => {
       await fakeRequest(450);
-      return invoicesByOrg[orgSlug] ?? [];
+      return invoicesByOrg[findOrganization(orgSlug).id] ?? [];
     },
   });
 }
@@ -47,8 +56,7 @@ export function useSaveBilling(orgSlug: string) {
   return useMutation({
     mutationFn: async (changes: Partial<OrgBilling>) => {
       await fakeRequest(700);
-      billingByOrg[orgSlug] = { ...readBilling(orgSlug), ...changes };
-      return billingByOrg[orgSlug];
+      return writeBilling(orgSlug, changes);
     },
     onSuccess: (billing) => queryClient.setQueryData(billingKey(orgSlug), billing),
   });
@@ -71,16 +79,10 @@ export function useUpgradePlan(orgSlug: string) {
         amountCents: PRO_PRICE_CENTS[cycle],
         status: "paid",
       };
-      billingByOrg[orgSlug] = {
-        ...readBilling(orgSlug),
-        plan: "pro",
-        cycle,
-        status: "active",
-        renewsAt,
-        paymentMethod,
-      };
-      invoicesByOrg[orgSlug] = [invoice, ...(invoicesByOrg[orgSlug] ?? [])];
-      return { billing: billingByOrg[orgSlug], invoice };
+      const orgId = findOrganization(orgSlug).id;
+      invoicesByOrg[orgId] = [invoice, ...(invoicesByOrg[orgId] ?? [])];
+      const billing = writeBilling(orgSlug, { plan: "pro", cycle, status: "active", renewsAt, paymentMethod });
+      return { billing, invoice };
     },
     onSuccess: ({ billing }) => {
       queryClient.setQueryData(billingKey(orgSlug), billing);

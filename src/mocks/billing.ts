@@ -28,9 +28,10 @@ function monthlyInvoices(count: number): Invoice[] {
 }
 
 export const BILLING_BY_ORG: Record<string, OrgBilling> = {
-  pixelcraft: {
+  org_pixelcraft: {
     plan: "pro",
     cycle: "monthly",
+    nextCycle: null,
     status: "active",
     memberSince: monthStart(-11),
     renewsAt: monthStart(1),
@@ -46,9 +47,10 @@ export const BILLING_BY_ORG: Record<string, OrgBilling> = {
     },
     taxId: { type: "GSTIN", value: "29AAKCP4821M1Z6" },
   },
-  "meera-labs": {
+  "org_meera-labs": {
     plan: "free",
     cycle: null,
+    nextCycle: null,
     status: "active",
     memberSince: today.getTime() - 30 * DAY_MS,
     renewsAt: null,
@@ -60,13 +62,21 @@ export const BILLING_BY_ORG: Record<string, OrgBilling> = {
   },
 };
 
+const CLIENT_ORG_BILLING: OrgBilling = {
+  ...BILLING_BY_ORG.org_pixelcraft,
+  usage: { monitors: 28, members: 6, fastestIntervalSec: 30, statusPages: 1 },
+};
+
+BILLING_BY_ORG.org_bluepeak = CLIENT_ORG_BILLING;
+BILLING_BY_ORG.org_shopnest = CLIENT_ORG_BILLING;
+
 export const INVOICES_BY_ORG: Record<string, Invoice[]> = {
-  pixelcraft: monthlyInvoices(12),
+  org_pixelcraft: monthlyInvoices(12),
 };
 
 export function fallbackBilling(): OrgBilling {
   return {
-    ...BILLING_BY_ORG["meera-labs"],
+    ...BILLING_BY_ORG["org_meera-labs"],
     usage: { monitors: 6, members: 2, fastestIntervalSec: 60, statusPages: 1 },
   };
 }

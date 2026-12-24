@@ -51,7 +51,7 @@ export const SETTINGS_ITEM: NavItem = {
   path: "settings",
   icon: LuSettings,
   shortcut: ",",
-  permissions: SETTINGS_NAV.flatMap((group) => group.items.map((item) => item.permission)),
+  permissions: SETTINGS_NAV.map((item) => item.permission),
 };
 
 const NOTIFICATIONS_ITEM: NavItem = { label: "Notifications", path: "notifications", shortcut: "n", icon: LuInbox };

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "antd";
 import { LuBuilding2, LuPlus } from "react-icons/lu";
-import { accountOrganizationsQuery, useLeaveOrganizations } from "@/api/account";
+import { accountOrganizationsQuery } from "@/api/account";
 import { rolesQuery } from "@/api/roles";
 import { CreateOrganizationModal } from "@/components/account/CreateOrganizationModal";
 import { OrganizationCard } from "@/components/account/OrganizationCard";
@@ -12,7 +12,6 @@ import { useLazyDisclosure } from "@/hooks/useLazyDisclosure";
 import { useLeaveOrganization } from "@/hooks/useLeaveOrganization";
 import { lastOrg } from "@/lib/currentOrg";
 import { findRole } from "@/lib/members";
-import type { AccountOrganization } from "@/types/account";
 
 export function OrganizationsPage() {
   const { data: organizations } = useQuery(accountOrganizationsQuery);
@@ -20,11 +19,6 @@ export function OrganizationsPage() {
   const { data: roles = [] } = useQuery(rolesQuery(currentSlug));
   const create = useLazyDisclosure();
   const leave = useLeaveOrganization();
-  const removeOrgs = useLeaveOrganizations();
-
-  function leaveOrganization(org: AccountOrganization) {
-    leave(org.name, { isLastOrg: organizations?.length === 1, onLeft: () => removeOrgs.mutate([org.id]) });
-  }
 
   return (
     <>
@@ -64,7 +58,7 @@ export function OrganizationsPage() {
               org={org}
               role={findRole(roles, org.roleId)}
               isCurrent={org.slug === currentSlug}
-              onLeave={leaveOrganization}
+              onLeave={(org) => leave(org, { shouldStay: true })}
             />
           ))}
         </ul>

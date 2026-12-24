@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { AuditEvent } from "@/types/audit";
-import { actionTone, auditDiff, describeAuditEvent, filterAuditEvents, readAuditFilters } from "./audit";
+import {
+  auditChange,
+  auditDiff,
+  describeAuditEvent,
+  filterAuditEvents,
+  isDestructive,
+  readAuditFilters,
+} from "./audit";
 
 const event: AuditEvent = {
   id: "a1",
@@ -21,10 +28,18 @@ describe("audit helpers", () => {
     expect(describeAuditEvent(event)).toBe("Meera Iyer updated role On-call engineer");
   });
 
-  it("colors destructive and additive actions", () => {
-    expect(actionTone("member.remove")).toBe("down");
-    expect(actionTone("apikey.create")).toBe("up");
-    expect(actionTone("monitor.update")).toBeNull();
+  it("marks destructive actions", () => {
+    expect(isDestructive("member.remove")).toBe(true);
+    expect(isDestructive("monitor.update")).toBe(false);
+  });
+
+  it("sums up the first change in one line", () => {
+    const change = (before: AuditEvent["before"], after: AuditEvent["after"]) =>
+      auditChange({ ...event, before, after });
+    expect(change({ role: "Viewer" }, { role: "Editor" })).toEqual({ field: "role", text: "Viewer → Editor", more: 0 });
+    expect(auditChange(event)?.text).toBe("+alert:manage");
+    expect(change(null, { type: "http", method: "GET" })).toEqual({ field: "type", text: "http", more: 1 });
+    expect(change({ paused: true }, { paused: true })).toBeNull();
   });
 
   it("diffs every field in before and after", () => {

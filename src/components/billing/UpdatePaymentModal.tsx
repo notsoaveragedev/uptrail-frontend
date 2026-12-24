@@ -6,23 +6,24 @@ import { useToast } from "@/hooks/useToast";
 import { cardLabel, isDeclinedTestCard, toPaymentMethod } from "@/lib/billing";
 import { formatLongDate } from "@/lib/format";
 import { paymentCardSchema } from "@/lib/schemas";
+import type { OrgBilling } from "@/types/billing";
 import { CardFields } from "./CardFields";
 
 type UpdatePaymentModalProps = {
   open: boolean;
-  renewsAt: number | null;
+  billing: OrgBilling;
   onClose: () => void;
 };
 
-export function UpdatePaymentModal({ open, renewsAt, onClose }: UpdatePaymentModalProps) {
+export function UpdatePaymentModal({ open, billing, onClose }: UpdatePaymentModalProps) {
   return (
     <Modal open={open} onCancel={onClose} title="Update card" footer={null} destroyOnHidden width="28rem">
-      <UpdatePaymentForm renewsAt={renewsAt} onClose={onClose} />
+      <UpdatePaymentForm billing={billing} onClose={onClose} />
     </Modal>
   );
 }
 
-function UpdatePaymentForm({ renewsAt, onClose }: Omit<UpdatePaymentModalProps, "open">) {
+function UpdatePaymentForm({ billing, onClose }: Omit<UpdatePaymentModalProps, "open">) {
   const { orgSlug = "" } = useParams();
   const toast = useToast();
   const save = useSaveBilling(orgSlug);
@@ -32,12 +33,15 @@ function UpdatePaymentForm({ renewsAt, onClose }: Omit<UpdatePaymentModalProps, 
     onSubmit: async (values) => {
       if (isDeclinedTestCard(values.cardNumber)) throw new Error("Your card was declined. Try another card.");
       const paymentMethod = toPaymentMethod(values.cardNumber, values.expiry);
-      await save.mutateAsync({ paymentMethod, status: "active" });
+      await save.mutateAsync({
+        paymentMethod,
+        status: billing.status === "past_due" ? "active" : billing.status,
+      });
       onClose();
       toast.success(
         "Card updated",
-        renewsAt
-          ? `${cardLabel(paymentMethod)} will be charged on ${formatLongDate(renewsAt)}.`
+        billing.renewsAt && billing.status !== "canceling"
+          ? `${cardLabel(paymentMethod)} will be charged on ${formatLongDate(billing.renewsAt)}.`
           : cardLabel(paymentMethod),
       );
     },

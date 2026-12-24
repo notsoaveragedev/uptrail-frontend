@@ -3,6 +3,7 @@ import { useState } from "react";
 import { LuKeyRound } from "react-icons/lu";
 import { useParams } from "react-router";
 import { useSaveApiKey } from "@/api/apiKeys";
+import { AccessRuler } from "@/components/access/AccessRuler";
 import { PermissionMatrix } from "@/components/roles/PermissionMatrix";
 import { CopyField } from "@/components/ui/CopyField";
 import { CustomInput } from "@/components/ui/CustomInput";
@@ -79,7 +80,8 @@ function ConfigureStep({ onCancel, onCreated }: { onCancel: () => void; onCreate
   const save = useSaveApiKey(orgSlug);
   const { granted } = useCurrentRole();
   const [preset, setPreset] = useState<Preset>("read");
-  const [scopes, setScopes] = useState(() => new Set(SCOPE_PRESETS.read));
+  const [scopes, setScopes] = useState(() => presetScopes("read"));
+  const [note, setNote] = useState<string | null>(null);
   const [projects, setProjects] = useState<string[]>([]);
   const [expiry, setExpiry] = useState("90");
 
@@ -93,9 +95,14 @@ function ConfigureStep({ onCancel, onCreated }: { onCancel: () => void; onCreate
     },
   });
 
+  function presetScopes(name: keyof typeof SCOPE_PRESETS) {
+    return new Set(SCOPE_PRESETS[name].filter((key) => granted.has(key)));
+  }
+
   function choosePreset(next: Preset) {
     setPreset(next);
-    if (next !== "custom") setScopes(new Set(SCOPE_PRESETS[next].filter((key) => granted.has(key))));
+    setNote(null);
+    if (next !== "custom") setScopes(presetScopes(next));
   }
 
   return (
@@ -107,7 +114,7 @@ function ConfigureStep({ onCancel, onCreated }: { onCancel: () => void; onCreate
         labelId="key-scopes-label"
         error={fieldErrors.permissions}
         messageId="key-scopes-error"
-        hint="A key can only have permissions your own role has."
+        hint={note ?? "A key can only have permissions your own role has."}
       >
         <input type="hidden" name="permissions" value={[...scopes].join(",")} />
         <Segmented
@@ -117,13 +124,15 @@ function ConfigureStep({ onCancel, onCreated }: { onCancel: () => void; onCreate
           options={PRESETS.map((item) => ({ ...item }))}
           className="w-fit"
         />
+        <AccessRuler permissions={scopes} className="my-1 h-5" />
         <div className="max-h-72 overflow-y-auto rounded-md border border-line">
           <PermissionMatrix
             isCompact
             selected={scopes}
             allowed={granted}
-            onChange={(next) => {
+            onChange={(next, nextNote) => {
               setScopes(next);
+              setNote(nextNote);
               setPreset("custom");
               setFieldErrors((errors) => ({ ...errors, permissions: undefined }));
             }}

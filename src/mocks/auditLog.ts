@@ -152,4 +152,4 @@ function buildAuditLog(count: number): AuditEvent[] {
   });
 }
 
-export const AUDIT_EVENTS = buildAuditLog(1200);
+export const AUDIT_EVENTS_BY_ORG: Record<string, AuditEvent[]> = { org_pixelcraft: buildAuditLog(1200) };

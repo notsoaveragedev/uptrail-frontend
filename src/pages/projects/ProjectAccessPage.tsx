@@ -5,7 +5,7 @@ import { membersQuery } from "@/api/members";
 import { rolesQuery } from "@/api/roles";
 import { useMemberActions } from "@/components/members/useMemberActions";
 import { RoleSelect } from "@/components/settings/RoleSelect";
-import { RoleTag } from "@/components/settings/RoleTag";
+import { RoleName } from "@/components/settings/RoleName";
 import { PersonCell } from "@/components/ui/PersonCell";
 import { TableSkeleton } from "@/components/ui/TableSkeleton";
 import { useCurrentRole, usePermission } from "@/hooks/usePermission";
@@ -80,7 +80,7 @@ function AccessTable({ members, roles }: { members: Member[]; roles: Role[] }) {
       title: "Org role",
       key: "orgRole",
       width: 150,
-      render: (_, member) => <RoleTag role={findRole(roles, member.roleId)} />,
+      render: (_, member) => <RoleName role={findRole(roles, member.roleId)} />,
     },
     {
       title: "Role in this project",

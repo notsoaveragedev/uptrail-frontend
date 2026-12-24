@@ -14,7 +14,7 @@ export function CopyField({ value, label, onCopied }: CopyFieldProps) {
   const [isCopied, setIsCopied] = useState(false);
 
   async function copyValue() {
-    await copy(value, `${label} copied`);
+    if (!(await copy(value, `${label} copied`))) return;
     setIsCopied(true);
     onCopied?.();
   }

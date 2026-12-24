@@ -6,6 +6,5 @@ import { PLAN_LIMITS } from "@/lib/plans";
 export function usePlan() {
   const { orgSlug = "" } = useParams();
   const { data: billing } = useQuery(billingQuery(orgSlug));
-  const plan = billing?.plan ?? null;
-  return { plan, memberLimit: plan ? PLAN_LIMITS[plan].members : null, memberCount: billing?.usage.members ?? null };
+  return { plan: billing?.plan, limits: billing && PLAN_LIMITS[billing.plan] };
 }

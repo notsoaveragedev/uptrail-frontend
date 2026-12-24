@@ -40,7 +40,7 @@ export function filterApiKeys(
     (key) =>
       (apiKeyStatus(key, now) === "active") === (tab === "active") &&
       matchesAny(filters.creators, key.createdBy) &&
-      matchesAny(filters.projects, key.projects ?? []) &&
+      (key.projects === null || matchesAny(filters.projects, key.projects)) &&
       matchesText(filters.query, key.name, key.prefix),
   );
 }

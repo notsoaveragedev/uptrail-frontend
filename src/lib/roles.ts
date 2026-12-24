@@ -20,3 +20,6 @@ export function isRoleNameTaken(name: string, roles: Role[], exceptId?: string) 
 }
 
 export const BLANK_ROLE = "blank";
+
+export const ROLE_GRID =
+  "md:grid-cols-[11rem_minmax(0,1fr)_8rem_2rem] xl:grid-cols-[19rem_minmax(0,1fr)_10rem_6rem_2rem]";

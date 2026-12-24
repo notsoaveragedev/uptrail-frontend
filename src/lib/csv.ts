@@ -1,6 +1,7 @@
 function csvCell(value: string | number | null) {
   if (value === null) return "";
-  const text = String(value);
+  // A leading apostrophe stops spreadsheets from running the cell as a formula.
+  const text = typeof value === "string" && /^[=+\-@\t]/.test(value) ? `'${value}` : String(value);
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

@@ -10,6 +10,7 @@ export function TickMeter({ value, total, fillClassName, label }: TickMeterProps
     <div
       role="meter"
       aria-label={label}
+      aria-valuetext={label}
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={total}

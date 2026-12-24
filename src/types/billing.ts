@@ -11,6 +11,7 @@ export type TaxIdType = "GSTIN" | "VAT" | "EIN";
 export type OrgBilling = {
   plan: PlanKey;
   cycle: BillingCycle | null;
+  nextCycle: BillingCycle | null;
   status: "active" | "past_due" | "canceling";
   memberSince: number;
   renewsAt: number | null;

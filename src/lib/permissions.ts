@@ -53,6 +53,10 @@ export const PERMISSION_RESOURCES: PermissionResource[] = [
 
 export const ALL_PERMISSIONS = PERMISSION_RESOURCES.flatMap((resource) => Object.values(resource.actions));
 
+export function isReadPermission(permission: string) {
+  return resourceOf(permission)?.actions.read === permission;
+}
+
 const PERMISSION_LABELS: Record<string, string> = {
   "org:settings": "edit org settings",
   "org:delete": "delete the organization",
@@ -76,6 +80,11 @@ export function permissionLabel(permission: string) {
   const [resourceKey, action] = permission.split(":");
   const resource = PERMISSION_RESOURCES.find((item) => item.key === resourceKey);
   return `${action} ${resource?.label.toLowerCase() ?? resourceKey}`;
+}
+
+export function permissionTitle(permission: string) {
+  const label = permissionLabel(permission);
+  return label[0].toUpperCase() + label.slice(1);
 }
 
 export function expandPermissions(permissions: string[]) {
@@ -145,7 +154,7 @@ function within(keys: string[], allowed?: Set<string>) {
   return allowed ? keys.filter((key) => allowed.has(key)) : keys;
 }
 
-function columnKeys(action: PermissionAction, allowed?: Set<string>) {
+export function columnKeys(action: PermissionAction, allowed?: Set<string>) {
   return within(
     PERMISSION_RESOURCES.flatMap((resource) => resource.actions[action] ?? []),
     allowed,
@@ -194,6 +203,20 @@ function sentenceList(words: string[]) {
   const capitalized = words.map((word, index) => (index === 0 ? word[0].toUpperCase() + word.slice(1) : word));
   if (capitalized.length < 2) return capitalized.join("");
   return `${capitalized.slice(0, -1).join(", ")} and ${capitalized.at(-1)}`;
+}
+
+export function accessText(selected: Set<string>) {
+  const summary = permissionSummary(selected).map((item) => `${item.resource}: ${item.text.toLowerCase()}`);
+  return `${selected.size} of ${ALL_PERMISSIONS.length} permissions. ${summary.join(". ")}`;
+}
+
+export function dependencyNote(before: Set<string>, after: Set<string>, clicked: string[]) {
+  const { added, removed } = permissionDiff(before, after);
+  const alsoOn = added.filter((key) => !clicked.includes(key)).map(permissionLabel);
+  const alsoOff = removed.filter((key) => !clicked.includes(key)).map(permissionLabel);
+  if (alsoOn.length) return `Also turned on, because it's needed: ${alsoOn.join(", ")}.`;
+  if (alsoOff.length) return `Also turned off, because it needs read access: ${alsoOff.join(", ")}.`;
+  return null;
 }
 
 export function permissionDiff(before: Set<string>, after: Set<string>) {

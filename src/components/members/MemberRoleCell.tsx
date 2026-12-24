@@ -1,6 +1,6 @@
 import { Tooltip } from "antd";
 import { RoleSelect } from "@/components/settings/RoleSelect";
-import { RoleTag } from "@/components/settings/RoleTag";
+import { RoleName } from "@/components/settings/RoleName";
 import type { Member } from "@/types/member";
 import type { PermissionCheck, Role } from "@/types/rbac";
 import { findRole } from "@/lib/members";
@@ -19,7 +19,7 @@ export function MemberRoleCell({ member, roles, check, onChange }: MemberRoleCel
     return (
       <Tooltip title={check.reason}>
         <span className="inline-flex">
-          <RoleTag role={role} />
+          <RoleName role={role} />
         </span>
       </Tooltip>
     );
