@@ -1,5 +1,5 @@
 import { Button } from "antd";
-import { LuArrowLeft, LuArrowRight, LuCheck } from "react-icons/lu";
+import { LuArrowLeft } from "react-icons/lu";
 import { STEPS } from "@/lib/monitorForm";
 
 type WizardFooterProps = {
@@ -7,28 +7,22 @@ type WizardFooterProps = {
   isCreating: boolean;
   onBack: () => void;
   onSaveDraft: () => void;
-  onNext: () => void;
 };
 
-export function WizardFooter({ step, isCreating, onBack, onSaveDraft, onNext }: WizardFooterProps) {
+export function WizardFooter({ step, isCreating, onBack, onSaveDraft }: WizardFooterProps) {
   const isLast = step === STEPS.length - 1;
 
   return (
-    <footer className="flex items-center gap-2 border-t border-line px-5 py-3.5">
+    <footer className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 md:px-5">
       {step > 0 && (
-        <Button type="text" icon={<LuArrowLeft />} onClick={onBack} className="text-muted">
+        <Button type="text" icon={<LuArrowLeft />} onClick={onBack} className="mr-auto -ml-3 text-muted">
           Back
         </Button>
       )}
-      <span className="flex-1" />
-      <Button onClick={onSaveDraft}>Save draft</Button>
-      <Button
-        type="primary"
-        icon={isLast ? <LuCheck /> : <LuArrowRight />}
-        iconPlacement={isLast ? "start" : "end"}
-        loading={isCreating}
-        onClick={onNext}
-      >
+      <Button onClick={onSaveDraft} className="ml-auto max-sm:hidden">
+        Save draft
+      </Button>
+      <Button type="primary" htmlType="submit" loading={isCreating} className="max-sm:ml-auto">
         {isLast ? "Create monitor" : `Next: ${STEPS[step + 1].label}`}
       </Button>
     </footer>

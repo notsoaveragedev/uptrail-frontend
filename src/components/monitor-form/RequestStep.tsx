@@ -10,6 +10,7 @@ import { HeadersEditor } from "./HeadersEditor";
 export function RequestStep({ values, errors, onChange }: MonitorFieldProps) {
   const urlId = useId();
   const redirectsId = useId();
+  const isSsl = values.type === "ssl";
 
   return (
     <div className="flex flex-col gap-6">
@@ -24,34 +25,35 @@ export function RequestStep({ values, errors, onChange }: MonitorFieldProps) {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={urlId} className="font-medium text-ink">
-          Request URL
+          {isSsl ? "Address" : "Request URL"}
         </label>
-        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-2">
-          <CustomSelect
-            aria-label="HTTP method"
-            value={values.method}
-            onChange={(method) => onChange({ method })}
-            options={HTTP_METHODS.map((method) => ({ value: method, label: method }))}
-            className="w-full font-mono"
-            popupMatchSelectWidth={false}
-          />
+        <div className={`grid items-start gap-2 ${isSsl ? "" : "grid-cols-[6.5rem_minmax(0,1fr)]"}`}>
+          {!isSsl && (
+            <CustomSelect
+              aria-label="HTTP method"
+              value={values.method}
+              onChange={(method) => onChange({ method })}
+              options={HTTP_METHODS.map((method) => ({ value: method, label: method }))}
+              className="w-full font-mono"
+              popupMatchSelectWidth={false}
+              error={errors.method}
+            />
+          )}
           <CustomInput
             id={urlId}
             value={values.url}
             onChange={(event) => onChange({ url: event.target.value })}
-            placeholder="https://api.example.com/health"
+            placeholder={isSsl ? "https://example.com" : "https://api.example.com/health"}
             spellCheck={false}
             autoComplete="off"
-            className="font-mono text-sm"
+            className="font-mono"
             error={errors.url}
-            hint={errors.url ? undefined : "Include the full path and query string."}
           />
         </div>
       </div>
 
-      <HeadersEditor values={values} errors={errors} onChange={onChange} />
-
-      {methodHasBody(values.method) && <BodyEditor values={values} errors={errors} onChange={onChange} />}
+      {!isSsl && <HeadersEditor values={values} errors={errors} onChange={onChange} />}
+      {!isSsl && methodHasBody(values.method) && <BodyEditor values={values} errors={errors} onChange={onChange} />}
 
       <div className="grid items-start gap-6 sm:grid-cols-[12.5rem_minmax(0,1fr)]">
         <CustomInput
@@ -64,22 +66,24 @@ export function RequestStep({ values, errors, onChange }: MonitorFieldProps) {
           error={errors.timeoutMs}
           hint={errors.timeoutMs ? undefined : `Max ${MAX_TIMEOUT_MS.toLocaleString()} ms`}
         />
-        <div className="flex items-start gap-3 sm:pt-7">
-          <Switch
-            id={redirectsId}
-            checked={values.followRedirects}
-            onChange={(followRedirects) => onChange({ followRedirects })}
-            aria-describedby={`${redirectsId}-hint`}
-          />
-          <div className="flex flex-col">
-            <label htmlFor={redirectsId} className="cursor-pointer font-medium text-ink">
-              Follow redirects
-            </label>
-            <span id={`${redirectsId}-hint`} className="text-xs text-muted">
-              Up to 5 hops; the final response is evaluated.
-            </span>
+        {!isSsl && (
+          <div className="flex items-start gap-3 sm:pt-7">
+            <Switch
+              id={redirectsId}
+              checked={values.followRedirects}
+              onChange={(followRedirects) => onChange({ followRedirects })}
+              aria-describedby={`${redirectsId}-hint`}
+            />
+            <div className="flex flex-col">
+              <label htmlFor={redirectsId} className="cursor-pointer font-medium text-ink">
+                Follow redirects
+              </label>
+              <span id={`${redirectsId}-hint`} className="text-xs text-muted">
+                Up to 5 hops. The final response is the one we check.
+              </span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

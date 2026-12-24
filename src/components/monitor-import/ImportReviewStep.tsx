@@ -1,14 +1,16 @@
 import { Button, Segmented, Table, type TableColumnsType } from "antd";
-import { LuArrowLeft, LuCircleAlert, LuCircleCheck } from "react-icons/lu";
-import { MetaList } from "@/components/ui/MetaList";
+import { LuArrowLeft } from "react-icons/lu";
 import { useSearchParam } from "@/hooks/useSearchParam";
 import { plural } from "@/lib/format";
 import { hasErrors, IMPORT_FIELDS, type ImportField, type ImportRow, type RowErrors } from "@/lib/importMonitors";
 import { ImportCell } from "./ImportCell";
+import { RowStrip, type RowState } from "./RowStrip";
 import { StepFooter } from "./StepFooter";
 
 const FILTERS = ["all", "valid", "errors"] as const;
 type Filter = (typeof FILTERS)[number];
+
+const FILTER_LABELS: Record<Filter, string> = { all: "All", valid: "Valid", errors: "To fix" };
 
 const COLUMN_WIDTHS: Record<ImportField, number> = {
   name: 190,
@@ -55,13 +57,18 @@ export function ImportReviewStep({
   const counts: Record<Filter, number> = { all: rows.length, valid: validRows.length, errors: errorCount };
   const visibleRows = rows.filter((row) => filter === "all" || (filter === "valid") === isValid(row));
 
+  function stateOf(row: ImportRow): RowState {
+    if (!isValid(row)) return "error";
+    return excludedIds.has(row.id) ? "excluded" : "ready";
+  }
+
   const columns: TableColumnsType<ImportRow> = [
     {
       title: "Row",
       key: "line",
       width: 64,
       fixed: "left",
-      render: (_, row) => <span className="font-mono text-xs text-subtle">{row.line}</span>,
+      render: (_, row) => <span className="font-mono text-xs text-muted">{row.line}</span>,
     },
     ...IMPORT_FIELDS.map((field) => ({
       title: field.label,
@@ -82,21 +89,11 @@ export function ImportReviewStep({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-3">
-        <MetaList aria-live="polite" className="text-muted">
-          <span className="flex items-center gap-1.5">
-            <LuCircleCheck aria-hidden className="size-3.5 text-up" />
-            <span className="font-mono text-up">{validRows.length}</span> valid
-          </span>
-          <span className="flex items-center gap-1.5">
-            <LuCircleAlert aria-hidden className="size-3.5 text-down" />
-            <span className="font-mono text-down">{errorCount}</span> with errors
-          </span>
-          <span>
-            <span className="font-mono text-ink">{excludedCount}</span> excluded
-          </span>
-        </MetaList>
-
+      <div className="flex flex-wrap items-center gap-3 border-b border-line p-3 pl-4 md:pl-5">
+        <p aria-live="polite" className="min-w-0 flex-1 text-muted">
+          <span className="font-medium text-ink">{importCount} ready to import.</span>{" "}
+          {errorCount > 0 && `${plural(errorCount, "row")} to fix or skip. Click a red cell to fix it.`}
+        </p>
         <Segmented
           aria-label="Show rows"
           value={filter}
@@ -105,19 +102,20 @@ export function ImportReviewStep({
             value,
             label: (
               <span className="flex items-center gap-1.5">
-                {value === "all" ? "All" : value === "valid" ? "Valid" : "Errors"}
-                <span className="font-mono text-xs text-subtle">{counts[value]}</span>
+                {FILTER_LABELS[value]}
+                <span className="font-mono text-xs text-muted">{counts[value]}</span>
               </span>
             ),
           }))}
         />
       </div>
-
-      {errorCount > 0 && (
-        <p className="px-5 pb-3 text-xs text-subtle">
-          Rows with errors are skipped. Click a highlighted cell to fix it.
-        </p>
-      )}
+      <div className="border-b border-line px-4 py-4 md:px-5">
+        <RowStrip
+          rows={rows}
+          stateOf={stateOf}
+          label={`${importCount} rows ready, ${errorCount} with errors, ${excludedCount} left out`}
+        />
+      </div>
 
       <Table
         rowKey="id"
@@ -126,7 +124,6 @@ export function ImportReviewStep({
         dataSource={visibleRows}
         scroll={{ x: 1400 }}
         pagination={{ pageSize: 25, hideOnSinglePage: true, showSizeChanger: false }}
-        rowClassName={(row) => (isValid(row) ? "" : "[&>td]:bg-down-soft/30")}
         rowSelection={{
           fixed: true,
           selectedRowKeys: validRows.filter((row) => !excludedIds.has(row.id)).map((row) => row.id),
@@ -142,7 +139,6 @@ export function ImportReviewStep({
             ),
         }}
         locale={{ emptyText: <span className="block py-8 text-muted">No rows match this filter.</span> }}
-        className="border-t border-line"
       />
 
       <StepFooter
@@ -152,7 +148,7 @@ export function ImportReviewStep({
           </Button>
         }
       >
-        <span className="text-xs text-subtle">
+        <span className="text-xs text-muted">
           {rows.length - importCount} of {rows.length} rows will be skipped
         </span>
         <Button type="primary" disabled={importCount === 0} onClick={onImport}>

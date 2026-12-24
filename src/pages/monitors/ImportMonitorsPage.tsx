@@ -1,15 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LuFileSpreadsheet, LuFileJson } from "react-icons/lu";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { addMonitors, monitorsQuery } from "@/api/monitors";
-import { ImportStep } from "@/components/monitor-import/ImportStep";
-import { ImportSteps } from "@/components/monitor-import/ImportSteps";
+import { ImportProgress } from "@/components/monitor-import/ImportProgress";
 import { MapColumnsStep } from "@/components/monitor-import/MapColumnsStep";
 import { ImportReviewStep } from "@/components/monitor-import/ImportReviewStep";
 import { UploadStep } from "@/components/monitor-import/UploadStep";
-import { MetaList } from "@/components/ui/MetaList";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StepBar } from "@/components/ui/StepBar";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useToast } from "@/hooks/useToast";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
@@ -18,6 +17,7 @@ import {
   autoMapColumns,
   buildRows,
   hasErrors,
+  statusCodesText,
   toMonitor,
   validateRows,
   type ColumnMapping,
@@ -25,7 +25,9 @@ import {
   type ImportRow,
   type ParsedFile,
 } from "@/lib/importMonitors";
+import { configFromMonitor } from "@/lib/monitorForm";
 import { paths } from "@/lib/paths";
+import { saveMonitorConfig } from "@/mocks/monitorFactory";
 import type { Monitor } from "@/types/monitor";
 import { plural } from "@/lib/format";
 
@@ -38,8 +40,11 @@ const STEP_LABELS: Record<Step, string> = {
   import: "Import",
 };
 
+const NO_PROGRESS = { selectedIds: [] as string[], completed: 0, isDone: false };
+
 export function ImportMonitorsPage() {
   const { orgSlug = "" } = useParams();
+  const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -51,7 +56,7 @@ export function ImportMonitorsPage() {
   const [mapping, setMapping] = useState<ColumnMapping | null>(null);
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [excludedIds, setExcludedIds] = useState<Set<string>>(new Set());
-  const [progress, setProgress] = useState({ total: 0, completed: 0, currentName: "", isDone: false });
+  const [progress, setProgress] = useState(NO_PROGRESS);
   const isUnmounted = useRef(false);
 
   const monitorsPath = paths.monitors(orgSlug);
@@ -116,7 +121,7 @@ export function ImportMonitorsPage() {
     setMapping(null);
     setRows([]);
     setExcludedIds(new Set());
-    setProgress({ total: 0, completed: 0, currentName: "", isDone: false });
+    setProgress(NO_PROGRESS);
     setSearchParams({}, { replace: true });
     setStep("upload");
   }
@@ -134,14 +139,16 @@ export function ImportMonitorsPage() {
   async function runImport() {
     const selected = rows.filter((row) => !hasErrors(errorsById.get(row.id)) && !excludedIds.has(row.id));
     const imported: Monitor[] = [];
-    setProgress({ total: selected.length, completed: 0, currentName: "", isDone: false });
+    setProgress({ ...NO_PROGRESS, selectedIds: selected.map((row) => row.id) });
     setStep("import");
 
     for (const row of selected) {
-      setProgress((current) => ({ ...current, currentName: row.values.name }));
       await fakeRequest(60);
       if (isUnmounted.current) return;
-      imported.push(toMonitor(row.values));
+      const monitor = toMonitor(row.values);
+      const expectedStatus = statusCodesText(row.values.expected_status);
+      saveMonitorConfig(monitor.id, { ...configFromMonitor(monitor), ...(expectedStatus && { expectedStatus }) });
+      imported.push(monitor);
       setProgress((current) => ({ ...current, completed: imported.length }));
     }
 
@@ -154,25 +161,24 @@ export function ImportMonitorsPage() {
     );
   }
 
+  const stepIndex = steps.findIndex((item) => item.key === step);
+
   return (
     <>
       <title>Import monitors · Uptrail</title>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <PageHeader
           title="Import monitors"
-          meta="Bring monitors over from another tool with a CSV or JSON file. Nothing is created until you confirm."
-          actions={
-            <Link to={monitorsPath} className="text-muted hover:text-ink">
-              Cancel
-            </Link>
+          meta={
+            file
+              ? `${file.fileName}, ${plural(file.records.length, "row")}`
+              : "Bring monitors over from a CSV or JSON file. Nothing is created until you confirm."
           }
+          actions={<Button onClick={() => navigate(monitorsPath)}>Close</Button>}
         />
 
-        <section aria-label="Import monitors" className="flex flex-col rounded-lg border border-line bg-card">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <ImportSteps steps={steps} current={step} />
-            {file && <FileChip file={file} />}
-          </header>
+        <section aria-label="Import monitors" className="overflow-clip rounded-lg border border-line bg-card">
+          <StepBar steps={steps} label="Import steps" current={stepIndex} furthest={stepIndex} />
 
           {step === "upload" && <UploadStep onParsed={handleParsed} />}
 
@@ -200,11 +206,10 @@ export function ImportMonitorsPage() {
           )}
 
           {step === "import" && (
-            <ImportStep
-              total={progress.total}
+            <ImportProgress
+              rows={rows}
+              selectedIds={progress.selectedIds}
               completed={progress.completed}
-              currentName={progress.currentName}
-              skipped={rows.length - progress.total}
               isDone={progress.isDone}
               monitorsPath={monitorsPath}
               onImportAnother={reset}
@@ -213,18 +218,5 @@ export function ImportMonitorsPage() {
         </section>
       </div>
     </>
-  );
-}
-
-function FileChip({ file }: { file: ParsedFile }) {
-  const Icon = file.format === "json" ? LuFileJson : LuFileSpreadsheet;
-  return (
-    <MetaList className="min-w-0 text-xs text-muted">
-      <span className="flex min-w-0 items-center gap-2">
-        <Icon aria-hidden className="size-3.5 shrink-0 text-subtle" />
-        <span className="truncate font-mono text-ink">{file.fileName}</span>
-      </span>
-      <span className="shrink-0 font-mono">{file.records.length} rows</span>
-    </MetaList>
   );
 }

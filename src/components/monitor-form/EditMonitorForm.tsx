@@ -2,30 +2,25 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button, Tabs } from "antd";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { syncMonitorRule } from "@/api/alerts";
 import { updateMonitor } from "@/api/monitors";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusDot } from "@/components/ui/StatusDot";
+import { SaveBar } from "@/components/ui/SaveBar";
 import { useMonitorForm } from "@/hooks/useMonitorForm";
 import { useSearchParam } from "@/hooks/useSearchParam";
 import { useToast } from "@/hooks/useToast";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
+import { focusFirstError } from "@/lib/dom";
 import { plural } from "@/lib/format";
-import {
-  changedFields,
-  configFromMonitor,
-  EDIT_TABS,
-  isSameForm,
-  MONITOR_TYPES,
-  type StepKey,
-} from "@/lib/monitorForm";
+import { changedFields, EDIT_TABS, hasAlertChanges, isSameForm, MONITOR_TYPES, type StepKey } from "@/lib/monitorForm";
 import { displayUrl } from "@/lib/monitors";
 import { paths } from "@/lib/paths";
-import { updatedMonitor } from "@/mocks/monitorFactory";
+import { monitorConfig, saveMonitorConfig, updatedMonitor } from "@/mocks/monitorFactory";
 import type { Monitor } from "@/types/monitor";
+import { CheckPanel } from "./CheckPanel";
 import { ChangeSummaryModal } from "./ChangeSummaryModal";
 import { StepFields } from "./StepFields";
-import { TestPanel } from "./TestPanel";
 
 const EDIT_TAB_KEYS = EDIT_TABS.map((item) => item.key);
 
@@ -39,8 +34,8 @@ export function EditMonitorForm({ orgSlug, monitor }: EditMonitorFormProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = useSearchParam("tab", EDIT_TAB_KEYS, "request", { replace: true });
-  const [initialValues] = useState(() => configFromMonitor(monitor));
-  const { values, errors, update, validate } = useMonitorForm(initialValues);
+  const [initialValues] = useState(() => monitorConfig(monitor));
+  const { values, errors, update, validate, reset } = useMonitorForm(initialValues);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -58,19 +53,22 @@ export function EditMonitorForm({ orgSlug, monitor }: EditMonitorFormProps) {
     const invalidStep = validate(["type", ...EDIT_TABS.map((item) => item.key)]);
     if (!invalidStep) return setIsReviewOpen(true);
     if (invalidStep !== "type") setTab(invalidStep);
-    toast.error("Some fields need attention", `Check the ${stepLabel(invalidStep)} tab.`);
+    focusFirstError();
   }
 
   async function save() {
     setIsSaving(true);
-    await updateMonitor(queryClient, orgSlug, updatedMonitor(monitor, values));
+    saveMonitorConfig(monitor.id, values);
+    const updated = updatedMonitor(monitor, values);
+    await updateMonitor(queryClient, orgSlug, updated);
+    if (hasAlertChanges(initialValues, values)) syncMonitorRule(queryClient, orgSlug, updated, values);
     allowLeave();
     toast.success("Monitor updated", `${values.name.trim()} uses the new config from the next check.`);
     navigate(detailPath);
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title={`Edit ${monitor.name}`}
         meta={
@@ -78,28 +76,12 @@ export function EditMonitorForm({ orgSlug, monitor }: EditMonitorFormProps) {
             {monitor.method} {displayUrl(monitor.url)}
           </p>
         }
-        actions={
-          <>
-            {isDirty && (
-              <span role="status" className="mr-2 flex items-center gap-1.5 text-xs text-muted">
-                <StatusDot fill="bg-degraded" />
-                {plural(changes.length, "unsaved change")}
-              </span>
-            )}
-            <Button onClick={() => navigate(detailPath)}>Cancel</Button>
-            <Button type="primary" disabled={!isDirty} onClick={reviewChanges}>
-              Save changes
-            </Button>
-          </>
-        }
+        actions={<Button onClick={() => navigate(detailPath)}>Close</Button>}
       />
 
-      <div className="flex flex-col items-start gap-4 xl:flex-row">
-        <section
-          aria-label="Monitor settings"
-          className="w-full min-w-0 rounded-lg border border-line bg-card xl:flex-1"
-        >
-          <div className="border-b border-line px-5 py-4">
+      <div className="grid grid-cols-1 overflow-clip rounded-lg border border-line bg-card xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <section aria-label="Monitor settings" className="min-w-0">
+          <div className="border-b border-line px-4 py-4 md:px-5">
             <CustomSelect
               label="Monitor type"
               value={values.type}
@@ -112,7 +94,7 @@ export function EditMonitorForm({ orgSlug, monitor }: EditMonitorFormProps) {
           <Tabs
             activeKey={tab}
             onChange={(key) => setTab(key as StepKey)}
-            className="px-5 pb-5"
+            className="px-4 pb-5 md:px-5"
             items={EDIT_TABS.map((item) => ({
               key: item.key,
               label: item.label,
@@ -127,9 +109,16 @@ export function EditMonitorForm({ orgSlug, monitor }: EditMonitorFormProps) {
             }))}
           />
         </section>
-        <TestPanel values={values} />
+        <CheckPanel values={values} onEdit={setTab} />
       </div>
 
+      <SaveBar
+        isVisible={isDirty}
+        summary={plural(changes.length, "unsaved change")}
+        saveLabel="Review & save"
+        onDiscard={() => reset(initialValues)}
+        onSave={reviewChanges}
+      />
       <ChangeSummaryModal
         open={isReviewOpen}
         changes={changes}
@@ -139,8 +128,4 @@ export function EditMonitorForm({ orgSlug, monitor }: EditMonitorFormProps) {
       />
     </div>
   );
-}
-
-function stepLabel(step: StepKey) {
-  return EDIT_TABS.find((item) => item.key === step)?.label ?? "Type";
 }

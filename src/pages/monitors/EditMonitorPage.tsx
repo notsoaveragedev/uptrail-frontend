@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "antd";
 import { useParams } from "react-router";
 import { monitorsQuery } from "@/api/monitors";
 import { EditMonitorForm } from "@/components/monitor-form/EditMonitorForm";
+import { RowsSkeleton } from "@/components/settings/RowsSkeleton";
+import { SettingsFrame } from "@/components/settings/SettingsFrame";
 import { InAppNotFoundPage } from "@/pages/NotFoundPage";
 
 export function EditMonitorPage() {
@@ -26,12 +27,9 @@ function EditMonitorSkeleton() {
   return (
     <>
       <title>Edit monitor · Uptrail</title>
-      <div className="flex flex-col gap-6" aria-busy>
-        <Skeleton active title={{ width: "16rem" }} paragraph={{ rows: 1, width: "22rem" }} />
-        <div className="rounded-lg border border-line bg-card p-5">
-          <Skeleton active paragraph={{ rows: 8 }} />
-        </div>
-      </div>
+      <SettingsFrame title="Loading monitor">
+        <RowsSkeleton rows={6} rowClassName="h-20" />
+      </SettingsFrame>
     </>
   );
 }

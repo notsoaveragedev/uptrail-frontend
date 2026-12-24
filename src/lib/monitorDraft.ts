@@ -14,8 +14,16 @@ export function readDraft(orgSlug: string): MonitorDraft | null {
   return { values: { ...DEFAULT_VALUES, ...draft.values }, step, savedAt: draft.savedAt };
 }
 
+export function withoutSecrets(values: MonitorFormValues): MonitorFormValues {
+  return { ...values, headers: values.headers.map((row) => (row.isSecret ? { ...row, value: "" } : row)) };
+}
+
+export function hasBlankSecrets(values: MonitorFormValues) {
+  return values.headers.some((row) => row.isSecret && row.key.trim() && !row.value);
+}
+
 export function writeDraft(orgSlug: string, draft: MonitorDraft) {
-  writeJson(draftKey(orgSlug), draft);
+  writeJson(draftKey(orgSlug), { ...draft, values: withoutSecrets(draft.values) });
 }
 
 export function removeDraft(orgSlug: string) {

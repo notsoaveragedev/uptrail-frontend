@@ -1,7 +1,20 @@
 import { newId } from "@/lib/ids";
-import type { MonitorFormValues } from "@/lib/monitorForm";
+import { resultStatus } from "@/lib/checkAssertions";
+import { configFromMonitor, type MonitorFormValues } from "@/lib/monitorForm";
 import type { Monitor } from "@/types/monitor";
 import { runFakeTest } from "./monitorTest";
+
+const savedConfigs = new Map<string, MonitorFormValues>();
+
+export function saveMonitorConfig(monitorId: string, values: MonitorFormValues) {
+  savedConfigs.set(monitorId, values);
+}
+
+export function monitorConfig(monitor: Monitor): MonitorFormValues {
+  const live = configFromMonitor(monitor);
+  const saved = savedConfigs.get(monitor.id);
+  return saved ? { ...saved, project: live.project, tags: live.tags } : live;
+}
 
 export function updatedMonitor(monitor: Monitor, values: MonitorFormValues): Monitor {
   return {
@@ -26,8 +39,10 @@ export function createdMonitor(values: MonitorFormValues): Monitor {
     method: values.method,
     timeoutMs: Number(values.timeoutMs),
     region: values.regions[0] ?? "BOM",
+    type: values.type,
   });
-  const status = firstCheck.ok ? "up" : "down";
+  const status = resultStatus(values, firstCheck);
+  const isPassing = status !== "down";
   const base: Monitor = {
     id: newId("mon"),
     name: "",
@@ -39,13 +54,14 @@ export function createdMonitor(values: MonitorFormValues): Monitor {
     tags: [],
     status,
     statusSince: now,
-    latencyMs: firstCheck.ok ? firstCheck.totalMs : null,
-    uptime24h: firstCheck.ok ? 100 : 0,
-    uptime30d: firstCheck.ok ? 100 : 0,
+    latencyMs: isPassing ? firstCheck.totalMs : null,
+    uptime24h: isPassing ? 100 : 0,
+    uptime30d: isPassing ? 100 : 0,
     regions: [],
     checks: [status],
     latencyHistory: [firstCheck.totalMs, firstCheck.totalMs],
     lastCheckedAt: now,
   };
+  saveMonitorConfig(base.id, values);
   return { ...updatedMonitor(base, values), status };
 }

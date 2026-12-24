@@ -1,20 +1,23 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Button } from "antd";
+import { useEffect, useEffectEvent, useRef, useState, type SubmitEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
+import { syncMonitorRule } from "@/api/alerts";
 import { addMonitors, monitorsQuery } from "@/api/monitors";
+import { CheckPanel } from "@/components/monitor-form/CheckPanel";
 import { ReviewStep } from "@/components/monitor-form/ReviewStep";
 import { StepFields } from "@/components/monitor-form/StepFields";
-import { StepHeading } from "@/components/monitor-form/StepHeading";
-import { StepRail } from "@/components/ui/StepRail";
-import { TestPanel } from "@/components/monitor-form/TestPanel";
 import { WizardFooter } from "@/components/monitor-form/WizardFooter";
-import { WizardHeader } from "@/components/monitor-form/WizardHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StepBar } from "@/components/ui/StepBar";
 import { useMonitorDraft } from "@/hooks/useMonitorDraft";
 import { useMonitorForm } from "@/hooks/useMonitorForm";
 import { useToast } from "@/hooks/useToast";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { readDraft } from "@/lib/monitorDraft";
-import { DEFAULT_VALUES, isSameForm, STEPS } from "@/lib/monitorForm";
+import { focusFirstError } from "@/lib/dom";
+import { formatTime } from "@/lib/format";
+import { hasBlankSecrets, readDraft } from "@/lib/monitorDraft";
+import { DEFAULT_VALUES, isSameForm, STEPS, type StepKey } from "@/lib/monitorForm";
 import { formatInterval } from "@/lib/monitors";
 import { paths } from "@/lib/paths";
 import { createdMonitor } from "@/mocks/monitorFactory";
@@ -53,7 +56,10 @@ export function NewMonitorPage() {
   }, [step]);
 
   const announceDraft = useEffectEvent(() => {
-    toast.info("Draft restored", "Picked up where you left off.", { label: "Discard draft", onClick: discardDraft });
+    const detail = hasBlankSecrets(values)
+      ? "Secret header values aren't saved in drafts, so enter them again."
+      : "Picked up where you left off.";
+    toast.info("Draft restored", detail, { label: "Discard draft", onClick: discardDraft });
   });
 
   useEffect(() => {
@@ -81,20 +87,31 @@ export function NewMonitorPage() {
     const invalidStep = validate(STEPS.slice(step, index).map((item) => item.key));
     const target = invalidStep ? STEPS.findIndex((item) => item.key === invalidStep) : index;
     moveTo(target);
+    if (invalidStep) focusFirstError();
   }
 
-  function next() {
+  function editStep(key: StepKey) {
+    goToStep(STEPS.findIndex((item) => item.key === key));
+  }
+
+  function next(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (step === STEPS.length - 1) return createMonitor();
     goToStep(step + 1);
   }
 
   async function createMonitor() {
     const invalidStep = validate(STEPS.map((item) => item.key));
-    if (invalidStep) return moveTo(STEPS.findIndex((item) => item.key === invalidStep));
+    if (invalidStep) {
+      moveTo(STEPS.findIndex((item) => item.key === invalidStep));
+      return focusFirstError();
+    }
 
     setIsCreating(true);
     await queryClient.ensureQueryData(monitorsQuery(orgSlug));
-    await addMonitors(queryClient, orgSlug, [createdMonitor(values)]);
+    const monitor = createdMonitor(values);
+    await addMonitors(queryClient, orgSlug, [monitor]);
+    if (values.createAlertRule) syncMonitorRule(queryClient, orgSlug, monitor, values);
     draft.clear();
     allowLeave();
     toast.success(
@@ -114,36 +131,40 @@ export function NewMonitorPage() {
   return (
     <>
       <title>New monitor · Uptrail</title>
-      <div className="flex flex-col items-start justify-center gap-4 xl:flex-row">
-        <section className="flex w-full max-w-220 min-w-0 flex-col rounded-lg border border-line bg-card xl:flex-1">
-          <WizardHeader step={step} savedAt={draft.savedAt} onClose={() => navigate(monitorsPath)} />
-          <div className="flex flex-1">
-            <StepRail
-              steps={STEPS}
-              label="Wizard steps"
-              current={step}
-              furthest={furthest}
-              onSelect={goToStep}
-              className="hidden w-52 shrink-0 border-r border-line px-4 py-5 md:block"
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-5 px-6 py-5">
-              <StepHeading ref={headingRef} title={current.label} description={current.description} />
-              {current.key === "review" ? (
-                <ReviewStep values={values} onEdit={goToStep} />
-              ) : (
-                <StepFields step={current.key} values={values} errors={errors} onChange={update} />
-              )}
-            </div>
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="New monitor"
+          meta={
+            <span role="status">
+              {draft.savedAt ? `Draft saved at ${formatTime(draft.savedAt)}` : "Your draft saves as you go."}
+            </span>
+          }
+          actions={<Button onClick={() => navigate(monitorsPath)}>Close</Button>}
+        />
+        <div className="overflow-clip rounded-lg border border-line bg-card">
+          <StepBar steps={STEPS} label="Wizard steps" current={step} furthest={furthest} onSelect={goToStep} />
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <form noValidate onSubmit={next} className="flex min-w-0 flex-col">
+              <div className="flex flex-1 flex-col gap-5 px-4 py-5 md:px-5">
+                <h2 ref={headingRef} tabIndex={-1} className="text-md font-medium outline-none">
+                  {current.description}
+                </h2>
+                {current.key === "review" ? (
+                  <ReviewStep values={values} onEdit={editStep} />
+                ) : (
+                  <StepFields step={current.key} values={values} errors={errors} onChange={update} />
+                )}
+              </div>
+              <WizardFooter
+                step={step}
+                isCreating={isCreating}
+                onBack={() => moveTo(step - 1)}
+                onSaveDraft={saveDraft}
+              />
+            </form>
+            <CheckPanel values={values} onEdit={editStep} />
           </div>
-          <WizardFooter
-            step={step}
-            isCreating={isCreating}
-            onBack={() => moveTo(step - 1)}
-            onSaveDraft={saveDraft}
-            onNext={next}
-          />
-        </section>
-        <TestPanel values={values} />
+        </div>
       </div>
     </>
   );

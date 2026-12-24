@@ -57,30 +57,46 @@ export const STEPS: { key: StepKey; label: string; description: string }[] = [
 
 export const EDIT_TABS = STEPS.filter((step) => step.key !== "type" && step.key !== "review");
 
-export const MONITOR_TYPES: { value: MonitorType; label: string; description: string; icon: IconType }[] = [
-  { value: "http", label: "HTTP(S)", description: "The response status matches the codes you expect.", icon: LuGlobe },
+export const MONITOR_TYPES: {
+  value: MonitorType;
+  label: string;
+  description: string;
+  example: string;
+  icon: IconType;
+}[] = [
+  {
+    value: "http",
+    label: "HTTP(S)",
+    description: "The response status matches the codes you expect.",
+    example: "status is 200-299",
+    icon: LuGlobe,
+  },
   {
     value: "keyword",
     label: "Keyword",
     description: "A word is present, or absent, in the response body.",
+    example: 'body has "Get started"',
     icon: LuTextSearch,
   },
   {
     value: "json",
     label: "JSON assertion",
     description: "A value at a JSON path matches what you expect.",
+    example: '$.status == "ok"',
     icon: LuBraces,
   },
   {
     value: "ssl",
     label: "SSL certificate",
     description: "The certificate is valid and not about to expire.",
+    example: "more than 14 days left",
     icon: LuShieldCheck,
   },
   {
     value: "response_time",
     label: "Response time",
     description: "Responses stay under a latency threshold.",
+    example: "under 800 ms",
     icon: LuGauge,
   },
 ];
@@ -96,8 +112,8 @@ export const JSON_OPERATORS: { value: JsonOperator; label: string; symbol: strin
 export const INTERVALS = [30, 60, 300, 900, 1800, 3600];
 
 export const CHANNELS: { id: ChannelId; label: string; detail: string }[] = [
-  { id: "email", label: "Email to the team", detail: "4 members of Pixelcraft Studio" },
-  { id: "slack", label: "#oncall", detail: "Slack · pixelcraft.slack.com" },
+  { id: "email", label: "Email to the team", detail: "Everyone with access to the project" },
+  { id: "slack", label: "#oncall", detail: "Slack, pixelcraft.slack.com" },
   { id: "discord", label: "Discord webhook", detail: "#status-alerts" },
 ];
 
@@ -171,18 +187,37 @@ function wholeNumber(label: string, min: number, max: number) {
     );
 }
 
-const expectedStatus = z.string().regex(STATUS_CODES_PATTERN, "Use status codes or ranges, like 200-299, 301.");
+function isRangeOrdered(part: string) {
+  const [from, to = from] = part.split("-").map(Number);
+  return from <= to;
+}
+
+const expectedStatus = z
+  .string()
+  .regex(STATUS_CODES_PATTERN, "Use status codes or ranges, like 200-299, 301.")
+  .refine((value) => value.split(",").every(isRangeOrdered), "Put the lower code first, like 200-299.");
 
 const typeSchema = z.object({ type: z.enum(MONITOR_TYPE_VALUES) });
 
+const targetFields = {
+  name: z.string().trim().min(1, "Give the monitor a name.").max(80, "Keep the name under 80 characters."),
+  url: z
+    .string()
+    .trim()
+    .min(1, "Enter the URL to check.")
+    .refine(isHttpUrl, "Enter a valid URL. It must start with http:// or https://"),
+  timeoutMs: wholeNumber("timeout", 100, MAX_TIMEOUT_MS),
+};
+
+const sslRequestSchema = z.object(targetFields).refine((values) => values.url.trim().startsWith("https://"), {
+  message: "Only https:// addresses have a certificate.",
+  path: ["url"],
+});
+
 const requestSchema = z
   .object({
-    name: z.string().trim().min(1, "Give the monitor a name.").max(80, "Keep the name under 80 characters."),
-    url: z
-      .string()
-      .trim()
-      .min(1, "Enter the URL to check.")
-      .refine(isHttpUrl, "Enter a valid URL. It must start with http:// or https://"),
+    ...targetFields,
+    type: z.enum(MONITOR_TYPE_VALUES),
     method: z.enum(HTTP_METHODS),
     headers: z.array(
       z
@@ -191,9 +226,11 @@ const requestSchema = z
         .refine((row) => !/\s/.test(row.key.trim()), { message: "Header names can't contain spaces.", path: ["key"] }),
     ),
     body: z.string(),
-    timeoutMs: wholeNumber("timeout", 100, MAX_TIMEOUT_MS),
   })
   .superRefine((values, context) => {
+    if (values.method === "HEAD" && (values.type === "keyword" || values.type === "json")) {
+      context.addIssue({ code: "custom", path: ["method"], message: "HEAD has no body to check. Use GET." });
+    }
     const error = methodHasBody(values.method) ? jsonError(values.body) : null;
     if (error) context.addIssue({ code: "custom", path: ["body"], message: `The body isn't valid JSON: ${error}` });
   });
@@ -217,7 +254,7 @@ const ASSERTION_SCHEMAS: Record<MonitorType, z.ZodType> = {
 };
 
 const scheduleSchema = z.object({
-  intervalSec: z.number().refine((value) => INTERVALS.includes(value), "Choose a check interval."),
+  intervalSec: z.number().min(30, "Choose a check interval.").max(3600, "Choose a check interval."),
   regions: z.array(z.string()).min(1, "Pick at least one region."),
   project: z.string().min(1, "Choose a project."),
 });
@@ -231,7 +268,7 @@ const alertsSchema = z
 
 function schemaFor(step: StepKey, type: MonitorType): z.ZodType | null {
   if (step === "type") return typeSchema;
-  if (step === "request") return requestSchema;
+  if (step === "request") return type === "ssl" ? sslRequestSchema : requestSchema;
   if (step === "assertions") return ASSERTION_SCHEMAS[type];
   if (step === "schedule") return scheduleSchema;
   if (step === "alerts") return alertsSchema;
@@ -261,8 +298,14 @@ export function isSameForm(a: MonitorFormValues, b: MonitorFormValues) {
 
 export function alertRuleFor(values: MonitorFormValues) {
   if (values.type === "ssl") return `ssl_days_remaining < ${values.sslWarnDays || 14}`;
-  if (values.type === "response_time") return `latency_ms > ${values.maxLatencyMs || LATENCY_THRESHOLD_MS} for 5m`;
+  if (values.type === "response_time") return `latency > ${values.maxLatencyMs || LATENCY_THRESHOLD_MS} for 5m`;
   return `status == "down" for 2m`;
+}
+
+export function hasAlertChanges(before: MonitorFormValues, after: MonitorFormValues) {
+  const alertKey = (values: MonitorFormValues) =>
+    JSON.stringify([values.createAlertRule, values.channels, alertRuleFor(values)]);
+  return alertKey(before) !== alertKey(after);
 }
 
 export function monthlyChecks(values: MonitorFormValues) {
@@ -306,20 +349,24 @@ function channelLabels(channels: ChannelId[]) {
 export function reviewSections(values: MonitorFormValues): ReviewSection[] {
   const typeLabel = MONITOR_TYPES.find((option) => option.value === values.type)?.label ?? values.type;
   const hasBody = methodHasBody(values.method) && values.body.trim();
+  const timeout = { label: "Timeout", value: `${Number(values.timeoutMs).toLocaleString()} ms`, isMono: true };
 
   return [
     { step: "type", title: "Type", rows: [{ label: "Monitor type", value: typeLabel }] },
     {
       step: "request",
       title: "Request",
-      rows: [
-        { label: "Name", value: values.name },
-        { label: "Request", value: `${values.method} ${values.url}`, isMono: true },
-        { label: "Headers", value: headersSummary(values.headers), isMono: true },
-        ...(hasBody ? [{ label: "Body", value: `${values.body.trim().length} characters of JSON` }] : []),
-        { label: "Timeout", value: `${Number(values.timeoutMs).toLocaleString()} ms`, isMono: true },
-        { label: "Follow redirects", value: values.followRedirects ? "Yes, up to 5 hops" : "No" },
-      ],
+      rows:
+        values.type === "ssl"
+          ? [{ label: "Name", value: values.name }, { label: "Address", value: values.url, isMono: true }, timeout]
+          : [
+              { label: "Name", value: values.name },
+              { label: "Request", value: `${values.method} ${values.url}`, isMono: true },
+              { label: "Headers", value: headersSummary(values.headers), isMono: true },
+              ...(hasBody ? [{ label: "Body", value: values.body.trim(), isMono: true }] : []),
+              timeout,
+              { label: "Follow redirects", value: values.followRedirects ? "Yes, up to 5 hops" : "No" },
+            ],
     },
     { step: "assertions", title: "Assertions", rows: assertionRows(values) },
     {

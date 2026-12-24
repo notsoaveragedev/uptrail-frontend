@@ -26,3 +26,7 @@ export function matchesText(query: string, ...fields: (string | null)[]) {
   const needle = query.trim().toLowerCase();
   return !needle || fields.some((field) => field?.toLowerCase().includes(needle));
 }
+
+export function listText(items: string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}

@@ -1,7 +1,8 @@
-import { Alert, Button } from "antd";
+import { Button } from "antd";
 import { useId } from "react";
-import { LuArrowLeft, LuArrowRight, LuMoveRight } from "react-icons/lu";
+import { LuArrowLeft } from "react-icons/lu";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { plural } from "@/lib/format";
 import {
   IMPORT_FIELDS,
   missingRequiredFields,
@@ -12,6 +13,9 @@ import {
 import { StepFooter } from "./StepFooter";
 
 const SKIP = "__skip__";
+
+const MAP_GRID =
+  "grid grid-cols-2 items-center gap-x-6 gap-y-2 px-4 md:grid-cols-[12rem_minmax(0,20rem)_minmax(0,1fr)] md:px-5";
 
 type MapColumnsStepProps = {
   file: ParsedFile;
@@ -26,71 +30,52 @@ export function MapColumnsStep({ file, mapping, onChange, onBack, onContinue }: 
   const missing = missingRequiredFields(mapping);
   const firstRecord = file.records[0] ?? {};
   const headerOptions = [
-    { value: SKIP, label: <span className="text-subtle">Don't import</span> },
+    { value: SKIP, label: <span className="text-muted">Don't import</span> },
     ...file.headers.map((header) => ({ value: header, label: <span className="font-mono text-xs">{header}</span> })),
   ];
 
   return (
     <>
-      <div className="flex flex-col gap-4 p-5">
-        <p className="text-muted">
-          We matched the columns we recognised. Check each field, then continue to review{" "}
-          <span className="font-mono text-ink">{file.records.length}</span> rows.
-        </p>
-
-        <div role="table" aria-label="Column mapping" className="overflow-hidden rounded-lg border border-line">
-          <div
-            role="row"
-            className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 border-b border-line bg-panel px-4 py-2 text-xs font-medium text-subtle"
-          >
-            <span role="columnheader">Uptrail field</span>
-            <span aria-hidden />
-            <span role="columnheader">Column in your file</span>
-            <span role="columnheader">First row</span>
-          </div>
-
-          {IMPORT_FIELDS.map((field) => {
-            const header = mapping[field.key];
-            const isMissing = field.isRequired && !header;
-            const labelId = `${idPrefix}-${field.key}`;
-            return (
-              <div
-                role="row"
-                key={field.key}
-                className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 border-b border-line px-4 py-2 last:border-b-0"
-              >
-                <span role="cell" id={labelId} className="flex items-center gap-2">
-                  <span className="font-medium">{field.label}</span>
-                  {field.isRequired && <span className="text-xs font-medium text-subtle">Required</span>}
-                </span>
-                <LuMoveRight aria-hidden className="size-4 text-subtle" />
-                <span role="cell">
-                  <CustomSelect
-                    size="middle"
-                    aria-labelledby={labelId}
-                    value={header ?? SKIP}
-                    options={headerOptions}
-                    error={isMissing ? `Map a column to ${field.label.toLowerCase()}` : null}
-                    onChange={(value) => onChange(field.key, value === SKIP ? null : value)}
-                  />
-                </span>
-                <span role="cell" className="truncate font-mono text-xs text-subtle">
-                  {header ? firstRecord[header] || "—" : "—"}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
-        {missing.length > 0 && (
-          <Alert
-            type="warning"
-            showIcon
-            title={`Map ${missing.map((field) => field.label).join(" and ")} to continue`}
-            description="Every monitor needs a name and a URL."
-          />
-        )}
+      <p className="border-b border-line px-4 py-4 text-muted md:px-5">
+        We matched the columns we recognised. Check each one, then review{" "}
+        <span className="text-ink">{plural(file.records.length, "row")}</span>.
+      </p>
+      <div
+        aria-hidden
+        className={`${MAP_GRID} border-b border-line bg-panel py-2 text-xs font-medium text-muted max-md:hidden`}
+      >
+        <span>Uptrail field</span>
+        <span>Column in your file</span>
+        <span>First row</span>
       </div>
+      <ul className="divide-y divide-line">
+        {IMPORT_FIELDS.map((field) => {
+          const header = mapping[field.key];
+          const isMissing = field.isRequired && !header;
+          const labelId = `${idPrefix}-${field.key}`;
+          return (
+            <li key={field.key} className={`${MAP_GRID} py-2`}>
+              <span id={labelId} className="font-medium text-ink">
+                {field.label}
+                {field.isRequired && <span className="ml-2 text-xs font-normal text-muted">Required</span>}
+              </span>
+              <span className="max-md:order-last max-md:col-span-2">
+                <CustomSelect
+                  size="middle"
+                  aria-labelledby={labelId}
+                  value={header ?? SKIP}
+                  options={headerOptions}
+                  error={isMissing ? `Map a column to ${field.label}` : null}
+                  onChange={(value) => onChange(field.key, value === SKIP ? null : value)}
+                />
+              </span>
+              <span className="truncate font-mono text-xs text-muted max-md:text-right">
+                {(header && firstRecord[header]) || "—"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
 
       <StepFooter
         start={
@@ -99,9 +84,13 @@ export function MapColumnsStep({ file, mapping, onChange, onBack, onContinue }: 
           </Button>
         }
       >
+        {missing.length > 0 && (
+          <span className="text-xs text-degraded">
+            Map {missing.map((field) => field.label).join(" and ")} to continue
+          </span>
+        )}
         <Button type="primary" disabled={missing.length > 0} onClick={onContinue}>
           Review rows
-          <LuArrowRight aria-hidden />
         </Button>
       </StepFooter>
     </>

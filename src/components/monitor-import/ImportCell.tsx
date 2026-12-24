@@ -51,7 +51,7 @@ export function ImportCell({ label, line, value, error, isMono = false, onFix }:
   }
 
   return (
-    <Tooltip title={`${error} · click to fix`}>
+    <Tooltip title={`${error}. Click to fix.`}>
       <button
         type="button"
         onClick={startEditing}

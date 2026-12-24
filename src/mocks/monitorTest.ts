@@ -1,5 +1,5 @@
 import type { Timings } from "@/types/logs";
-import type { HttpMethod, RegionCode } from "@/types/monitor";
+import type { HttpMethod, MonitorType, RegionCode } from "@/types/monitor";
 import { hashString, seeded } from "./random";
 
 export type TestResult = {
@@ -10,11 +10,18 @@ export type TestResult = {
   timings: Timings;
   body: string;
   sizeBytes: number;
+  sslDaysLeft: number | null;
   region: RegionCode;
   ranAt: number;
 };
 
-type TestRequest = { url: string; method: HttpMethod; timeoutMs: number; region: RegionCode };
+export type TestRequest = {
+  url: string;
+  method: HttpMethod;
+  timeoutMs: number;
+  region: RegionCode;
+  type?: MonitorType;
+};
 
 function between(random: () => number, min: number, max: number) {
   return Math.round(min + random() * (max - min));
@@ -35,10 +42,17 @@ function result(
     timings,
     body,
     sizeBytes: new TextEncoder().encode(body).length,
+    sslDaysLeft: request.url.startsWith("https://") ? 20 + (hashString(new URL(request.url).hostname) % 70) : null,
     region: request.region,
     ranAt: Date.now(),
   };
 }
+
+const PAGE_BODY = `<!doctype html>
+<title>Welcome</title>
+<h1>Everything your team needs</h1>
+<a href="/signup">Get started</a>
+<a href="/book">Book now</a>`;
 
 function successBody(request: TestRequest, random: () => number) {
   const path = new URL(request.url).pathname;
@@ -92,5 +106,6 @@ export function runFakeTest(request: TestRequest): TestResult {
     return result(request, 503, "Service Unavailable", timings, JSON.stringify(body, null, 2));
   }
 
-  return result(request, 200, "OK", timings, JSON.stringify(successBody(request, random), null, 2));
+  const body = request.type === "keyword" ? PAGE_BODY : JSON.stringify(successBody(request, random), null, 2);
+  return result(request, 200, "OK", timings, request.method === "HEAD" ? "" : body);
 }

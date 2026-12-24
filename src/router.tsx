@@ -129,14 +129,14 @@ const routes: RouteObject[] = [
                         path: "monitors",
                         lazy: lazyPage(() => import("@/pages/monitors/MonitorsPage"), "MonitorsPage"),
                       },
-                      {
+                      guarded("monitor:create", {
                         path: "monitors/new",
                         lazy: lazyPage(() => import("@/pages/monitors/NewMonitorPage"), "NewMonitorPage"),
-                      },
-                      {
+                      }),
+                      guarded("monitor:create", {
                         path: "monitors/import",
                         lazy: lazyPage(() => import("@/pages/monitors/ImportMonitorsPage"), "ImportMonitorsPage"),
-                      },
+                      }),
                       {
                         path: "monitors/:monitorId",
                         lazy: lazyPage(() => import("@/pages/monitors/MonitorDetailPage"), "MonitorDetailPage"),
@@ -271,10 +271,10 @@ const routes: RouteObject[] = [
                           }),
                         ],
                       },
-                      {
+                      guarded("monitor:update", {
                         path: "monitors/:monitorId/edit",
                         lazy: lazyPage(() => import("@/pages/monitors/EditMonitorPage"), "EditMonitorPage"),
-                      },
+                      }),
                       guarded("billing:manage", {
                         path: "upgrade",
                         lazy: lazyPage(() => import("@/pages/billing/UpgradePage"), "UpgradePage"),

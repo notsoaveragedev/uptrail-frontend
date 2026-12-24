@@ -221,6 +221,10 @@ function isExpectedStatus(value: string) {
   });
 }
 
+export function statusCodesText(value: string) {
+  return splitList(value.replace(/,/g, ";")).join(", ");
+}
+
 const FIELD_SCHEMAS: Record<ImportField, z.ZodType<string>> = {
   name: z.string().trim().min(1, "Name is required").max(80, "Name must be 80 characters or fewer"),
   url: z

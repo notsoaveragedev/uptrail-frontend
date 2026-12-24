@@ -44,6 +44,7 @@ export const DEMO_PLACEHOLDER_RESULT: TestResult = {
   timings: { dns: 12, connect: 24, tls: 38, ttfb: 96, download: 12 },
   body: "",
   sizeBytes: 0,
+  sslDaysLeft: null,
   region: "BOM",
   ranAt: Date.now(),
 };

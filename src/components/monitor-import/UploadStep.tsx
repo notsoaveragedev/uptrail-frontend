@@ -1,6 +1,6 @@
 import { Alert, Button, Upload } from "antd";
 import { useState } from "react";
-import { LuDownload, LuFileUp, LuSparkles } from "react-icons/lu";
+import { LuDownload, LuFileUp } from "react-icons/lu";
 import { checkImportFile, IMPORT_FIELDS, parseImportFile, type ParsedFile } from "@/lib/importMonitors";
 
 const SAMPLE_CSV = "/samples/monitors-sample.csv";
@@ -38,8 +38,8 @@ export function UploadStep({ onParsed }: UploadStepProps) {
   }
 
   return (
-    <div className="grid gap-6 p-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="flex min-w-0 flex-col gap-3 p-4 md:p-5">
         <Upload.Dragger
           accept=".csv,.json,text/csv,application/json"
           multiple={false}
@@ -52,13 +52,11 @@ export function UploadStep({ onParsed }: UploadStepProps) {
           }}
           className="[&_.ant-upload-drag]:border-line-strong [&_.ant-upload-drag]:bg-panel [&_.ant-upload-drag:hover]:border-ink"
         >
-          <div className="flex flex-col items-center gap-3 px-6 py-16">
-            <span className="flex size-10 items-center justify-center rounded-lg border border-line bg-card text-muted">
-              <LuFileUp aria-hidden className="size-5" />
-            </span>
+          <div className="flex flex-col items-center gap-3 px-6 py-20">
+            <LuFileUp aria-hidden className="size-6 text-muted" />
             <span className="text-md font-medium text-ink">Drop a CSV or JSON file here</span>
             <span className="text-muted">
-              or <span className="text-accent">browse your files</span> · up to 1 MB
+              or <span className="text-accent">browse your files</span>, up to 1 MB
             </span>
           </div>
         </Upload.Dragger>
@@ -74,30 +72,29 @@ export function UploadStep({ onParsed }: UploadStepProps) {
             <LuDownload aria-hidden className="size-3.5" />
             Download sample JSON
           </a>
-          <Button size="small" type="text" icon={<LuSparkles />} onClick={loadSample} className="ml-auto text-muted">
-            Try with the sample file
+          <Button size="small" onClick={loadSample} className="sm:ml-auto">
+            Try the sample file
           </Button>
         </div>
       </div>
 
-      <section aria-labelledby="import-fields-title" className="rounded-lg border border-line">
-        <header className="border-b border-line px-4 py-3">
-          <h2 id="import-fields-title" className="text-md font-medium">
-            Expected fields
+      <section aria-labelledby="import-fields-title" className="border-line max-lg:border-t lg:border-l">
+        <header className="border-b border-line px-5 py-3">
+          <h2 id="import-fields-title" className="font-medium text-ink">
+            Fields we read
           </h2>
           <p className="text-xs text-muted">
-            One monitor per row (CSV) or object (JSON). Lists use <span className="kbd">;</span> or{" "}
-            <span className="kbd">|</span>.
+            One monitor per row. Separate lists with <span className="kbd">;</span> or <span className="kbd">|</span>
           </p>
         </header>
         <dl className="divide-y divide-line">
           {IMPORT_FIELDS.map((field) => (
-            <div key={field.key} className="flex items-center justify-between gap-3 px-4 py-2">
+            <div key={field.key} className="flex items-center justify-between gap-3 px-5 py-2.5">
               <dt className="flex items-center gap-1.5 font-mono text-xs text-ink">
                 {field.key}
                 {field.isRequired && <span className="font-sans text-xs font-medium text-muted">Required</span>}
               </dt>
-              <dd className="truncate font-mono text-xs text-subtle">{field.example}</dd>
+              <dd className="truncate font-mono text-xs text-muted">{field.example}</dd>
             </div>
           ))}
         </dl>

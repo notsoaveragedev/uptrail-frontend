@@ -1,8 +1,11 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { fakeRequest } from "@/lib/fakeRequest";
+import type { MonitorFormValues } from "@/lib/monitorForm";
+import { monitorRule, monitorRuleId } from "@/mocks/alertRuleFactory";
 import { alertChannelStore, alertEventStore, alertRuleStore } from "@/mocks/alertStore";
 import { currentUser } from "@/mocks/workspace";
 import type { AlertChannel, AlertEvent, AlertRule } from "@/types/alerts";
+import type { Monitor } from "@/types/monitor";
 import { useCollectionMutation, useRemoveMutation, useUpsertMutation } from "./optimistic";
 
 export function alertRulesKey(orgSlug: string) {
@@ -91,6 +94,18 @@ export function useSaveAlertRule(orgSlug: string) {
       queryClient.invalidateQueries({ queryKey: alertRulesKey(orgSlug), exact: true });
     },
   });
+}
+
+export function syncMonitorRule(
+  queryClient: QueryClient,
+  orgSlug: string,
+  monitor: Monitor,
+  values: MonitorFormValues,
+) {
+  const ruleId = monitorRuleId(monitor.id);
+  if (values.createAlertRule) alertRuleStore.upsert(monitorRule(monitor, values, alertRuleStore.get(ruleId)));
+  else alertRuleStore.remove(ruleId);
+  return queryClient.invalidateQueries({ queryKey: alertRulesKey(orgSlug) });
 }
 
 export function useSaveAlertChannel(orgSlug: string) {

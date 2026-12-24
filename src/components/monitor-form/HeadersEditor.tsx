@@ -20,12 +20,12 @@ export function HeadersEditor({ values, errors, onChange }: MonitorFieldProps) {
         <span id={labelId} className="font-medium text-ink">
           Headers
         </span>
-        <span className="text-xs text-muted">Secret values are encrypted at rest</span>
+        <span className="text-xs text-muted">Lock a value to hide it</span>
       </div>
 
       {headers.length > 0 && (
         <div role="group" aria-labelledby={labelId} className="flex flex-col gap-2">
-          <div className={`${ROW_GRID} text-xs font-medium text-subtle`}>
+          <div className={`${ROW_GRID} text-xs font-medium text-muted`}>
             <span>Key</span>
             <span>Value</span>
           </div>
