@@ -1,7 +1,7 @@
 import { LuCheck } from "react-icons/lu";
 
 type StepBarProps = {
-  steps: readonly { key: string; label: string }[];
+  steps: readonly { key: string; label: string; isSkipped?: boolean }[];
   current: number;
   furthest: number;
   label: string;
@@ -17,17 +17,18 @@ export function StepBar({ steps, current, furthest, label, onSelect }: StepBarPr
       <ol className="flex gap-1 px-4 py-3 md:gap-0 md:divide-x md:divide-line md:p-0">
         {steps.map((step, index) => {
           const isCurrent = index === current;
-          const isDone = !isCurrent && index < furthest;
+          const isPast = !isCurrent && index < furthest;
+          const isDone = isPast && !step.isSkipped;
           const isReachable = onSelect !== undefined && !isCurrent && index <= furthest;
           return (
             <li key={step.key} className="flex-1">
               <button
                 type="button"
                 disabled={!isReachable}
-                aria-label={isDone ? `${step.label}, done` : step.label}
+                aria-label={isPast ? `${step.label}, ${isDone ? "done" : "skipped"}` : step.label}
                 aria-current={isCurrent ? "step" : undefined}
                 onClick={() => onSelect?.(index)}
-                className={`relative flex h-6 w-full items-center gap-2 md:h-11 md:px-4 ${isReachable ? "cursor-pointer hover:text-ink md:hover:bg-hover" : ""} ${isCurrent ? "font-medium text-ink" : isDone ? "text-muted" : "text-subtle"}`}
+                className={`relative flex h-6 w-full items-center gap-2 md:h-11 md:px-4 ${isReachable ? "cursor-pointer hover:text-ink md:hover:bg-hover" : ""} ${isCurrent ? "font-medium text-ink" : isPast ? "text-muted" : "text-subtle"}`}
               >
                 <span className="w-3.5 font-mono text-xs max-md:hidden">
                   {isDone ? <LuCheck aria-hidden className="size-3.5" /> : index + 1}

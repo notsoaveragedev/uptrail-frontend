@@ -2,14 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "antd";
 import { useState } from "react";
 import { slugAvailabilityQuery } from "@/api/org";
-import { StepHeading } from "./StepHeading";
 import { SlugField } from "@/components/settings/SlugField";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
 import { slugify } from "@/lib/format";
 import type { OnboardingDraft } from "@/lib/onboarding";
 import { createOrganizationSchema } from "@/lib/schemas";
-import { StepFooter } from "./StepFooter";
+import { StepForm } from "./StepForm";
 
 type OrganizationStepProps = {
   value: OnboardingDraft["organization"];
@@ -33,40 +32,35 @@ export function OrganizationStep({ value, onChange, onNext }: OrganizationStepPr
   });
 
   return (
-    <form {...formProps}>
-      <StepHeading
-        route="POST /orgs"
-        title="Name your workspace."
-        description="Your team, monitors and status pages live here. You can rename it later."
+    <StepForm
+      formProps={formProps}
+      title="Name your organization"
+      description="Your team, monitors and status pages live here. You can rename it later."
+      isPending={isPending}
+    >
+      {formError && <Alert type="error" showIcon title={formError} />}
+      <CustomInput
+        label="Organization name"
+        name="name"
+        autoFocus
+        placeholder="Acme Labs"
+        value={value.name}
+        onChange={(event) => {
+          setFieldErrors({});
+          onChange({ name: event.target.value, slug: isSlugEdited ? value.slug : slugify(event.target.value) });
+        }}
+        error={fieldErrors.name}
       />
-      <div className="flex flex-col gap-4">
-        {formError && <Alert type="error" showIcon title={formError} />}
-        <CustomInput
-          label="Organization name"
-          name="name"
-          autoFocus
-          placeholder="Acme Labs"
-          value={value.name}
-          onChange={(event) =>
-            onChange({
-              name: event.target.value,
-              slug: isSlugEdited ? value.slug : slugify(event.target.value),
-            })
-          }
-          error={fieldErrors.name}
-        />
-        <SlugField
-          value={value.slug}
-          currentSlug=""
-          isNew
-          error={fieldErrors.slug}
-          onChange={(slug) => {
-            setIsSlugEdited(true);
-            onChange({ ...value, slug });
-          }}
-        />
-      </div>
-      <StepFooter continueLabel="Create organization" isPending={isPending} />
-    </form>
+      <SlugField
+        value={value.slug}
+        currentSlug=""
+        isNew
+        error={fieldErrors.slug}
+        onChange={(slug) => {
+          setIsSlugEdited(true);
+          onChange({ ...value, slug });
+        }}
+      />
+    </StepForm>
   );
 }

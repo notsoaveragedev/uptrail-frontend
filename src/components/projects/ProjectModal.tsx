@@ -93,8 +93,8 @@ function ProjectForm({ project, projects, tagOptions, onClose }: ProjectFormProp
           setIsSlugEdited(true);
           setSlug(event.target.value.toLowerCase());
         }}
-        addonBefore={<span className="font-mono text-xs text-subtle">projects/</span>}
-        className="font-mono"
+        prefix={<span className="text-muted">projects/</span>}
+        className="font-mono [&_input]:font-mono"
         readOnly={project !== null}
         hint={project ? "Slugs can't change after creation. Links and monitors use them." : undefined}
         error={fieldErrors.slug}

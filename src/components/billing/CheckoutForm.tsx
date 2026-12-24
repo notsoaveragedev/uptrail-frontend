@@ -1,70 +1,84 @@
 import { Alert, Button } from "antd";
-import { LuLock } from "react-icons/lu";
 import { useParams } from "react-router";
 import { useUpgradePlan } from "@/api/billing";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useForm } from "@/hooks/useForm";
-import { formatCents, isDeclinedTestCard, toPaymentMethod } from "@/lib/billing";
+import { formatCents, isDeclinedTestCard, testCard, toPaymentMethod, type CardValues } from "@/lib/billing";
 import { PRO_PRICE_CENTS } from "@/lib/plans";
 import { checkoutSchema } from "@/lib/schemas";
-import type { BillingCycle, OrgBilling } from "@/types/billing";
+import type { BillingCycle, Invoice, OrgBilling } from "@/types/billing";
 import { CardFields } from "./CardFields";
 import { CountryField } from "./CountryField";
+import { CyclePicker } from "./CyclePicker";
 
 type CheckoutFormProps = {
   billing: OrgBilling;
   cycle: BillingCycle;
-  onBack: () => void;
-  onPaid: (invoiceNumber: string) => void;
+  card: CardValues;
+  onCycleChange: (cycle: BillingCycle) => void;
+  onCardChange: (card: CardValues) => void;
+  onPaid: (invoice: Invoice, billingEmail: string) => void;
 };
 
-export function CheckoutForm({ billing, cycle, onBack, onPaid }: CheckoutFormProps) {
+export function CheckoutForm({ billing, cycle, card, onCycleChange, onCardChange, onPaid }: CheckoutFormProps) {
   const { orgSlug = "" } = useParams();
   const upgrade = useUpgradePlan(orgSlug);
 
-  const { formProps, fieldErrors, formError, isPending } = useForm({
+  const { formProps, fieldErrors, setFieldErrors, formError, isPending } = useForm({
     schema: checkoutSchema,
-    onSubmit: async (values) => {
-      if (isDeclinedTestCard(values.cardNumber)) {
+    onSubmit: async ({ cardNumber, expiry, billingEmail, country }) => {
+      if (isDeclinedTestCard(cardNumber)) {
         throw new Error("Your card was declined. Try another card or contact your bank.");
       }
-      const { invoice } = await upgrade.mutateAsync({
-        cycle,
-        paymentMethod: toPaymentMethod(values.cardNumber, values.expiry),
-      });
-      onPaid(invoice.number);
+      const paymentMethod = toPaymentMethod(cardNumber, expiry);
+      const { invoice } = await upgrade.mutateAsync({ cycle, paymentMethod, billingEmail, country });
+      onPaid(invoice, billingEmail);
     },
   });
 
+  function fillTestCard() {
+    onCardChange(testCard());
+    setFieldErrors({});
+  }
+
   return (
-    <form {...formProps} className="flex flex-col gap-5">
-      {formError && <Alert type="error" showIcon title={formError} />}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-md font-medium">Card</h2>
-        <CardFields errors={fieldErrors} />
+    <form {...formProps} className="flex min-w-0 flex-col divide-y divide-line">
+      <section aria-labelledby="checkout-cycle" className="flex flex-col gap-4 p-4 md:p-5">
+        <h2 id="checkout-cycle" className="font-medium text-ink">
+          How often to pay
+        </h2>
+        <CyclePicker value={cycle} isDisabled={isPending} onChange={onCycleChange} />
       </section>
-      <section className="flex flex-col gap-4">
-        <h2 className="text-md font-medium">Billing details</h2>
-        <CustomInput
-          label="Billing email"
-          name="billingEmail"
-          type="email"
-          defaultValue={billing.billingEmail}
-          hint="Receipts and invoices go here."
-          error={fieldErrors.billingEmail}
+      <section aria-labelledby="checkout-card" className="flex flex-col gap-4 p-4 md:p-5">
+        <h2 id="checkout-card" className="font-medium text-ink">
+          Card
+        </h2>
+        <CardFields
+          card={card}
+          errors={fieldErrors}
+          onChange={(changes) => onCardChange({ ...card, ...changes })}
+          onUseTestCard={fillTestCard}
         />
-        <CountryField defaultValue={billing.address.country} error={fieldErrors.country} />
       </section>
-      <p className="flex items-center gap-2 text-xs text-muted">
-        <LuLock aria-hidden className="size-3.5" />
-        Card details go straight to our payment processor. Uptrail never stores them.
-      </p>
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-        <Button size="large" onClick={onBack} disabled={isPending}>
-          Back
-        </Button>
-        <Button type="primary" size="large" htmlType="submit" loading={isPending}>
-          {isPending ? "Processing payment…" : `Pay ${formatCents(PRO_PRICE_CENTS[cycle])}`}
+      <section aria-labelledby="checkout-receipt" className="flex flex-col gap-4 p-4 md:p-5">
+        <h2 id="checkout-receipt" className="font-medium text-ink">
+          Where to send receipts
+        </h2>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <CustomInput
+            label="Billing email"
+            name="billingEmail"
+            type="email"
+            defaultValue={billing.billingEmail}
+            error={fieldErrors.billingEmail}
+          />
+          <CountryField defaultValue={billing.address.country} error={fieldErrors.country} />
+        </div>
+      </section>
+      <div className="flex flex-col gap-4 p-4 md:px-5">
+        {formError && <Alert type="error" showIcon title={formError} />}
+        <Button type="primary" size="large" htmlType="submit" loading={isPending} className="w-full">
+          {isPending ? "Processing payment" : `Pay ${formatCents(PRO_PRICE_CENTS[cycle])}`}
         </Button>
       </div>
     </form>

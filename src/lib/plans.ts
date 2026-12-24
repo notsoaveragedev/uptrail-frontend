@@ -9,10 +9,6 @@ export const PLAN_NAMES: Record<PlanKey, string> = { free: "Free", pro: "Pro" };
 
 export const PRO_PRICE_CENTS: Record<BillingCycle, number> = { monthly: 1900, yearly: 19000 };
 
-export function cycleUnit(cycle: BillingCycle) {
-  return cycle === "yearly" ? "year" : "month";
-}
-
 export function intervalText(seconds: number) {
   return seconds >= 60 ? `${seconds / 60} minute` : `${seconds} second`;
 }

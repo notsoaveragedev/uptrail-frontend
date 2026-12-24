@@ -1,80 +1,72 @@
-import { useState } from "react";
 import { LuSlack } from "react-icons/lu";
-import { StepHeading } from "./StepHeading";
-import { SwitchField } from "@/components/ui/SwitchField";
 import { CustomInput } from "@/components/ui/CustomInput";
+import { SwitchField } from "@/components/ui/SwitchField";
 import { useForm } from "@/hooks/useForm";
 import type { OnboardingDraft } from "@/lib/onboarding";
 import { onboardingAlertsSchema } from "@/lib/schemas";
-import { StepFooter } from "./StepFooter";
+import { StepForm } from "./StepForm";
 
 type AlertsStepProps = {
   value: OnboardingDraft["alerts"];
-  hasMonitor: boolean;
+  monitorName: string | null;
   onChange: (value: OnboardingDraft["alerts"]) => void;
   onBack: () => void;
   onSkip: () => void;
   onNext: () => void;
 };
 
-export function AlertsStep({ value, hasMonitor, onChange, onBack, onSkip, onNext }: AlertsStepProps) {
-  const [isSlackOn, setIsSlackOn] = useState(Boolean(value.slackUrl));
+export function AlertsStep({ value, monitorName, onChange, onBack, onSkip, onNext }: AlertsStepProps) {
   const { formProps, fieldErrors, isPending } = useForm({
     schema: onboardingAlertsSchema,
     onSubmit: async () => onNext(),
   });
 
-  function toggleSlack(isOn: boolean) {
-    setIsSlackOn(isOn);
-    if (!isOn) onChange({ ...value, slackUrl: "" });
-  }
-
   return (
-    <form {...formProps}>
-      <StepHeading
-        route="POST /alerts/channels"
-        title="Where should alerts go?"
-        description={
-          hasMonitor
-            ? "When your monitor fails twice in a row, we'll send it here."
-            : "We'll use this for every new monitor."
-        }
+    <StepForm
+      formProps={formProps}
+      title="Where should alerts go?"
+      description={
+        monitorName
+          ? `If ${monitorName} stays down for 2 minutes, we'll send an alert here.`
+          : "You have no monitor yet, so we'll keep this ready for your first one."
+      }
+      isPending={isPending}
+      onBack={onBack}
+      onSkip={onSkip}
+    >
+      <CustomInput
+        label="Email"
+        name="email"
+        type="email"
+        autoFocus
+        value={value.email}
+        onChange={(event) => onChange({ ...value, email: event.target.value })}
+        error={fieldErrors.email}
       />
-      <div className="flex flex-col gap-4">
-        <CustomInput
-          label="Email"
-          name="email"
-          type="email"
-          value={value.email}
-          onChange={(event) => onChange({ ...value, email: event.target.value })}
-          error={fieldErrors.email}
+      <div className="flex flex-col gap-4 border-t border-line pt-5">
+        <SwitchField
+          name="isSlackOn"
+          icon={<LuSlack aria-hidden className="size-4 text-muted" />}
+          label="Also send to Slack"
+          hint="Posts in a channel through an incoming webhook."
+          checked={value.isSlackOn}
+          onChange={(isSlackOn) => onChange({ ...value, isSlackOn, slackUrl: "" })}
         />
-        <div className="flex flex-col gap-3 rounded-lg border border-line p-4">
-          <SwitchField
-            name="isSlackOn"
-            icon={<LuSlack aria-hidden className="size-3.5 text-subtle" />}
-            label="Also send to Slack"
-            hint="Post alerts in a channel with an incoming webhook."
-            checked={isSlackOn}
-            onChange={toggleSlack}
+        {value.isSlackOn ? (
+          <CustomInput
+            label="Slack webhook URL"
+            name="slackUrl"
+            placeholder="https://hooks.slack.com/services/…"
+            value={value.slackUrl}
+            onChange={(event) => onChange({ ...value, slackUrl: event.target.value })}
+            error={fieldErrors.slackUrl}
+            hint="This link is a secret, so we don't save it on this device. Paste it again if you reload."
+            className="font-mono"
           />
-          {isSlackOn ? (
-            <CustomInput
-              aria-label="Slack webhook URL"
-              name="slackUrl"
-              size="middle"
-              placeholder="https://hooks.slack.com/services/…"
-              value={value.slackUrl}
-              onChange={(event) => onChange({ ...value, slackUrl: event.target.value })}
-              error={fieldErrors.slackUrl}
-              className="font-mono"
-            />
-          ) : (
-            <input type="hidden" name="slackUrl" value="" />
-          )}
-        </div>
+        ) : (
+          <input type="hidden" name="slackUrl" value="" />
+        )}
       </div>
-      <StepFooter continueLabel="Save channel" isPending={isPending} onBack={onBack} onSkip={onSkip} />
-    </form>
+    </StepForm>
   );
 }

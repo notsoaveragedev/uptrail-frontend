@@ -1,9 +1,10 @@
 import { Alert, Button, Modal } from "antd";
+import { useState } from "react";
 import { useParams } from "react-router";
 import { useSaveBilling } from "@/api/billing";
 import { useForm } from "@/hooks/useForm";
 import { useToast } from "@/hooks/useToast";
-import { cardLabel, isDeclinedTestCard, toPaymentMethod } from "@/lib/billing";
+import { cardLabel, EMPTY_CARD, isDeclinedTestCard, testCard, toPaymentMethod } from "@/lib/billing";
 import { formatLongDate } from "@/lib/format";
 import { paymentCardSchema } from "@/lib/schemas";
 import type { OrgBilling } from "@/types/billing";
@@ -28,7 +29,9 @@ function UpdatePaymentForm({ billing, onClose }: Omit<UpdatePaymentModalProps, "
   const toast = useToast();
   const save = useSaveBilling(orgSlug);
 
-  const { formProps, fieldErrors, formError, isPending } = useForm({
+  const [card, setCard] = useState(EMPTY_CARD);
+
+  const { formProps, fieldErrors, setFieldErrors, formError, isPending } = useForm({
     schema: paymentCardSchema,
     onSubmit: async (values) => {
       if (isDeclinedTestCard(values.cardNumber)) throw new Error("Your card was declined. Try another card.");
@@ -47,10 +50,20 @@ function UpdatePaymentForm({ billing, onClose }: Omit<UpdatePaymentModalProps, "
     },
   });
 
+  function fillTestCard() {
+    setCard(testCard());
+    setFieldErrors({});
+  }
+
   return (
     <form {...formProps} className="flex flex-col gap-4 pt-2">
       {formError && <Alert type="error" showIcon title={formError} />}
-      <CardFields errors={fieldErrors} />
+      <CardFields
+        card={card}
+        errors={fieldErrors}
+        onChange={(changes) => setCard({ ...card, ...changes })}
+        onUseTestCard={fillTestCard}
+      />
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>
         <Button type="primary" htmlType="submit" loading={isPending}>

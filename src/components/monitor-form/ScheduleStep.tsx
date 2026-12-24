@@ -9,8 +9,7 @@ import { useProjectOptions } from "@/hooks/useProject";
 import { formatInterval, REGIONS, TAGS } from "@/lib/monitors";
 import type { RegionCode } from "@/types/monitor";
 import { plural } from "@/lib/format";
-
-const HOUR_SEC = 3600;
+import { HourMarks } from "./HourMarks";
 
 const REGION_GRID = "grid grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[13rem_minmax(0,1fr)] items-center gap-4 px-4";
 
@@ -107,15 +106,5 @@ export function ScheduleStep({ values, errors, onChange }: MonitorFieldProps) {
         />
       </div>
     </div>
-  );
-}
-
-function HourMarks({ intervalSec }: { intervalSec: number }) {
-  const gap = `${(intervalSec / HOUR_SEC) * 100}%`;
-  return (
-    <span
-      className="phase-bar h-full w-full"
-      style={{ backgroundImage: `repeating-linear-gradient(to right, var(--ink) 0 1px, transparent 1px ${gap})` }}
-    />
   );
 }

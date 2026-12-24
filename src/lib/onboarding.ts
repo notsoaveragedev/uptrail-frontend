@@ -1,4 +1,10 @@
 import { isHttpUrl } from "./monitorForm";
+import {
+  createOrganizationSchema,
+  onboardingAlertsSchema,
+  onboardingMonitorSchema,
+  onboardingProjectSchema,
+} from "./schemas";
 
 export const ONBOARDING_STEPS = [
   { key: "organization", label: "Organization", description: "Where your team and monitors live" },
@@ -11,9 +17,9 @@ export const ONBOARDING_STEPS = [
 export type OnboardingStepKey = (typeof ONBOARDING_STEPS)[number]["key"];
 
 export const INTERVAL_PRESETS = [
-  { value: 30, label: "30 s" },
   { value: 60, label: "1 min" },
   { value: 300, label: "5 min" },
+  { value: 900, label: "15 min" },
 ];
 
 export type OnboardingDraft = {
@@ -23,7 +29,7 @@ export type OnboardingDraft = {
   organization: { name: string; slug: string };
   project: { name: string; slug: string };
   monitor: { url: string; name: string; intervalSec: number };
-  alerts: { email: string; slackUrl: string };
+  alerts: { email: string; isSlackOn: boolean; slackUrl: string };
   statusPage: { isEnabled: boolean; isCustomized: boolean; title: string; slug: string };
 };
 
@@ -35,7 +41,7 @@ export function emptyDraft(email: string): OnboardingDraft {
     organization: { name: "", slug: "" },
     project: { name: "Production", slug: "production" },
     monitor: { url: "", name: "", intervalSec: 60 },
-    alerts: { email, slackUrl: "" },
+    alerts: { email, isSlackOn: false, slackUrl: "" },
     statusPage: { isEnabled: false, isCustomized: false, title: "", slug: "" },
   };
 }
@@ -70,8 +76,27 @@ export function isIncluded(draft: OnboardingDraft, key: OnboardingStepKey) {
   return !draft.skipped.includes(key);
 }
 
-export function isActive(draft: OnboardingDraft, key: OnboardingStepKey) {
-  return isIncluded(draft, key) && ONBOARDING_STEPS.findIndex((step) => step.key === key) <= draft.furthest;
+export type StepState = "done" | "current" | "skipped" | "upcoming";
+
+export function stepState(draft: OnboardingDraft, key: OnboardingStepKey, currentKey: string | null): StepState {
+  if (key === currentKey) return "current";
+  const index = ONBOARDING_STEPS.findIndex((step) => step.key === key);
+  if (index >= draft.furthest) return "upcoming";
+  return isIncluded(draft, key) && (key !== "status-page" || draft.statusPage.isEnabled) ? "done" : "skipped";
+}
+
+export function firstInvalidStep({ skipped, organization, project, monitor, alerts }: OnboardingDraft) {
+  const checks: [OnboardingStepKey, boolean][] = [
+    ["organization", createOrganizationSchema.safeParse(organization).success],
+    ["project", onboardingProjectSchema.safeParse(project).success],
+    ["monitor", onboardingMonitorSchema.safeParse(monitor).success],
+    ["alerts", onboardingAlertsSchema.safeParse({ ...alerts, isSlackOn: alerts.isSlackOn ? "on" : undefined }).success],
+  ];
+  return checks.find(([key, isValid]) => !isValid && !skipped.includes(key))?.[0] ?? null;
+}
+
+export function withoutSlackUrl(draft: OnboardingDraft): OnboardingDraft {
+  return { ...draft, alerts: { ...draft.alerts, slackUrl: "" } };
 }
 
 export function withStatusPageDefaults(draft: OnboardingDraft): OnboardingDraft {

@@ -10,6 +10,10 @@ import {
   invoicesCsv,
   limitWarning,
   nextChargeCents,
+  nextInvoiceNumber,
+  nextRenewalAt,
+  planGains,
+  testCard,
   planLedger,
   toPaymentMethod,
   usageLevel,
@@ -90,5 +94,32 @@ describe("plan limits", () => {
   it("lists what a Pro org loses when it cancels", () => {
     expect(isOverFreeLimits(pro)).toBe(true);
     expect(downgradeLosses(pro)[0]).toBe("22 monitors over the Free limit are paused, newest first.");
+  });
+});
+
+describe("checkout", () => {
+  it("renews on the last day of a shorter month", () => {
+    const jan31 = new Date(2027, 0, 31, 12).getTime();
+    expect(new Date(nextRenewalAt("monthly", jan31)).toDateString()).toBe("Sun Feb 28 2027");
+    const leapDay = new Date(2028, 1, 29, 12).getTime();
+    expect(new Date(nextRenewalAt("yearly", leapDay)).toDateString()).toBe("Wed Feb 28 2029");
+  });
+
+  it("numbers invoices one after another", () => {
+    const at = new Date(2026, 5, 1).getTime();
+    expect(nextInvoiceNumber([], at)).toBe("INV-2026-1001");
+    const invoice = { id: "i", number: "INV-2025-1041", issuedAt: at, periodStart: at, periodEnd: at, amountCents: 0 };
+    expect(nextInvoiceNumber([{ ...invoice, status: "paid" }], at)).toBe("INV-2026-1042");
+  });
+
+  it("fills in a test card that passes validation", () => {
+    expect(isLuhnValid(testCard().cardNumber)).toBe(true);
+    expect(isFutureExpiry(testCard().expiry)).toBe(true);
+  });
+
+  it("draws Free limits as a share of Pro", () => {
+    const [monitors, checks] = planGains(free);
+    expect(monitors.freePercent).toBe(10);
+    expect(checks).toMatchObject({ free: "60", pro: "120", freePercent: 50 });
   });
 });

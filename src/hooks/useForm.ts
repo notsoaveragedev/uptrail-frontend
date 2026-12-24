@@ -1,5 +1,6 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { z } from "zod";
+import { focusFirstError } from "@/lib/dom";
 
 type UseFormOptions<Schema extends z.ZodType> = {
   schema: Schema;
@@ -20,6 +21,7 @@ export function useForm<Schema extends z.ZodType>({ schema, onSubmit }: UseFormO
     const result = schema.safeParse(Object.fromEntries(new FormData(event.currentTarget)));
     if (!result.success) {
       setFieldErrors(firstErrorPerField(result.error));
+      focusFirstError(event.currentTarget);
       return;
     }
 

@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
-import { nextRenewalAt } from "@/lib/billing";
+import { nextInvoiceNumber, nextRenewalAt } from "@/lib/billing";
 import { findOrganization } from "@/lib/currentOrg";
 import { fakeRequest } from "@/lib/fakeRequest";
 import { PRO_PRICE_CENTS } from "@/lib/plans";
@@ -62,26 +62,38 @@ export function useSaveBilling(orgSlug: string) {
   });
 }
 
+type UpgradeOrder = { cycle: BillingCycle; paymentMethod: PaymentMethod; billingEmail: string; country: string };
+
 export function useUpgradePlan(orgSlug: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ cycle, paymentMethod }: { cycle: BillingCycle; paymentMethod: PaymentMethod }) => {
+    mutationFn: async ({ cycle, paymentMethod, billingEmail, country }: UpgradeOrder) => {
       await fakeRequest(1400);
       const issuedAt = Date.now();
-      const renewsAt = nextRenewalAt(cycle);
+      const renewsAt = nextRenewalAt(cycle, issuedAt);
+      const orgId = findOrganization(orgSlug).id;
+      const earlier = invoicesByOrg[orgId] ?? [];
       const invoice: Invoice = {
         id: `inv_${issuedAt}`,
-        number: `INV-${new Date(issuedAt).getFullYear()}-1002`,
+        number: nextInvoiceNumber(earlier, issuedAt),
         issuedAt,
         periodStart: issuedAt,
         periodEnd: renewsAt,
         amountCents: PRO_PRICE_CENTS[cycle],
         status: "paid",
       };
-      const orgId = findOrganization(orgSlug).id;
-      invoicesByOrg[orgId] = [invoice, ...(invoicesByOrg[orgId] ?? [])];
-      const billing = writeBilling(orgSlug, { plan: "pro", cycle, status: "active", renewsAt, paymentMethod });
+      invoicesByOrg[orgId] = [invoice, ...earlier];
+      const billing = writeBilling(orgSlug, {
+        plan: "pro",
+        cycle,
+        nextCycle: null,
+        status: "active",
+        renewsAt,
+        paymentMethod,
+        billingEmail,
+        address: { ...readBilling(orgSlug).address, country },
+      });
       return { billing, invoice };
     },
     onSuccess: ({ billing }) => {

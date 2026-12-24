@@ -8,8 +8,8 @@ export function isInsideDialog(target: EventTarget | null) {
   return !!(target as HTMLElement | null)?.closest?.("[role=dialog]");
 }
 
-export function focusFirstError() {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus());
+export function focusFirstError(root: ParentNode | null = document.querySelector("main")) {
+  requestAnimationFrame(() => root?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
 }
 
 export function readCssVar(name: string) {

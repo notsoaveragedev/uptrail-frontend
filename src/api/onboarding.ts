@@ -2,15 +2,23 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { newOrganization } from "@/lib/account";
 import { fakeRequest } from "@/lib/fakeRequest";
 import { newId } from "@/lib/ids";
-import { DEFAULT_VALUES } from "@/lib/monitorForm";
+import { DEFAULT_VALUES, type MonitorFormValues } from "@/lib/monitorForm";
 import { isIncluded, type OnboardingDraft } from "@/lib/onboarding";
 import { newProject } from "@/lib/projects";
 import { blankStatusPage } from "@/lib/statusPages";
-import { alertChannelStore } from "@/mocks/alertStore";
+import { monitorRule } from "@/mocks/alertRuleFactory";
+import { alertChannelStore, alertRuleStore } from "@/mocks/alertStore";
 import { createdMonitor } from "@/mocks/monitorFactory";
 import { accountOrgStore, projectStore } from "@/mocks/settingsStore";
 import { statusPageStore } from "@/mocks/statusPageStore";
+import { currentUser } from "@/mocks/workspace";
+import type { AlertChannel } from "@/types/alerts";
 import { addMonitors } from "./monitors";
+
+export async function isStatusSlugFree(slug: string) {
+  await fakeRequest(300);
+  return !statusPageStore.list().some((page) => page.slug === slug);
+}
 
 export function useFinishOnboarding() {
   const queryClient = useQueryClient();
@@ -18,52 +26,55 @@ export function useFinishOnboarding() {
   return useMutation({
     mutationFn: async (draft: OnboardingDraft) => {
       await fakeRequest(900);
-      const orgSlug = draft.organization.slug;
+      const { organization, statusPage } = draft;
       const project = newProject({ ...draft.project, description: "", tags: [] });
-      const monitors = isIncluded(draft, "monitor")
-        ? [
-            createdMonitor({
-              ...DEFAULT_VALUES,
-              name: draft.monitor.name,
-              url: draft.monitor.url,
-              intervalSec: draft.monitor.intervalSec,
-              project: project.slug,
-            }),
-          ]
-        : [];
-      accountOrgStore.upsert(newOrganization(draft.organization.name, orgSlug));
+      const channels = newChannels(draft);
+      const values = monitorValues(draft);
+      const monitors = isIncluded(draft, "monitor") ? [createdMonitor(values)] : [];
+
+      accountOrgStore.upsert(newOrganization(organization.name, organization.slug));
       projectStore.upsert(project);
-      if (monitors.length) await addMonitors(queryClient, orgSlug, monitors);
-      if (isIncluded(draft, "alerts")) {
-        alertChannelStore.upsert({
-          id: newId("ch"),
-          type: "email",
-          name: "Team email",
-          target: draft.alerts.email,
-          verified: true,
-          lastTestAt: null,
-        });
+      channels.forEach((channel) => alertChannelStore.upsert(channel));
+      if (monitors.length) await addMonitors(queryClient, organization.slug, monitors);
+      if (monitors.length && channels.length) {
+        const channelIds = channels.map((channel) => channel.id);
+        alertRuleStore.upsert({ ...monitorRule(monitors[0], values, null), channelIds });
       }
-      if (isIncluded(draft, "alerts") && draft.alerts.slackUrl) {
-        alertChannelStore.upsert({
-          id: newId("ch"),
-          type: "slack",
-          name: "Slack alerts",
-          target: draft.alerts.slackUrl,
-          verified: false,
-          lastTestAt: null,
-        });
-      }
-      if (draft.statusPage.isEnabled) {
-        statusPageStore.upsert(
-          blankStatusPage(
-            { project: project.slug, title: draft.statusPage.title, slug: draft.statusPage.slug },
-            monitors,
-          ),
-        );
-      }
+      if (statusPage.isEnabled)
+        statusPageStore.upsert(blankStatusPage({ ...statusPage, project: project.slug }, monitors));
       await queryClient.invalidateQueries();
-      return orgSlug;
     },
   });
+}
+
+function monitorValues(draft: OnboardingDraft): MonitorFormValues {
+  return {
+    ...DEFAULT_VALUES,
+    ...draft.monitor,
+    project: draft.project.slug,
+    createAlertRule: isIncluded(draft, "alerts"),
+    channels: draft.alerts.isSlackOn ? ["email", "slack"] : ["email"],
+  };
+}
+
+function newChannels(draft: OnboardingDraft): AlertChannel[] {
+  if (!isIncluded(draft, "alerts")) return [];
+  const { email, isSlackOn, slackUrl } = draft.alerts;
+  const emailChannel: AlertChannel = {
+    id: newId("ch"),
+    type: "email",
+    name: "Team email",
+    target: email,
+    verified: email === currentUser.email,
+    lastTestAt: null,
+  };
+  const slackChannel: AlertChannel = {
+    id: newId("ch"),
+    type: "slack",
+    name: "Slack alerts",
+    target: slackUrl,
+    verified: false,
+    lastTestAt: null,
+  };
+  return isSlackOn ? [emailChannel, slackChannel] : [emailChannel];
 }

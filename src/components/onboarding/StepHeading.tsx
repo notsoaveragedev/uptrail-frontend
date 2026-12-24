@@ -1,13 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
-type StepHeadingProps = {
-  route: string;
-  title: string;
-  description?: ReactNode;
-  autoFocus?: boolean;
-};
+type StepHeadingProps = { id?: string; title: string; description: ReactNode; autoFocus?: boolean };
 
-export function StepHeading({ route, title, description, autoFocus = true }: StepHeadingProps) {
+export function StepHeading({ id, title, description, autoFocus = false }: StepHeadingProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -15,14 +10,11 @@ export function StepHeading({ route, title, description, autoFocus = true }: Ste
   }, [autoFocus]);
 
   return (
-    <header className="mb-8">
-      <p aria-hidden className="font-mono text-xs text-subtle">
-        {route}
-      </p>
-      <h1 ref={titleRef} tabIndex={-1} className="mt-3 text-lg font-medium tracking-tight outline-none">
+    <header className="border-b border-line px-4 py-5 md:px-6 md:py-6">
+      <h1 id={id} ref={titleRef} tabIndex={-1} className="display text-title text-balance text-ink outline-none">
         {title}
       </h1>
-      {description && <p className="mt-1.5 text-muted">{description}</p>}
+      <p className="mt-1.5 text-pretty text-muted">{description}</p>
     </header>
   );
 }

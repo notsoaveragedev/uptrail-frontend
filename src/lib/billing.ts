@@ -74,6 +74,57 @@ export function downgradeLosses(billing: OrgBilling) {
   ];
 }
 
+export type PlanGain = {
+  label: string;
+  free: string;
+  pro: string;
+  freePercent: number;
+  usedPercent: number | null;
+  note: string;
+};
+
+const CHECK_HOUR_SEC = 3600;
+const UNLIMITED_SCALE = 5;
+
+export function planGains({ usage }: OrgBilling): PlanGain[] {
+  const { free, pro } = PLAN_LIMITS;
+  const membersScale = Math.max(free.members, usage.members) * UNLIMITED_SCALE;
+  return [
+    {
+      label: "Monitors",
+      free: String(free.monitors),
+      pro: String(pro.monitors),
+      freePercent: (free.monitors / pro.monitors) * 100,
+      usedPercent: Math.min(100, (usage.monitors / pro.monitors) * 100),
+      note: `You use ${usage.monitors}`,
+    },
+    {
+      label: "Checks an hour",
+      free: String(CHECK_HOUR_SEC / free.minIntervalSec),
+      pro: String(CHECK_HOUR_SEC / pro.minIntervalSec),
+      freePercent: (pro.minIntervalSec / free.minIntervalSec) * 100,
+      usedPercent: null,
+      note: `One every ${pro.minIntervalSec} seconds, per monitor`,
+    },
+    {
+      label: "Check history",
+      free: historyText(free.historyDays),
+      pro: historyText(pro.historyDays),
+      freePercent: (free.historyDays / pro.historyDays) * 100,
+      usedPercent: null,
+      note: "Compare this month with last year",
+    },
+    {
+      label: "Members",
+      free: String(free.members),
+      pro: "Unlimited",
+      freePercent: (free.members / membersScale) * 100,
+      usedPercent: (usage.members / membersScale) * 100,
+      note: `You have ${usage.members}`,
+    },
+  ];
+}
+
 export function nextChargeCents(billing: OrgBilling) {
   return PRO_PRICE_CENTS[billing.nextCycle ?? billing.cycle ?? "monthly"];
 }
@@ -148,11 +199,29 @@ export function sortInvoices(invoices: Invoice[]) {
 
 const DECLINED_TEST_CARD = "4000000000000002";
 
-export function nextRenewalAt(cycle: BillingCycle) {
-  const date = new Date();
-  if (cycle === "yearly") date.setFullYear(date.getFullYear() + 1);
-  else date.setMonth(date.getMonth() + 1);
+export function nextRenewalAt(cycle: BillingCycle, from = Date.now()) {
+  const date = new Date(from);
+  const day = date.getDate();
+  date.setMonth(date.getMonth() + (cycle === "yearly" ? 12 : 1));
+  if (date.getDate() !== day) date.setDate(0);
   return date.getTime();
+}
+
+const FIRST_INVOICE = 1001;
+
+export function nextInvoiceNumber(invoices: Invoice[], issuedAt: number) {
+  const numbers = invoices.map((invoice) => Number(invoice.number.split("-").at(-1)));
+  const next = numbers.length > 0 ? Math.max(...numbers) + 1 : FIRST_INVOICE;
+  return `INV-${new Date(issuedAt).getFullYear()}-${String(next).padStart(4, "0")}`;
+}
+
+export type CardValues = { cardNumber: string; expiry: string; cvc: string; cardName: string };
+
+export const EMPTY_CARD: CardValues = { cardNumber: "", expiry: "", cvc: "", cardName: "" };
+
+export function testCard(): CardValues {
+  const year = String(new Date().getFullYear() + 2).slice(-2);
+  return { cardNumber: "4242 4242 4242 4242", expiry: `12/${year}`, cvc: "123", cardName: "Test Card" };
 }
 
 function digitsOnly(value: string) {
