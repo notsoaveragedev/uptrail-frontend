@@ -27,6 +27,10 @@ export function formatInZone(timestamp: number, timeZone: string, withDate = fal
   }).format(timestamp);
 }
 
+export function hourInZone(timestamp: number, timeZone: string) {
+  return Number(formatInZone(timestamp, timeZone).slice(0, 2));
+}
+
 export function zoneCity(timeZone: string) {
   return timeZone.split("/").at(-1)!.replaceAll("_", " ");
 }

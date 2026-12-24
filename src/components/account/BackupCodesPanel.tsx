@@ -1,5 +1,5 @@
 import { Button, Checkbox } from "antd";
-import { LuCopy, LuDownload, LuPrinter } from "react-icons/lu";
+import { LuCopy, LuDownload } from "react-icons/lu";
 import { useCopy } from "@/hooks/useCopy";
 import { downloadBlob } from "@/lib/download";
 
@@ -18,7 +18,7 @@ export function BackupCodesPanel({ codes, isSaved, onSavedChange }: BackupCodesP
       <ol className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-md border border-line bg-panel p-4 font-mono text-sm">
         {codes.map((code, index) => (
           <li key={code} className="flex gap-3">
-            <span className="w-4 text-right text-xs text-faint">{index + 1}</span>
+            <span className="w-4 text-right text-xs text-subtle">{index + 1}</span>
             <span className="text-ink">{code}</span>
           </li>
         ))}
@@ -33,9 +33,6 @@ export function BackupCodesPanel({ codes, isSaved, onSavedChange }: BackupCodesP
           onClick={() => downloadBlob(new Blob([text], { type: "text/plain" }), "uptrail-backup-codes.txt")}
         >
           Download .txt
-        </Button>
-        <Button size="small" icon={<LuPrinter />} onClick={() => window.print()}>
-          Print
         </Button>
       </div>
       <Checkbox checked={isSaved} onChange={(event) => onSavedChange(event.target.checked)}>

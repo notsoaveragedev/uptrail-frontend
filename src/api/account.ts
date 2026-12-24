@@ -1,7 +1,11 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fakeRequest } from "@/lib/fakeRequest";
+import { initials } from "@/lib/people";
 import { ACCOUNT, NOTIFICATION_PREFERENCES, SECURITY } from "@/mocks/account";
+import { memberStore } from "@/mocks/orgStores";
 import { accountOrgStore, sessionStore } from "@/mocks/settingsStore";
+import { CURRENT_MEMBER_ID } from "@/mocks/team";
+import { currentUser } from "@/mocks/workspace";
 import type { Account, AccountOrganization, NotificationPreference, SecurityState } from "@/types/account";
 import { useRemoveMutation, useUpsertMutation } from "./optimistic";
 
@@ -69,9 +73,22 @@ function useSaveValue<Value>(queryKey: readonly string[], write: (value: Value) 
 }
 
 export function useSaveAccount() {
+  const queryClient = useQueryClient();
   return useSaveValue<Account>(ACCOUNT_KEY, (value) => {
-    account = value;
+    writeAccount(value);
+    queryClient.invalidateQueries({ queryKey: ["members"] });
   });
+}
+
+function writeAccount(next: Account) {
+  account = next;
+  const { name, email } = next;
+  Object.assign(currentUser, { name, email, initials: initials(name) });
+  for (const org of accountOrgStore.list()) {
+    const store = memberStore(org.slug);
+    const member = store.get(CURRENT_MEMBER_ID);
+    if (member) store.upsert({ ...member, name, email });
+  }
 }
 
 export function useSaveSecurity() {
@@ -119,7 +136,7 @@ export function emailConfirmQuery(token: string) {
       if (failure)
         return { ok: false, reason: failure, email: failure === "already_confirmed" ? nextEmail : account.email };
       const previousEmail = account.email;
-      account = { ...account, email: nextEmail, pendingEmail: null };
+      writeAccount({ ...account, email: nextEmail, pendingEmail: null });
       return { ok: true, email: nextEmail, previousEmail };
     },
     staleTime: Infinity,

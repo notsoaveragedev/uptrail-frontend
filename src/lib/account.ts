@@ -4,6 +4,11 @@ import { newId } from "./ids";
 import { OWNER_ROLE_ID } from "./members";
 import { initials } from "./people";
 
+export const SESSION_MAX_DAYS = 14;
+
+export const ORGANIZATION_GRID =
+  "md:grid-cols-[minmax(0,1fr)_5rem_17rem_2rem] lg:grid-cols-[minmax(0,1fr)_7rem_20rem_2rem]";
+
 export const LOW_BACKUP_CODES = 3;
 
 export const BACKUP_CODE_COUNT = 10;
@@ -25,6 +30,23 @@ export function canLeaveOrganization(org: AccountOrganization): PermissionCheck 
 
 export function deviceLabel(session: AuthSession) {
   return `${session.browser.split(" ")[0]} on ${session.os.split(" ")[0]}`;
+}
+
+export function isUnusualLocation(session: AuthSession, sessions: AuthSession[]) {
+  const current = sessions.find((item) => item.isCurrent);
+  return current !== undefined && countryOf(session) !== countryOf(current);
+}
+
+function countryOf(session: AuthSession) {
+  return session.location.split(", ").at(-1);
+}
+
+export function signInSummary(security: SecurityState) {
+  const count = security.connected.length + (security.hasPassword ? 1 : 0);
+  if (security.twoFactorEnabledAt) return "Every way in also asks for a code from your phone.";
+  return count === 1
+    ? "This alone is enough to get into your account."
+    : "Any one of these alone is enough to get into your account.";
 }
 
 export function backupCodeFill(remaining: number) {

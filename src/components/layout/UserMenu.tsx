@@ -1,13 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
 import { Dropdown } from "antd";
 import { LuCircleUser, LuEllipsisVertical, LuKeyboard, LuLogOut } from "react-icons/lu";
 import { useNavigate } from "react-router";
+import { accountQuery } from "@/api/account";
+import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { useLogOut } from "@/hooks/useLogOut";
 import { paths } from "@/lib/paths";
-import { currentUser } from "@/mocks/workspace";
 
 export function UserMenu({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   const navigate = useNavigate();
   const logOut = useLogOut();
+  const { data: account } = useQuery(accountQuery);
 
   const items = [
     { key: "account", icon: <LuCircleUser />, label: "Account settings", onClick: () => navigate(paths.account()) },
@@ -37,12 +40,10 @@ export function UserMenu({ onShowShortcuts }: { onShowShortcuts: () => void }) {
         aria-label="Account menu"
         className="flex w-full cursor-pointer items-center gap-2.5 rounded-md p-2 text-left hover:bg-hover"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-hover text-xs font-medium">
-          {currentUser.initials}
-        </span>
+        <PersonAvatar name={account?.name ?? " "} src={account?.avatarUrl} size="default" hasTooltip={false} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{currentUser.name}</span>
-          <span className="truncate text-xs text-subtle">{currentUser.email}</span>
+          <span className="truncate font-medium">{account?.name ?? "\u00a0"}</span>
+          <span className="truncate text-xs text-subtle">{account?.email ?? "\u00a0"}</span>
         </span>
         <LuEllipsisVertical className="size-4 text-subtle" />
       </button>

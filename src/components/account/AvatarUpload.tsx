@@ -42,7 +42,7 @@ export function AvatarUpload({ name, avatarUrl, onChange }: AvatarUploadProps) {
           )}
         </div>
         {progress === null ? (
-          <span className="text-xs text-subtle">PNG, JPG or WebP · 2 MB · cropped to a circle</span>
+          <span className="text-xs text-muted">PNG, JPG or WebP up to 2 MB</span>
         ) : (
           <Progress percent={progress} size="small" showInfo={false} className="m-0 w-40" />
         )}

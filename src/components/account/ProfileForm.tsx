@@ -1,36 +1,37 @@
 import { Alert, Button, Segmented } from "antd";
-import { useState, type ReactNode } from "react";
-import { LuMonitor, LuMoon, LuSun } from "react-icons/lu";
+import { useState } from "react";
 import { useSaveAccount } from "@/api/account";
-import { SettingsSection } from "@/components/settings/SettingsSection";
+import { SettingsFrame } from "@/components/settings/SettingsFrame";
+import { SettingsRow } from "@/components/settings/SettingsRow";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { useForm } from "@/hooks/useForm";
 import { useLazyDisclosure } from "@/hooks/useLazyDisclosure";
-import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/hooks/useToast";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { plural } from "@/lib/format";
 import { profileSchema } from "@/lib/schemas";
-import { formatInZone, localTimezone, offsetLabel, timezoneOptions } from "@/lib/timezones";
+import { localTimezone, timezoneOptions } from "@/lib/timezones";
 import { useThemeMode, type ThemePreference } from "@/theme/ThemeContext";
 import type { Account } from "@/types/account";
 import { AvatarUpload } from "./AvatarUpload";
 import { ChangeEmailModal } from "./ChangeEmailModal";
+import { DayRuler } from "./DayRuler";
+import { EmailRow } from "./EmailRow";
+import { ThemePreview } from "./ThemePreview";
 
 const FORM_ID = "profile";
 
-const THEME_OPTIONS: { value: ThemePreference; label: string; icon: ReactNode }[] = [
-  { value: "light", label: "Light", icon: <LuSun /> },
-  { value: "dark", label: "Dark", icon: <LuMoon /> },
-  { value: "system", label: "System", icon: <LuMonitor /> },
+const THEMES: { value: ThemePreference; label: string }[] = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "Match system" },
 ];
 
 export function ProfileForm({ account }: { account: Account }) {
   const toast = useToast();
   const save = useSaveAccount();
-  const now = useNow(30_000);
   const emailModal = useLazyDisclosure();
   const { preference, setPreference } = useThemeMode();
   const [name, setName] = useState(account.name);
@@ -42,7 +43,7 @@ export function ProfileForm({ account }: { account: Account }) {
     description: "Your changes to your profile haven't been saved.",
   });
 
-  const { formProps, fieldErrors, isPending } = useForm({
+  const { formProps, fieldErrors, setFieldErrors, formError, isPending } = useForm({
     schema: profileSchema,
     onSubmit: async (values) => {
       await save.mutateAsync({ ...account, ...values });
@@ -54,90 +55,69 @@ export function ProfileForm({ account }: { account: Account }) {
   function discard() {
     setName(account.name);
     setTimezone(account.timezone);
+    setFieldErrors({});
+  }
+
+  function changePhoto(avatarUrl: string | null) {
+    save.mutate({ ...account, avatarUrl });
+    if (avatarUrl) return;
+    toast.success("Photo removed", undefined, { label: "Undo", onClick: () => save.mutate(account) });
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <form id={FORM_ID} {...formProps} className="flex flex-col">
-        <SettingsSection title="Photo" description="Shown on incidents, comments and the audit log.">
-          <AvatarUpload
-            name={account.name}
-            avatarUrl={account.avatarUrl}
-            onChange={(avatarUrl) => save.mutate({ ...account, avatarUrl })}
-          />
-        </SettingsSection>
-        <SettingsSection title="Name" description="How teammates see you across Uptrail.">
-          <CustomInput
-            aria-label="Name"
-            name="name"
-            autoComplete="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            error={fieldErrors.name}
-          />
-        </SettingsSection>
-        <SettingsSection title="Email" description="Used to sign in and for alert emails.">
-          <CustomInput
-            aria-label="Email"
-            value={account.email}
-            readOnly
-            suffix={<span className="text-xs text-up">Verified</span>}
-          />
-          <div>
-            <Button size="small" onClick={emailModal.open}>
-              Change email
-            </Button>
-          </div>
-          {account.pendingEmail && (
-            <Alert
-              type="info"
-              showIcon
-              title={`Verify ${account.pendingEmail}`}
-              description={`We sent a link. Until then you sign in with ${account.email}.`}
-              action={
-                <div className="flex flex-col gap-1">
-                  <Button size="small" onClick={() => toast.success("Link resent", account.pendingEmail ?? "")}>
-                    Resend
-                  </Button>
-                  <Button size="small" type="text" onClick={() => save.mutate({ ...account, pendingEmail: null })}>
-                    Cancel change
-                  </Button>
-                </div>
-              }
+    <div className="flex flex-col gap-4">
+      {formError && <Alert type="error" showIcon title={formError} />}
+      <SettingsFrame title="Profile">
+        <form id={FORM_ID} {...formProps} className="divide-y divide-line">
+          <SettingsRow title="Photo" description="Shown in the sidebar and your account menu.">
+            <AvatarUpload name={account.name} avatarUrl={account.avatarUrl} onChange={changePhoto} />
+          </SettingsRow>
+          <SettingsRow title="Name" description="How teammates see you across Uptrail.">
+            <CustomInput
+              aria-label="Name"
+              name="name"
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              error={fieldErrors.name}
             />
-          )}
-        </SettingsSection>
-        <SettingsSection title="Timezone" description="Times in the app and in emails use this.">
-          <input type="hidden" name="timezone" value={timezone} />
-          <CustomSelect
-            aria-label="Timezone"
-            showSearch
-            optionFilterProp="label"
-            value={timezone}
-            onChange={setTimezone}
-            options={timezoneOptions()}
-            labelAction={
-              <Button type="text" size="small" onClick={() => setTimezone(localTimezone())}>
-                Detect
-              </Button>
-            }
-            hint={
-              <span>
-                Now <span className="font-mono text-ink">{formatInZone(now, timezone)}</span> · {offsetLabel(timezone)}
-              </span>
-            }
-          />
-        </SettingsSection>
-        <SettingsSection title="Theme" description="Applies right away on this device.">
-          <Segmented
-            aria-label="Theme"
-            value={preference}
-            onChange={setPreference}
-            options={THEME_OPTIONS}
-            className="w-fit"
-          />
-        </SettingsSection>
-      </form>
+          </SettingsRow>
+          <EmailRow account={account} onChange={emailModal.open} />
+          <SettingsRow title="Timezone" description="Used for the times in your emails and reports.">
+            <input type="hidden" name="timezone" value={timezone} />
+            <div className="flex flex-col gap-4">
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <CustomSelect
+                    aria-label="Timezone"
+                    showSearch
+                    optionFilterProp="label"
+                    value={timezone}
+                    onChange={setTimezone}
+                    options={timezoneOptions()}
+                  />
+                </div>
+                <Button size="large" onClick={() => setTimezone(localTimezone())}>
+                  Detect
+                </Button>
+              </div>
+              <DayRuler timezone={timezone} />
+            </div>
+          </SettingsRow>
+          <SettingsRow title="Theme" description="Applies right away, on this device only.">
+            <Segmented
+              block
+              aria-label="Theme"
+              value={preference}
+              onChange={setPreference}
+              options={THEMES.map(({ value, label }) => ({
+                value,
+                label: <ThemePreview preference={value} label={label} />,
+              }))}
+            />
+          </SettingsRow>
+        </form>
+      </SettingsFrame>
       <SaveBar
         isVisible={changes > 0}
         summary={plural(changes, "unsaved change")}
@@ -145,6 +125,7 @@ export function ProfileForm({ account }: { account: Account }) {
         isSaving={isPending}
         onDiscard={discard}
       />
+      {/* Outside the form: a submit inside the modal would bubble up and save the profile too. */}
       {emailModal.hasOpened && (
         <ChangeEmailModal account={account} open={emailModal.isOpen} onClose={emailModal.close} />
       )}

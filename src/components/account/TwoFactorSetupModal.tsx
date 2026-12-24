@@ -83,7 +83,7 @@ export function TwoFactorSetupModal({ open, email, onClose, onEnabled }: TwoFact
 function ScanStep({ secret, email, onNext }: { secret: string; email: string; onNext: () => void }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-5">
+      <div className="flex items-start gap-5 max-sm:flex-col">
         <div className="rounded-lg border border-line p-2" style={{ backgroundColor: palettes.light.card }}>
           <QRCode
             value={totpUri(secret, email)}

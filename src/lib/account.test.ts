@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_ORGANIZATIONS, NOTIFICATION_PREFERENCES, SECURITY } from "@/mocks/account";
+import { ACCOUNT_ORGANIZATIONS, NOTIFICATION_PREFERENCES, SECURITY, SESSIONS } from "@/mocks/account";
 import {
   backupCodeFill,
   canLeaveOrganization,
   canUnlinkProvider,
   generateBackupCodes,
   generateTotpSecret,
+  isUnusualLocation,
   needsSecurityAttention,
+  signInSummary,
 } from "./account";
-import { applyPreset, countPreferenceChanges, matchingPreset } from "./notifications";
+import { DAY_MS } from "./dates";
+import {
+  applyPreset,
+  countPreferenceChanges,
+  isDelivered,
+  matchingPreset,
+  notificationsInWindow,
+  replayWindow,
+} from "./notifications";
 
 describe("account rules", () => {
   it("blocks unlinking the last sign-in method", () => {
@@ -46,5 +56,39 @@ describe("notification preferences", () => {
     expect(matchingPreset(critical)).toBe("critical");
     expect(critical.find((item) => item.type === "monitor_up")).toMatchObject({ inApp: false, email: false });
     expect(countPreferenceChanges(NOTIFICATION_PREFERENCES, critical)).toBeGreaterThan(0);
+  });
+});
+
+describe("sign-in and sessions", () => {
+  it("says whether one step is enough to get in", () => {
+    expect(signInSummary(SECURITY)).toMatch(/^Any one/);
+    expect(signInSummary({ ...SECURITY, connected: [] })).toMatch(/^This alone/);
+    expect(signInSummary({ ...SECURITY, twoFactorEnabledAt: 1 })).toMatch(/^Every way/);
+  });
+
+  it("flags sessions from another country than this device", () => {
+    const unusual = SESSIONS.filter((session) => isUnusualLocation(session, SESSIONS));
+    expect(unusual.map((session) => session.id)).toEqual(["ses_hotel"]);
+  });
+});
+
+describe("notification replay", () => {
+  const event = { id: "n", type: "monitor_down", title: "", detail: "", project: "shopnest", href: null } as const;
+  const down = { ...event, at: 0, isUnread: false };
+
+  it("follows the channel and the project filter", () => {
+    const only = (patch: object) => [
+      { type: "monitor_down" as const, inApp: true, email: false, projects: [], ...patch },
+    ];
+    expect(isDelivered(down, only({}), "inApp")).toBe(true);
+    expect(isDelivered(down, only({}), "email")).toBe(false);
+    expect(isDelivered(down, only({ projects: ["bluepeak"] }), "inApp")).toBe(false);
+    expect(isDelivered(down, only({ projects: ["shopnest"] }), "inApp")).toBe(true);
+  });
+
+  it("keeps only the last 7 days", () => {
+    const now = 10 * DAY_MS;
+    const items = [2, 4, 9].map((day) => ({ ...down, at: day * DAY_MS }));
+    expect(notificationsInWindow(items, replayWindow(now))).toHaveLength(2);
   });
 });

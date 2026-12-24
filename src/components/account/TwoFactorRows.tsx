@@ -1,7 +1,7 @@
 import { Button, Modal } from "antd";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSaveSecurity } from "@/api/account";
-import { StatusBadge } from "@/components/monitors/StatusBadge";
+import { ActionRow } from "@/components/settings/SettingsRow";
 import { TickMeter } from "@/components/ui/TickMeter";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useLazyDisclosure } from "@/hooks/useLazyDisclosure";
@@ -14,9 +14,9 @@ import { BackupCodesPanel } from "./BackupCodesPanel";
 
 const TwoFactorSetupModal = lazyComponent(() => import("./TwoFactorSetupModal"), "TwoFactorSetupModal");
 
-type TwoFactorSectionProps = { security: SecurityState; email: string };
+type TwoFactorRowsProps = { security: SecurityState; email: string };
 
-export function TwoFactorSection({ security, email }: TwoFactorSectionProps) {
+export function TwoFactorRows({ security, email }: TwoFactorRowsProps) {
   const toast = useToast();
   const confirm = useConfirm();
   const save = useSaveSecurity();
@@ -41,33 +41,30 @@ export function TwoFactorSection({ security, email }: TwoFactorSectionProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4 rounded-md border border-line px-3 py-2.5">
-        <span className="flex flex-col items-start gap-1">
-          {security.twoFactorEnabledAt ? (
-            <>
-              <StatusBadge status="up" label="On" />
-              <span className="text-xs text-subtle">Since {formatDay(security.twoFactorEnabledAt)}</span>
-            </>
+    <div className="divide-y divide-line border-t border-line">
+      <ActionRow
+        title={`Two-factor authentication is ${security.twoFactorEnabledAt ? "on" : "off"}`}
+        description={
+          security.twoFactorEnabledAt
+            ? `On since ${formatDay(security.twoFactorEnabledAt)}. You enter a code from your app after signing in.`
+            : "Turn it on so a stolen password isn't enough. You need an authenticator app."
+        }
+        action={
+          security.twoFactorEnabledAt ? (
+            <Button onClick={disable}>Turn off</Button>
           ) : (
-            <>
-              <StatusBadge status="paused" label="Off" />
-              <span className="text-xs text-subtle">Protect your account with an authenticator app.</span>
-            </>
-          )}
-        </span>
-        {security.twoFactorEnabledAt ? (
-          <Button onClick={disable}>Turn off</Button>
-        ) : (
-          <Button type="primary" onClick={setup.open}>
-            Turn on 2FA
-          </Button>
-        )}
-      </div>
+            <Button type="primary" onClick={setup.open}>
+              Turn on 2FA
+            </Button>
+          )
+        }
+      />
       {security.twoFactorEnabledAt && <BackupCodesRow security={security} />}
-      {setup.hasOpened && (
-        <TwoFactorSetupModal open={setup.isOpen} email={email} onClose={setup.close} onEnabled={enable} />
-      )}
+      <Suspense fallback={null}>
+        {setup.hasOpened && (
+          <TwoFactorSetupModal open={setup.isOpen} email={email} onClose={setup.close} onEnabled={enable} />
+        )}
+      </Suspense>
     </div>
   );
 }
@@ -95,22 +92,22 @@ function BackupCodesRow({ security }: { security: SecurityState }) {
   }
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-md border border-line px-3 py-2.5">
-      <span className="flex flex-col gap-1.5">
-        <span className="font-medium text-ink">Backup codes</span>
-        <span className="flex items-center gap-2.5">
-          <TickMeter
-            value={remaining}
-            total={BACKUP_CODE_COUNT}
-            fillClassName={backupCodeFill(remaining)}
-            label="Backup codes left"
-          />
-          <span className="font-mono text-xs text-muted">
-            {remaining} of {BACKUP_CODE_COUNT} left
+    <>
+      <ActionRow
+        title="Backup codes"
+        description={
+          <span className="flex items-center gap-2.5">
+            <TickMeter
+              value={remaining}
+              total={BACKUP_CODE_COUNT}
+              fillClassName={backupCodeFill(remaining)}
+              label={`${remaining} of ${BACKUP_CODE_COUNT} backup codes left`}
+            />
+            {remaining} of {BACKUP_CODE_COUNT} left, for when you don't have your phone
           </span>
-        </span>
-      </span>
-      <Button onClick={regenerate}>Regenerate</Button>
+        }
+        action={<Button onClick={regenerate}>Generate new codes</Button>}
+      />
       <Modal
         open={codes !== null}
         title="Your new backup codes"
@@ -132,6 +129,6 @@ function BackupCodesRow({ security }: { security: SecurityState }) {
       >
         {codes && <BackupCodesPanel codes={codes} isSaved={isSaved} onSavedChange={setIsSaved} />}
       </Modal>
-    </div>
+    </>
   );
 }

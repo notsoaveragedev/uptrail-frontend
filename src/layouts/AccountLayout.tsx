@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Dropdown } from "antd";
+import { Dropdown, Tabs } from "antd";
 import { LuArrowLeft, LuLogOut } from "react-icons/lu";
-import { Link, Navigate, Outlet } from "react-router";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { accountOrganizationsQuery, accountQuery, securityQuery } from "@/api/account";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
 import { Logo } from "@/components/Logo";
-import { SubNavLink } from "@/components/layout/SubNavLink";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { MetaList } from "@/components/ui/MetaList";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,34 +14,48 @@ import { useLogOut } from "@/hooks/useLogOut";
 import { needsSecurityAttention } from "@/lib/account";
 import { ACCOUNT_NAV } from "@/lib/accountNav";
 import { plural } from "@/lib/format";
-import { lastOrg } from "@/lib/currentOrg";
-import { paths } from "@/lib/paths";
+import { hasOrganization, lastOrg } from "@/lib/currentOrg";
+import { ONBOARDING_PATH, paths } from "@/lib/paths";
+import type { Account } from "@/types/account";
 
 export function AccountLayout() {
+  return hasOrganization() ? <AccountShell /> : <Navigate to={ONBOARDING_PATH} replace />;
+}
+
+function AccountShell() {
   const org = lastOrg();
   const { data: account } = useQuery(accountQuery);
   const { data: security } = useQuery(securityQuery);
   const { data: organizations } = useQuery(accountOrganizationsQuery);
+
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const activeTab = ACCOUNT_NAV.find((item) => pathname.includes(`/account/${item.key}`));
+  const isAtRisk = security !== undefined && needsSecurityAttention(security);
 
   useRouteFocus();
 
   return (
     <div className="flex h-dvh flex-col bg-canvas">
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-panel px-4 lg:px-8">
-        <Link to={paths.overview(org.slug)} aria-label={`${org.name} overview`} className="rounded-md">
+        <Link
+          to={paths.overview(org.slug)}
+          aria-label={`${org.name} overview`}
+          className="shrink-0 rounded-md max-sm:hidden"
+        >
           <Logo />
         </Link>
-        <Link to={paths.overview(org.slug)} className="flex items-center gap-1.5 text-muted hover:text-ink">
-          <LuArrowLeft aria-hidden className="size-4" />
-          Back to {org.name}
+        <Link to={paths.overview(org.slug)} className="flex min-w-0 items-center gap-1.5 text-muted hover:text-ink">
+          <LuArrowLeft aria-hidden className="size-4 shrink-0" />
+          <span className="truncate">Back to {org.name}</span>
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <AccountMenu name={account?.name ?? null} />
+          <AccountMenu account={account} />
         </div>
       </header>
       <main className="relative flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 lg:px-8">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 lg:px-8">
           <PageHeader
             title="Account"
             meta={
@@ -60,45 +73,35 @@ export function AccountLayout() {
               )
             }
           />
-          <div className="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
-            <nav
-              aria-label="Account"
-              className="-mx-4 flex gap-1 overflow-x-auto px-4 lg:sticky lg:top-0 lg:mx-0 lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:px-0"
-            >
-              {ACCOUNT_NAV.map((item) => (
-                <SubNavLink
-                  key={item.key}
-                  to={paths.account(item.key)}
-                  label={item.label}
-                  icon={item.icon}
-                  badge={
-                    item.key === "security" &&
-                    security &&
-                    needsSecurityAttention(security) && (
-                      <span
-                        title="2FA is off or backup codes are running low"
-                        className="size-1.5 rounded-full bg-degraded"
-                      >
-                        <span className="sr-only">Needs attention</span>
-                      </span>
-                    )
-                  }
-                />
-              ))}
-            </nav>
-            <div className="flex min-w-0 flex-col gap-5">
-              <SectionErrorBoundary>
-                <Outlet />
-              </SectionErrorBoundary>
-            </div>
-          </div>
+          <Tabs
+            activeKey={activeTab?.key}
+            onChange={(key) => navigate(paths.account(key))}
+            items={ACCOUNT_NAV.map(({ key, label }) => ({
+              key,
+              label: key === "security" && isAtRisk ? <AttentionLabel label={label} /> : label,
+            }))}
+            className="-mb-4"
+          />
+          <SectionErrorBoundary key={pathname}>
+            <Outlet />
+          </SectionErrorBoundary>
         </div>
       </main>
     </div>
   );
 }
 
-function AccountMenu({ name }: { name: string | null }) {
+function AttentionLabel({ label }: { label: string }) {
+  return (
+    <span title="2FA is off or backup codes are running low" className="flex items-center gap-1.5">
+      {label}
+      <span aria-hidden className="size-1.5 rounded-full bg-degraded" />
+      <span className="sr-only">Needs attention</span>
+    </span>
+  );
+}
+
+function AccountMenu({ account }: { account: Account | undefined }) {
   const logOut = useLogOut();
 
   return (
@@ -108,7 +111,7 @@ function AccountMenu({ name }: { name: string | null }) {
       menu={{ items: [{ key: "logout", icon: <LuLogOut />, label: "Log out", danger: true, onClick: logOut }] }}
     >
       <button type="button" aria-label="Account menu" className="cursor-pointer rounded-full">
-        <PersonAvatar name={name} size="default" hasTooltip={false} />
+        <PersonAvatar name={account?.name ?? null} src={account?.avatarUrl} size="default" hasTooltip={false} />
       </button>
     </Dropdown>
   );

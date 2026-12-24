@@ -12,6 +12,10 @@ export function isKnownOrganization(orgSlug: string) {
   return accountOrgStore.list().some((org) => org.slug === orgSlug);
 }
 
+export function hasOrganization() {
+  return accountOrgStore.list().length > 0;
+}
+
 export function rememberOrg(orgSlug: string) {
   writeJson(LAST_ORG_KEY, orgSlug);
 }

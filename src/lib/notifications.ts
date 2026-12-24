@@ -13,6 +13,8 @@ import type { NotificationPreference } from "@/types/account";
 import type { AppNotification, NotificationType } from "@/types/workspace";
 import { paths } from "./paths";
 import { readList } from "./searchParams";
+import { DAY_MS } from "./dates";
+import type { TimeWindow } from "./incidentLane";
 import type { Tone } from "./status";
 import { matchesAny, matchesText } from "./list";
 
@@ -88,6 +90,35 @@ const CRITICAL: NotificationType[] = [
   "ssl_expiring",
   "role_changed",
 ];
+
+export const REPLAY_DAYS = 7;
+
+export const PREFERENCE_GRID =
+  "grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] md:grid-cols-[minmax(0,1fr)_5.5rem_5rem_5rem_13rem]";
+
+export function replayWindow(now: number): TimeWindow {
+  return { start: now - REPLAY_DAYS * DAY_MS, end: now };
+}
+
+export function notificationsInWindow(items: AppNotification[], { start, end }: TimeWindow) {
+  return items.filter((item) => item.at >= start && item.at <= end);
+}
+
+export function isDelivered(item: AppNotification, preferences: NotificationPreference[], channel: PreferenceChannel) {
+  const preference = preferences.find((candidate) => candidate.type === item.type);
+  if (!preference?.[channel]) return false;
+  const isEveryProject = !isProjectScoped(item.type) || preference.projects.length === 0;
+  return isEveryProject || matchesAny(preference.projects, item.project ?? []);
+}
+
+export const PREFERENCE_CHANNELS: { key: PreferenceChannel; label: string }[] = [
+  { key: "inApp", label: "In-app" },
+  { key: "email", label: "Email" },
+];
+
+export function isLockedPreference(type: NotificationType, channel: PreferenceChannel) {
+  return channel === "email" && LOCKED_EMAIL_TYPES.includes(type);
+}
 
 export const PREFERENCE_PRESETS: {
   key: string;

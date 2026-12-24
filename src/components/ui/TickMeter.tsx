@@ -7,7 +7,7 @@ type TickMeterProps = {
 
 export function TickMeter({ value, total, fillClassName, label }: TickMeterProps) {
   return (
-    <div
+    <span
       role="meter"
       aria-label={label}
       aria-valuetext={label}
@@ -19,6 +19,6 @@ export function TickMeter({ value, total, fillClassName, label }: TickMeterProps
       {Array.from({ length: total }, (_, index) => (
         <span key={index} className={`h-3 w-0.75 rounded-xs ${index < value ? fillClassName : "bg-line-strong"}`} />
       ))}
-    </div>
+    </span>
   );
 }

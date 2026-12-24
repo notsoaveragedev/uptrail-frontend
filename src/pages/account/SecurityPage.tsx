@@ -1,17 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button, Tooltip } from "antd";
+import type { ReactNode } from "react";
 import { accountQuery, securityQuery, sessionsQuery, useRevokeSessions } from "@/api/account";
-import { ConnectedAccounts } from "@/components/account/ConnectedAccounts";
-import { PasswordSection } from "@/components/account/PasswordSection";
-import { SessionsTable } from "@/components/account/SessionsTable";
-import { TwoFactorSection } from "@/components/account/TwoFactorSection";
+import { SessionsList } from "@/components/account/SessionsList";
+import { SignInMethods } from "@/components/account/SignInMethods";
+import { TwoFactorRows } from "@/components/account/TwoFactorRows";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
-import { SettingsSection } from "@/components/settings/SettingsSection";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
-import { TableSkeleton } from "@/components/ui/TableSkeleton";
+import { RowsSkeleton } from "@/components/settings/RowsSkeleton";
+import { SettingsFrame } from "@/components/settings/SettingsFrame";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useToast } from "@/hooks/useToast";
+import { SESSION_MAX_DAYS, signInSummary } from "@/lib/account";
 import { plural } from "@/lib/format";
 import type { AuthSession } from "@/types/account";
 
@@ -23,40 +22,37 @@ export function SecurityPage() {
   return (
     <>
       <title>Security · Account · Uptrail</title>
-      <PageHeader level={2} title="Security" meta="Password, two-factor authentication and where you're signed in." />
-      {security && account ? (
-        <div className="flex flex-col">
-          <SettingsSection
-            title="Password"
-            description="Use at least 8 characters with upper and lowercase letters and a number."
-          >
-            <PasswordSection security={security} />
-          </SettingsSection>
-          <SettingsSection
-            title="Two-factor authentication"
-            description="Ask for a code from your authenticator app when you sign in."
-          >
-            <SectionErrorBoundary>
-              <TwoFactorSection security={security} email={account.email} />
-            </SectionErrorBoundary>
-          </SettingsSection>
-          <SettingsSection title="Connected accounts" description="Sign in with these providers instead of a password.">
-            <ConnectedAccounts security={security} />
-          </SettingsSection>
-        </div>
-      ) : (
-        <div aria-busy className="flex flex-col gap-6">
-          {Array.from({ length: 3 }, (_, index) => (
-            <SkeletonBlock key={index} isInset className="h-14" />
-          ))}
-        </div>
-      )}
-      <SessionsSection sessions={sessions} />
+      <SettingsFrame title="Signing in">
+        {security && account ? (
+          <>
+            <FrameIntro title="How you sign in" description={signInSummary(security)} />
+            <SignInMethods security={security} />
+            <TwoFactorRows security={security} email={account.email} />
+          </>
+        ) : (
+          <RowsSkeleton rows={5} rowClassName="h-16" />
+        )}
+      </SettingsFrame>
+      <SectionErrorBoundary>
+        <SessionsFrame sessions={sessions} />
+      </SectionErrorBoundary>
     </>
   );
 }
 
-function SessionsSection({ sessions }: { sessions: AuthSession[] | undefined }) {
+type FrameIntroProps = { title: string; description: string; action?: ReactNode };
+
+function FrameIntro({ title, description, action }: FrameIntroProps) {
+  return (
+    <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-3 pl-4 md:pl-5">
+      <h3 className="font-medium text-ink">{title}</h3>
+      <p className="min-w-0 flex-1 text-muted max-sm:order-last max-sm:basis-full">{description}</p>
+      {action && <span className="ml-auto">{action}</span>}
+    </div>
+  );
+}
+
+function SessionsFrame({ sessions }: { sessions: AuthSession[] | undefined }) {
   const toast = useToast();
   const confirm = useConfirm();
   const revoke = useRevokeSessions();
@@ -75,26 +71,19 @@ function SessionsSection({ sessions }: { sessions: AuthSession[] | undefined }) 
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-6">
-      <PageHeader
-        level={2}
-        title="Active sessions"
-        meta="Devices signed in to your account. Sessions end after 30 minutes idle or 14 days."
-        actions={
+    <SettingsFrame title="Active sessions">
+      <FrameIntro
+        title={sessions ? `Signed in on ${plural(sessions.length, "device")}` : "Signed in"}
+        description={`Each one ends ${SESSION_MAX_DAYS} days after signing in, or sooner if you sign it out.`}
+        action={
           <Tooltip title={others.length ? null : "No other active sessions"}>
             <Button disabled={!others.length} onClick={signOutOthers}>
-              Sign out of all other sessions
+              Sign out all others
             </Button>
           </Tooltip>
         }
       />
-      <SectionErrorBoundary>
-        {sessions ? (
-          <SessionsTable sessions={sessions} />
-        ) : (
-          <TableSkeleton columns={["flex-1", "w-28", "w-24", "w-16", "w-12"]} rows={3} />
-        )}
-      </SectionErrorBoundary>
-    </section>
+      {sessions ? <SessionsList sessions={sessions} /> : <RowsSkeleton rows={4} rowClassName="h-16" />}
+    </SettingsFrame>
   );
 }

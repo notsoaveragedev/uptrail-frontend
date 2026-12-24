@@ -1,69 +1,93 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "antd";
+import { Suspense } from "react";
 import { LuBuilding2, LuPlus } from "react-icons/lu";
 import { accountOrganizationsQuery } from "@/api/account";
-import { rolesQuery } from "@/api/roles";
-import { CreateOrganizationModal } from "@/components/account/CreateOrganizationModal";
-import { OrganizationCard } from "@/components/account/OrganizationCard";
+import { AccessRulerHeader } from "@/components/access/AccessRulerHeader";
+import { OrganizationRow } from "@/components/account/OrganizationRow";
+import { RowsSkeleton } from "@/components/settings/RowsSkeleton";
+import { SettingsFrame } from "@/components/settings/SettingsFrame";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
 import { useLazyDisclosure } from "@/hooks/useLazyDisclosure";
 import { useLeaveOrganization } from "@/hooks/useLeaveOrganization";
+import { ORGANIZATION_GRID } from "@/lib/account";
 import { lastOrg } from "@/lib/currentOrg";
-import { findRole } from "@/lib/members";
+import { plural } from "@/lib/format";
+import { lazyComponent } from "@/lib/lazyPage";
+import { OWNER_ROLE_ID } from "@/lib/members";
+import type { AccountOrganization } from "@/types/account";
+
+const CreateOrganizationModal = lazyComponent(
+  () => import("@/components/account/CreateOrganizationModal"),
+  "CreateOrganizationModal",
+);
 
 export function OrganizationsPage() {
   const { data: organizations } = useQuery(accountOrganizationsQuery);
-  const currentSlug = lastOrg().slug;
-  const { data: roles = [] } = useQuery(rolesQuery(currentSlug));
   const create = useLazyDisclosure();
-  const leave = useLeaveOrganization();
 
   return (
     <>
       <title>Organizations · Account · Uptrail</title>
-      <PageHeader
-        level={2}
-        title="Organizations"
-        meta="Organizations you belong to and your role in each."
-        actions={
+      <SettingsFrame title="Organizations">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-3 pl-4 md:pl-5">
+          <p className="flex-1 text-balance text-ink">{organizations && summary(organizations)}</p>
           <Button type="primary" icon={<LuPlus />} onClick={create.open}>
             New organization
           </Button>
-        }
+        </div>
+        <OrganizationsList organizations={organizations} onCreate={create.open} />
+      </SettingsFrame>
+      <Suspense fallback={null}>
+        {create.hasOpened && <CreateOrganizationModal open={create.isOpen} onClose={create.close} />}
+      </Suspense>
+    </>
+  );
+}
+
+function summary(organizations: AccountOrganization[]) {
+  const owned = organizations.filter((org) => org.roleId === OWNER_ROLE_ID).length;
+  return `${plural(organizations.length, "organization")}, you own ${owned || "none"}`;
+}
+
+type OrganizationsListProps = { organizations: AccountOrganization[] | undefined; onCreate: () => void };
+
+function OrganizationsList({ organizations, onCreate }: OrganizationsListProps) {
+  const leave = useLeaveOrganization();
+
+  if (!organizations) return <RowsSkeleton rows={4} rowClassName="h-17" />;
+  if (organizations.length === 0) {
+    return (
+      <EmptyState
+        icon={<LuBuilding2 />}
+        title="You're not in any organization yet"
+        description="Create one, or check your email for an invite."
+        action={<Button onClick={onCreate}>New organization</Button>}
       />
-      {!organizations && (
-        <div aria-busy className="flex flex-col gap-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <SkeletonBlock key={index} className="h-20 border border-line" />
-          ))}
-        </div>
-      )}
-      {organizations?.length === 0 && (
-        <div className="rounded-lg border border-line bg-card">
-          <EmptyState
-            icon={<LuBuilding2 />}
-            title="You're not in any organization yet"
-            description="Create one, or check your email for an invite."
-            action={<Button onClick={create.open}>New organization</Button>}
+    );
+  }
+
+  const currentSlug = lastOrg().slug;
+  return (
+    <>
+      <div
+        className={`grid items-center gap-x-6 border-b border-line bg-panel px-5 pt-2.5 pb-2 text-xs font-medium text-muted max-md:hidden ${ORGANIZATION_GRID}`}
+      >
+        <span>Organization</span>
+        <span>Your role</span>
+        <AccessRulerHeader />
+      </div>
+      <ul className="divide-y divide-line">
+        {organizations.map((org, index) => (
+          <OrganizationRow
+            key={org.id}
+            org={org}
+            isCurrent={org.slug === currentSlug}
+            delayMs={index * 20}
+            onLeave={(item) => leave(item, { shouldStay: true })}
           />
-        </div>
-      )}
-      {organizations && organizations.length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {organizations.map((org) => (
-            <OrganizationCard
-              key={org.id}
-              org={org}
-              role={findRole(roles, org.roleId)}
-              isCurrent={org.slug === currentSlug}
-              onLeave={(org) => leave(org, { shouldStay: true })}
-            />
-          ))}
-        </ul>
-      )}
-      {create.hasOpened && <CreateOrganizationModal open={create.isOpen} onClose={create.close} />}
+        ))}
+      </ul>
     </>
   );
 }

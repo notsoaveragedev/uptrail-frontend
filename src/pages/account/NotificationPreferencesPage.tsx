@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { accountQuery, notificationPreferencesQuery } from "@/api/account";
 import { NotificationPreferencesForm } from "@/components/account/NotificationPreferencesForm";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { TableSkeleton } from "@/components/ui/TableSkeleton";
+import { RowsSkeleton } from "@/components/settings/RowsSkeleton";
+import { SettingsFrame } from "@/components/settings/SettingsFrame";
 
 export function NotificationPreferencesPage() {
   const { data: preferences } = useQuery(notificationPreferencesQuery);
@@ -11,11 +11,6 @@ export function NotificationPreferencesPage() {
   return (
     <>
       <title>Notifications · Account · Uptrail</title>
-      <PageHeader
-        level={2}
-        title="Notifications"
-        meta="Choose what reaches you in the app and by email, per project."
-      />
       {preferences && account ? (
         <NotificationPreferencesForm
           key={JSON.stringify(preferences)}
@@ -24,7 +19,9 @@ export function NotificationPreferencesPage() {
           timezone={account.timezone}
         />
       ) : (
-        <TableSkeleton columns={["flex-1", "w-12", "w-12", "w-40"]} rows={8} />
+        <SettingsFrame title="Notifications">
+          <RowsSkeleton rows={9} rowClassName="h-16" />
+        </SettingsFrame>
       )}
     </>
   );
