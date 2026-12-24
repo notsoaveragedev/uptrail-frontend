@@ -12,15 +12,15 @@ export function StatusHeader({ snapshot, isMobile, onSubscribe }: StatusHeaderPr
   return (
     <header className="flex items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-3">
-        <PageLogo title={snapshot.title} logoUrl={snapshot.logoUrl} color="var(--sp-primary)" />
+        <PageLogo title={snapshot.title} logoUrl={snapshot.logoUrl} color={snapshot.theme.primary} />
         <div className="flex min-w-0 flex-col">
-          <h1 tabIndex={-1} className="truncate text-lg font-medium tracking-tight outline-none">
+          <h1 tabIndex={-1} className="truncate text-lead font-medium tracking-tight outline-none">
             {snapshot.title}
           </h1>
           {snapshot.description && !isMobile && <p className="truncate text-muted">{snapshot.description}</p>}
         </div>
       </div>
-      <SubscribeButton title={snapshot.title} isMobile={isMobile} onSubscribe={onSubscribe} />
+      <SubscribeButton title={snapshot.title} isCompact={isMobile} onSubscribe={onSubscribe} />
     </header>
   );
 }

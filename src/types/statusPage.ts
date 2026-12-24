@@ -5,7 +5,6 @@ import type { MonitorStatus } from "./monitor";
 export type StatusTheme = {
   primary: string;
   background: string;
-  surface: string;
   text: string;
   mode: "light" | "dark" | "auto";
 };
@@ -45,21 +44,22 @@ export type StatusSubscriber = {
   createdAt: number;
 };
 
-export type OverallStatus = "operational" | "degraded" | "partial_outage" | "major_outage" | "maintenance";
+export type OverallStatus =
+  "operational" | "degraded" | "partial_outage" | "major_outage" | "incident" | "maintenance" | "paused";
 
 export type ComponentStatus = MonitorStatus | "maintenance";
 
 export type SnapshotDay = {
   date: number;
   uptime: number | null;
-  incidents: number;
+  incidentIds: string[];
 };
 
 export type SnapshotComponent = {
   id: string;
   name: string;
   status: ComponentStatus;
-  uptime90d: number | null;
+  uptime: number | null;
   days: SnapshotDay[];
   latency: number[] | null;
 };

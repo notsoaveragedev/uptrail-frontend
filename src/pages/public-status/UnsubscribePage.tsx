@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "antd";
-import { LuBellOff, LuCircleCheck, LuLink2Off } from "react-icons/lu";
 import { useParams, useSearchParams } from "react-router";
 import { confirmSubscription, unsubscribe } from "@/api/publicStatus";
 import { BrandMark } from "@/components/public-status/BrandMark";
@@ -10,6 +9,7 @@ import { PublicShell } from "@/components/public-status/PublicShell";
 import { StatusLink } from "@/components/public-status/StatusLink";
 import { useStatusSnapshot } from "@/components/public-status/useStatusSnapshot";
 import { paths } from "@/lib/paths";
+import { DEFAULT_STATUS_THEME } from "@/lib/publicStatus";
 
 export function UnsubscribePage() {
   const { slug = "" } = useParams();
@@ -27,29 +27,27 @@ export function UnsubscribePage() {
   const backLink = <StatusLink to={paths.publicStatus(slug)}>Back to {title} status</StatusLink>;
 
   return (
-    <PublicShell theme={status?.snapshot.theme}>
+    <PublicShell theme={status?.snapshot.theme} isNarrow>
       <title>{`Unsubscribe · ${title} status`}</title>
-      <BrandMark title={title} logoUrl={status?.snapshot.logoUrl ?? null} />
+      <BrandMark
+        title={title}
+        logoUrl={status?.snapshot.logoUrl ?? null}
+        color={(status?.snapshot.theme ?? DEFAULT_STATUS_THEME).primary}
+      />
       {isUnsubscribed === undefined && <PendingNotice label="Unsubscribing…" />}
       {isUnsubscribed === false && (
-        <PublicNotice tone="down" icon={<LuLink2Off />} title="This unsubscribe link isn't valid" actions={backLink}>
+        <PublicNotice tone="down" title="This unsubscribe link isn't valid" actions={backLink}>
           Use the unsubscribe link at the bottom of any {title} status email.
         </PublicNotice>
       )}
       {isUnsubscribed && undo.isSuccess && (
-        <PublicNotice
-          tone="up"
-          icon={<LuCircleCheck />}
-          title={`You're subscribed to ${title} again`}
-          actions={backLink}
-        >
+        <PublicNotice tone="up" title={`You're subscribed to ${title} again`} actions={backLink}>
           You'll keep getting emails about {title} incidents.
         </PublicNotice>
       )}
       {isUnsubscribed && !undo.isSuccess && (
         <PublicNotice
           tone="paused"
-          icon={<LuBellOff />}
           title={`Unsubscribed from ${title}`}
           actions={
             <>

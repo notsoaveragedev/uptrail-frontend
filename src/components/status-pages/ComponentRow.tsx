@@ -96,14 +96,6 @@ export function ComponentRow({
         <Dropdown trigger={["click"]} menu={{ items: menuItems, onClick: ({ key }) => handleMenu(key) }}>
           <Button type="text" size="small" aria-label={`More actions for ${name}`} icon={<LuEllipsis />} />
         </Dropdown>
-        <Button
-          type="text"
-          size="small"
-          aria-label={`Remove ${name}`}
-          icon={<LuX />}
-          onClick={onRemove}
-          className="text-subtle"
-        />
       </span>
     </li>
   );

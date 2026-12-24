@@ -1,5 +1,5 @@
 import { theme, type MappingAlgorithm, type ThemeConfig } from "antd";
-import { palettes, type ThemeMode } from "./palette";
+import { palettes, type Palette, type ThemeMode } from "./palette";
 
 const keepSeedColors: MappingAlgorithm = (seed, map = theme.darkAlgorithm(seed)) => ({
   ...map,
@@ -11,9 +11,7 @@ const keepSeedColors: MappingAlgorithm = (seed, map = theme.darkAlgorithm(seed))
   colorLink: seed.colorLink,
 });
 
-export function getAntdTheme(mode: ThemeMode): ThemeConfig {
-  const p = palettes[mode];
-
+export function getAntdTheme(mode: ThemeMode, p: Palette = palettes[mode]): ThemeConfig {
   return {
     algorithm: mode === "dark" ? [theme.darkAlgorithm, keepSeedColors] : theme.defaultAlgorithm,
     token: {

@@ -7,6 +7,8 @@ export const STATUSES: MonitorStatus[] = ["up", "degraded", "down", "paused"];
 
 export const STATUS_RANK: Record<MonitorStatus, number> = { down: 0, degraded: 1, paused: 2, up: 3 };
 
+export const TONE_RANK: Record<Tone, number> = { down: 0, degraded: 1, info: 2, paused: 3, up: 4 };
+
 export const STATUS_LABELS: Record<MonitorStatus, string> = {
   up: "Up",
   degraded: "Degraded",

@@ -4,7 +4,7 @@ import { seeded } from "./random";
 
 const now = Date.now();
 
-const LIGHT = { background: "#FFFFFF", surface: "#F7F7F5", text: "#16171A" };
+const LIGHT = { background: "#FFFFFF", text: "#16171A" };
 
 export const STATUS_PAGES: StatusPage[] = [
   {

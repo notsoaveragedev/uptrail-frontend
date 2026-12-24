@@ -95,6 +95,7 @@ export function useStatusPageEditor(orgSlug: string, page: StatusPage, onDeleted
   return {
     draft,
     isDirty,
+    discard: () => change(saved),
     isPublished: saved.published,
     isSaving: pending === "save",
     isPublishing: pending === "publish",
@@ -105,3 +106,5 @@ export function useStatusPageEditor(orgSlug: string, page: StatusPage, onDeleted
     remove,
   };
 }
+
+export type StatusPageEditorState = ReturnType<typeof useStatusPageEditor>;

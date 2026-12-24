@@ -1,17 +1,25 @@
 import { lanePercent, type TimeWindow } from "@/lib/incidentLane";
-import { incidentPhases, PHASE_FILL } from "@/lib/incidentPhases";
-import type { Incident } from "@/types/incident";
+import { PHASE_FILL, type PhaseSegment } from "@/lib/incidentPhases";
 
 type PhaseBarProps = {
-  incident: Incident;
+  segments: PhaseSegment[];
+  resolvedAt: number | null;
   window: TimeWindow;
-  now: number;
   label: string;
+  fills?: Record<PhaseSegment["phase"], string>;
   delayMs?: number;
   className?: string;
 };
 
-export function PhaseBar({ incident, window, now, label, delayMs = 0, className = "h-2" }: PhaseBarProps) {
+export function PhaseBar({
+  segments,
+  resolvedAt,
+  window,
+  label,
+  fills = PHASE_FILL,
+  delayMs = 0,
+  className = "h-2",
+}: PhaseBarProps) {
   return (
     <div
       role="img"
@@ -19,20 +27,20 @@ export function PhaseBar({ incident, window, now, label, delayMs = 0, className 
       className={`phase-bar relative ${className}`}
       style={{ animationDelay: `${delayMs}ms` }}
     >
-      {incidentPhases(incident, now).map(({ phase, start, end }) => (
+      {segments.map(({ phase, start, end }) => (
         <span
           key={start}
-          className={`absolute inset-y-0 border-r border-card ${PHASE_FILL[phase]}`}
+          className={`absolute inset-y-0 border-r border-card ${fills[phase]}`}
           style={{
             left: `${lanePercent(start, window)}%`,
             width: `${lanePercent(end, window) - lanePercent(start, window)}%`,
           }}
         />
       ))}
-      {incident.resolvedAt && (
+      {resolvedAt && (
         <span
           className="absolute -inset-y-0.5 w-0.5 rounded-xs bg-up"
-          style={{ left: `${lanePercent(incident.resolvedAt, window)}%` }}
+          style={{ left: `${lanePercent(resolvedAt, window)}%` }}
         />
       )}
     </div>

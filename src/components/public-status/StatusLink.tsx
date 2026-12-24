@@ -9,7 +9,7 @@ type StatusLinkProps = {
 };
 
 export function StatusLink({ to, isPreview = false, className = "", children }: StatusLinkProps) {
-  const classes = `text-(--sp-primary) underline-offset-2 hover:text-(--sp-primary) hover:underline ${className}`;
+  const classes = `underline-offset-2 hover:underline ${className || "text-accent hover:text-accent"}`;
   if (isPreview) {
     return (
       <a href={to} onClick={(event) => event.preventDefault()} className={classes}>

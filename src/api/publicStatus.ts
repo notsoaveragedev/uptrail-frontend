@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { fakeRequest } from "@/lib/fakeRequest";
+import { newId } from "@/lib/ids";
 import { hashString } from "@/mocks/random";
 import { incidentStore } from "@/mocks/incidentStore";
 import { monitorStore } from "@/mocks/monitorStore";
@@ -44,10 +45,14 @@ export async function subscribeToStatus(slug: string, email: string) {
   await fakeRequest(600);
   const page = statusPageStore.list().find((item) => item.slug === slug);
   if (!page) throw new Error("Status page not found");
+  const existing = statusSubscriberStore
+    .list()
+    .find((subscriber) => subscriber.pageId === page.id && subscriber.email === email.toLowerCase());
+  if (existing) return;
   statusSubscriberStore.upsert({
-    id: `sub_${Date.now()}`,
+    id: newId("sub"),
     pageId: page.id,
-    email,
+    email: email.toLowerCase(),
     confirmed: false,
     createdAt: Date.now(),
   });

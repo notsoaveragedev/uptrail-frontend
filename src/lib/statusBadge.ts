@@ -1,6 +1,5 @@
 import { palettes } from "@/theme/palette";
 import type { OverallStatus } from "@/types/statusPage";
-import { OVERALL_STATUS_SHORT_LABELS } from "./statusTheme";
 
 export type BadgeEmbedFormat = "markdown" | "html" | "url";
 
@@ -14,7 +13,19 @@ const BADGE_COLORS: Record<OverallStatus, string> = {
   degraded: palettes.light.degraded,
   partial_outage: "#B0370A",
   major_outage: palettes.light.down,
+  incident: palettes.light.degraded,
   maintenance: palettes.light.maintenance,
+  paused: palettes.light.paused,
+};
+
+const BADGE_MESSAGES: Record<OverallStatus, string> = {
+  operational: "operational",
+  degraded: "degraded",
+  partial_outage: "partial outage",
+  major_outage: "major outage",
+  incident: "open incident",
+  maintenance: "maintenance",
+  paused: "not monitored",
 };
 
 function charWidth(char: string) {
@@ -42,7 +53,7 @@ function segmentText(text: string, centerX: number) {
 }
 
 export function statusBadgeSvg(label: string, status: OverallStatus) {
-  const message = OVERALL_STATUS_SHORT_LABELS[status];
+  const message = BADGE_MESSAGES[status];
   const labelWidth = textWidth(label) + PADDING * 2;
   const messageWidth = textWidth(message) + PADDING * 2;
   const width = labelWidth + messageWidth;

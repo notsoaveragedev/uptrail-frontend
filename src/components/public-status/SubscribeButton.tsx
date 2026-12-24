@@ -5,17 +5,17 @@ import { SubscribeForm } from "./SubscribeForm";
 
 type SubscribeButtonProps = {
   title: string;
-  isMobile: boolean;
+  isCompact: boolean;
   onSubscribe: (email: string) => Promise<void>;
 };
 
 const TITLE = "Subscribe to updates";
 
-export function SubscribeButton({ title, isMobile, onSubscribe }: SubscribeButtonProps) {
+export function SubscribeButton({ title, isCompact, onSubscribe }: SubscribeButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const form = <SubscribeForm title={title} onSubscribe={onSubscribe} />;
 
-  if (isMobile) {
+  if (isCompact) {
     return (
       <>
         <Button type="primary" icon={<LuBell />} aria-label={TITLE} onClick={() => setIsOpen(true)} />

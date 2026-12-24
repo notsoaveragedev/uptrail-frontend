@@ -69,9 +69,9 @@ export function IncidentLane({ incident, onSelectEntry }: IncidentLaneProps) {
       </LaneTrack>
       <LaneTrack label="Response" cursor={cursor} className="flex h-10 items-center">
         <PhaseBar
-          incident={incident}
+          segments={incidentPhases(incident, now)}
+          resolvedAt={incident.resolvedAt}
           window={window}
-          now={now}
           label={responseText(incident, now)}
           className="h-3 w-full"
         />

@@ -3,7 +3,6 @@ import { Button, Table, type TableColumnsType } from "antd";
 import { useState } from "react";
 import { LuDownload, LuX } from "react-icons/lu";
 import { subscribersQuery, useRemoveSubscriber, useRestoreSubscriber } from "@/api/statusPages";
-import { StatusBadge } from "@/components/monitors/StatusBadge";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useToast } from "@/hooks/useToast";
@@ -61,30 +60,24 @@ export function SubscribersSection({ orgSlug, pageId, slug }: SubscribersSection
       title: "Email",
       key: "email",
       ellipsis: true,
-      render: (_, subscriber) => <span className="font-mono text-xs">{subscriber.email}</span>,
-    },
-    {
-      title: "Status",
-      key: "status",
-      width: 88,
       render: (_, subscriber) => (
-        <StatusBadge
-          status={subscriber.confirmed ? "up" : "paused"}
-          label={subscriber.confirmed ? "Confirmed" : "Pending"}
-        />
+        <span className="flex flex-col">
+          <span className="truncate" title={subscriber.email}>
+            {subscriber.email}
+          </span>
+          {!subscriber.confirmed && <span className="text-xs text-muted">Not confirmed yet</span>}
+        </span>
       ),
     },
     {
       title: "Since",
       key: "since",
-      width: 64,
-      render: (_, subscriber) => (
-        <span className="font-mono text-xs text-muted">{formatDay(subscriber.createdAt)}</span>
-      ),
+      width: 80,
+      render: (_, subscriber) => <span className="text-muted">{formatDay(subscriber.createdAt)}</span>,
     },
     {
       key: "actions",
-      width: 32,
+      width: 48,
       render: (_, subscriber) => (
         <Button
           type="text"
@@ -92,7 +85,7 @@ export function SubscribersSection({ orgSlug, pageId, slug }: SubscribersSection
           aria-label={`Remove ${subscriber.email}`}
           icon={<LuX />}
           onClick={() => remove(subscriber)}
-          className="text-subtle opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100"
+          className="row-actions"
         />
       ),
     },
@@ -121,7 +114,7 @@ export function SubscribersSection({ orgSlug, pageId, slug }: SubscribersSection
         columns={columns}
         dataSource={visible}
         loading={isPending}
-        onRow={() => ({ className: "group/row" })}
+        onRow={() => ({ className: "group" })}
         pagination={visible.length > PAGE_SIZE ? { pageSize: PAGE_SIZE, size: "small", showSizeChanger: false } : false}
         locale={{ emptyText: query ? `No subscribers match “${query}”.` : "No subscribers yet." }}
         tableLayout="fixed"

@@ -22,7 +22,7 @@ export function DisplaySection({ options, onChange }: DisplaySectionProps) {
     <div className="flex flex-col gap-4">
       <SwitchRow
         label="Uptime bars"
-        description="A 90-day strip under every component."
+        description="One bar per day for every component."
         checked={options.showUptimeBars}
         onChange={(showUptimeBars) => update({ showUptimeBars })}
       />
@@ -32,7 +32,7 @@ export function DisplaySection({ options, onChange }: DisplaySectionProps) {
         checked={options.showResponseTimes}
         onChange={(showResponseTimes) => update({ showResponseTimes })}
       />
-      <FieldShell label="Incident history" labelId={historyId}>
+      <FieldShell label="History length" labelId={historyId} hint="How far back the bars and past incidents go.">
         <Segmented<number>
           block
           aria-labelledby={historyId}

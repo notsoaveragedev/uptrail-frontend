@@ -1,30 +1,28 @@
 import type { ReactNode } from "react";
-import { TONE_BADGE, type Tone } from "@/lib/status";
+import type { Tone } from "@/lib/status";
+import { FRAME } from "./layout";
+import { ToneIcon } from "./ToneIcon";
 
 type PublicNoticeProps = {
   tone: Tone;
-  icon: ReactNode;
   title: string;
   children?: ReactNode;
   actions?: ReactNode;
 };
 
-export function PublicNotice({ tone, icon, title, children, actions }: PublicNoticeProps) {
+export function PublicNotice({ tone, title, children, actions }: PublicNoticeProps) {
   return (
-    <section role="status" className="flex gap-4 rounded-lg border border-line bg-card p-5">
-      <span
-        aria-hidden
-        className={`flex size-9 shrink-0 items-center justify-center rounded-md [&_svg]:size-4.5 ${TONE_BADGE[tone]}`}
-      >
-        {icon}
-      </span>
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 tabIndex={-1} className="text-md font-medium outline-none">
-          {title}
-        </h1>
-        {children && <div className="text-muted">{children}</div>}
-        {actions && <div className="mt-3 flex flex-wrap items-center gap-3">{actions}</div>}
+    <section role="status" className={FRAME}>
+      <div className="flex gap-3 p-5">
+        <ToneIcon tone={tone} className="mt-0.5 size-5" />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 tabIndex={-1} className="text-lead font-medium tracking-tight outline-none">
+            {title}
+          </h1>
+          {children && <div className="text-muted">{children}</div>}
+        </div>
       </div>
+      {actions && <div className="flex flex-wrap items-center gap-4 border-t border-line px-5 py-3">{actions}</div>}
     </section>
   );
 }

@@ -1,67 +1,64 @@
 import { Segmented } from "antd";
-import { useDeferredValue, useMemo, useState } from "react";
-import { LuLock, LuMonitor, LuSmartphone } from "react-icons/lu";
+import { useMemo, useState } from "react";
+import { LuMonitor, LuSmartphone } from "react-icons/lu";
 import { StatusPageView } from "@/components/public-status/StatusPageView";
-import { pageAddress } from "@/lib/statusPages";
-import { buildStatusSnapshot } from "@/mocks/statusSnapshot";
-import type { Incident } from "@/types/incident";
-import type { Monitor } from "@/types/monitor";
-import type { StatusPage } from "@/types/statusPage";
+import { useElementWidth } from "@/hooks/useElementWidth";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { rootFontSize } from "@/lib/dom";
+import { withPreviewState, type PreviewState } from "@/lib/publicStatus";
+import type { StatusSnapshot, StatusTheme } from "@/types/statusPage";
 
 type Viewport = "desktop" | "mobile";
 
 type PreviewPaneProps = {
-  page: StatusPage;
-  monitors: Monitor[];
-  incidents: Incident[];
+  snapshot: StatusSnapshot;
+  theme: StatusTheme;
+  highlightedId: string | null;
 };
+
+const VIEWPORT_REM: Record<Viewport, number> = { desktop: 64, mobile: 24.375 };
 
 const VIEWPORT_OPTIONS = [
   { value: "desktop" as const, label: "Desktop", icon: <LuMonitor aria-hidden /> },
   { value: "mobile" as const, label: "Mobile", icon: <LuSmartphone aria-hidden /> },
 ];
 
-export function PreviewPane({ page, monitors, incidents }: PreviewPaneProps) {
-  const [viewport, setViewport] = useState<Viewport>("desktop");
-  const deferredPage = useDeferredValue(page);
-  const snapshot = useMemo(
-    () => buildStatusSnapshot(deferredPage, monitors, incidents),
-    [deferredPage, monitors, incidents],
-  );
+const STATE_OPTIONS = [
+  { value: "live" as const, label: "Live" },
+  { value: "working" as const, label: "All working" },
+  { value: "outage" as const, label: "Outage" },
+];
+
+export function PreviewPane({ snapshot, theme, highlightedId }: PreviewPaneProps) {
+  const isPhone = useMediaQuery("(max-width: 767px)");
+  const [viewport, setViewport] = useState<Viewport>(isPhone ? "mobile" : "desktop");
+  const [state, setState] = useState<PreviewState>("live");
+  const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>();
+  const widthRem = VIEWPORT_REM[viewport];
+  const zoom = stageWidth ? Math.min(1, stageWidth / (widthRem * rootFontSize())) : 1;
+  const shown = useMemo(() => ({ ...withPreviewState(snapshot, state), theme }), [snapshot, state, theme]);
 
   return (
-    <section
-      aria-label="Live preview"
-      className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-line bg-panel"
-    >
-      <header className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
-        <span className="text-xs font-medium text-subtle">Preview</span>
-        <Segmented<Viewport> size="small" value={viewport} onChange={setViewport} options={VIEWPORT_OPTIONS} />
+    <section aria-label="Live preview" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
+        <Segmented<PreviewState> aria-label="Preview with" value={state} onChange={setState} options={STATE_OPTIONS} />
+        <Segmented<Viewport>
+          aria-label="Preview size"
+          value={viewport}
+          onChange={setViewport}
+          options={VIEWPORT_OPTIONS}
+        />
       </header>
-      <div className="flex min-h-0 flex-1 justify-center overflow-auto p-4">
-        <div
-          className={`flex h-fit w-full flex-col overflow-hidden rounded-lg border border-line-strong bg-card ${viewport === "mobile" ? "max-w-97.5" : ""}`}
-        >
-          <BrowserBar address={pageAddress(page)} />
-          <StatusPageView snapshot={{ ...snapshot, theme: page.theme }} isPreview viewport={viewport} />
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-panel p-4">
+        <div ref={stageRef}>
+          <div
+            style={{ zoom, width: `${widthRem}rem` }}
+            className="mx-auto overflow-hidden rounded-lg border border-line-strong"
+          >
+            <StatusPageView snapshot={shown} isPreview viewport={viewport} highlightedId={highlightedId} />
+          </div>
         </div>
       </div>
     </section>
-  );
-}
-
-function BrowserBar({ address }: { address: string }) {
-  return (
-    <div aria-hidden className="flex items-center gap-3 border-b border-line bg-panel px-3 py-2">
-      <span className="flex gap-1.5">
-        <span className="size-2.5 rounded-full bg-line-strong" />
-        <span className="size-2.5 rounded-full bg-line-strong" />
-        <span className="size-2.5 rounded-full bg-line-strong" />
-      </span>
-      <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 truncate rounded-md bg-hover px-2 py-0.5 font-mono text-xs text-muted">
-        <LuLock className="size-3 shrink-0" />
-        {address}
-      </span>
-    </div>
   );
 }

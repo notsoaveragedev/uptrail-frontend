@@ -2,21 +2,22 @@ import type { Monitor } from "@/types/monitor";
 import type {
   StatusComponentConfig,
   StatusGroupConfig,
-  SnapshotDay,
   StatusPage,
-  StatusSnapshot,
   StatusSubscriber,
   StatusTheme,
 } from "@/types/statusPage";
 import { csvRow } from "./csv";
 import { PROJECT_OPTIONS } from "./monitors";
-import type { Tone } from "./status";
 import { contrastRatio, isDarkColor, MIN_PRIMARY_CONTRAST, MIN_TEXT_CONTRAST, suggestReadable } from "./statusTheme";
 import { newId } from "./ids";
 
 export const STATUS_HOST = "uptrail.app";
 export const STATUS_ORIGIN = `https://${STATUS_HOST}`;
 export const CNAME_TARGET = "pages.uptrail.app";
+export const EDITOR_SECTIONS = ["brand", "components", "subscribers", "publish"] as const;
+
+export type EditorSection = (typeof EDITOR_SECTIONS)[number];
+
 export const HISTORY_DAY_OPTIONS = [30, 60, 90];
 export const MODE_OPTIONS = [
   { value: "light" as const, label: "Light" },
@@ -25,7 +26,7 @@ export const MODE_OPTIONS = [
 ];
 
 export const COLOR_PRESETS = {
-  primary: ["#C2410C", "#2563EB", "#0F766E", "#7C3AED", "#BE123C", "#16171A"],
+  primary: ["#C2410C", "#2563EB", "#0F766E", "#0369A1", "#BE123C", "#16171A"],
   background: ["#FFFFFF", "#F7F7F5", "#F8FAFC", "#FFFBF5", "#0E0F11", "#111827"],
   text: ["#16171A", "#1F2937", "#334155", "#FFFFFF", "#ECEDEF", "#E5E7EB"],
 };
@@ -72,7 +73,7 @@ export function blankStatusPage({ project, title, slug }: NewPageValues, monitor
     title,
     description: `Live status for ${title}.`,
     logoUrl: null,
-    theme: { primary: "#C2410C", background: "#FFFFFF", surface: "#F7F7F5", text: "#16171A", mode: "light" },
+    theme: { primary: "#C2410C", background: "#FFFFFF", text: "#16171A", mode: "light" },
     groups: [{ id: newGroupId(), name: "Services", components: projectMonitors.map(toComponent) }],
     options: { showUptimeBars: true, showResponseTimes: false, historyDays: 90 },
     customDomain: null,
@@ -178,19 +179,13 @@ export type ContrastCheck = {
   suggestion: string;
 };
 
-export function contrastLevel(ratio: number): { label: string; tone: Tone } {
-  if (ratio >= MIN_TEXT_CONTRAST) return { label: "AA", tone: "up" };
-  if (ratio >= MIN_PRIMARY_CONTRAST) return { label: "AA Large", tone: "degraded" };
-  return { label: "Fails", tone: "down" };
-}
-
 export function contrastChecks(theme: StatusTheme): ContrastCheck[] {
   const text = contrastRatio(theme.text, theme.background);
   const primary = contrastRatio(theme.primary, theme.background);
   return [
     {
       key: "text",
-      label: "Text on background",
+      label: "Text",
       ratio: text,
       min: MIN_TEXT_CONTRAST,
       isFailing: text < MIN_TEXT_CONTRAST,
@@ -198,7 +193,7 @@ export function contrastChecks(theme: StatusTheme): ContrastCheck[] {
     },
     {
       key: "primary",
-      label: "Primary on background",
+      label: "Primary colour",
       ratio: primary,
       min: MIN_PRIMARY_CONTRAST,
       isFailing: primary < MIN_PRIMARY_CONTRAST,
@@ -215,8 +210,17 @@ export function isValidHost(host: string) {
   return /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i.test(host);
 }
 
+const SECOND_LEVEL_SUFFIXES = ["co", "com", "org", "net", "gov", "ac"];
+
+function registrableLabels(host: string) {
+  const labels = host.split(".");
+  const hasCountrySuffix = labels.length > 3 && labels.at(-1)!.length === 2;
+  return hasCountrySuffix && SECOND_LEVEL_SUFFIXES.includes(labels.at(-2)!) ? 3 : 2;
+}
+
 export function cnameName(host: string) {
-  return host.split(".")[0] || "status";
+  if (!host) return "status";
+  return host.split(".").slice(0, -registrableLabels(host)).join(".") || "@";
 }
 
 export function filterSubscribers(subscribers: StatusSubscriber[], query: string) {
@@ -233,31 +237,6 @@ export function subscribersCsv(subscribers: StatusSubscriber[]) {
     ]),
   );
   return [csvRow(["email", "status", "subscribed_at"]), ...rows].join("\n");
-}
-
-function uptimesOn(snapshot: StatusSnapshot, index: number) {
-  return snapshot.groups.flatMap((group) =>
-    group.components.flatMap((item) => {
-      const uptime = item.days[index]?.uptime;
-      return uptime === null || uptime === undefined ? [] : [uptime];
-    }),
-  );
-}
-
-export function snapshotDays(snapshot: StatusSnapshot): SnapshotDay[] {
-  const first = snapshot.groups.flatMap((group) => group.components)[0];
-  if (!first) return [];
-  return first.days.map((day, index) => {
-    const uptimes = uptimesOn(snapshot, index);
-    return { date: day.date, uptime: uptimes.length ? Math.min(...uptimes) : null, incidents: day.incidents };
-  });
-}
-
-export function snapshotUptime(snapshot: StatusSnapshot) {
-  const uptimes = snapshot.groups.flatMap((group) =>
-    group.components.flatMap((item) => (item.uptime90d === null ? [] : [item.uptime90d])),
-  );
-  return uptimes.length ? uptimes.reduce((sum, value) => sum + value, 0) / uptimes.length : null;
 }
 
 export function hasFailingContrast(theme: StatusTheme) {

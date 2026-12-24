@@ -1,13 +1,12 @@
 import { Button, Tooltip } from "antd";
 import { LuExternalLink } from "react-icons/lu";
 import { Link } from "react-router";
-import { StatusBadge } from "@/components/monitors/StatusBadge";
 import { MetaList } from "@/components/ui/MetaList";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusDot } from "@/components/ui/StatusDot";
 import { paths } from "@/lib/paths";
 import { pageAddress } from "@/lib/statusPages";
 import type { StatusPage } from "@/types/statusPage";
+import { PublishedLabel } from "./PublishedLabel";
 
 type EditorHeaderProps = {
   orgSlug: string;
@@ -16,8 +15,9 @@ type EditorHeaderProps = {
   isDirty: boolean;
   isSaving: boolean;
   isPublishing: boolean;
+  hasSaveButton: boolean;
   onSave: () => void;
-  onTogglePublish: () => void;
+  onPublish: () => void;
 };
 
 export function EditorHeader({
@@ -27,8 +27,9 @@ export function EditorHeader({
   isDirty,
   isSaving,
   isPublishing,
+  hasSaveButton,
   onSave,
-  onTogglePublish,
+  onPublish,
 }: EditorHeaderProps) {
   const title = page.title.trim() || "Untitled page";
 
@@ -47,38 +48,41 @@ export function EditorHeader({
         title={title}
         meta={
           <MetaList role="status">
-            <StatusBadge status={isPublished ? "up" : "paused"} label={isPublished ? "Published" : "Draft"} />
-            <span className="flex items-center gap-1.5">
-              {isDirty && <StatusDot fill="bg-degraded" />}
-              {isDirty ? "Unsaved changes" : "All changes saved"}
-            </span>
-            <span className="font-mono text-xs">{pageAddress(page)}</span>
+            <PublishedLabel isPublished={isPublished} />
+            <span>{isDirty ? "Unsaved changes" : "All changes saved"}</span>
+            <span className="break-all">{pageAddress(page)}</span>
           </MetaList>
         }
         actions={
           <>
-            <Button icon={<LuExternalLink />} href={paths.publicStatus(page.slug)} target="_blank">
-              View live
-            </Button>
-            <Tooltip
-              title={
-                <span className="flex items-center gap-1.5">
-                  Save <kbd className="kbd">⌘S</kbd>
-                </span>
-              }
-            >
-              <Button
-                type={isPublished ? "primary" : "default"}
-                disabled={!isDirty}
-                loading={isSaving}
-                onClick={onSave}
-              >
-                Save
+            {isPublished && (
+              <Button icon={<LuExternalLink />} href={paths.publicStatus(page.slug)} target="_blank">
+                View live
               </Button>
-            </Tooltip>
-            <Button type={isPublished ? "default" : "primary"} loading={isPublishing} onClick={onTogglePublish}>
-              {isPublished ? "Unpublish" : "Publish"}
-            </Button>
+            )}
+            {hasSaveButton && (
+              <Tooltip
+                title={
+                  <span className="flex items-center gap-1.5">
+                    Save <kbd className="kbd">⌘S</kbd>
+                  </span>
+                }
+              >
+                <Button
+                  type={isPublished ? "primary" : "default"}
+                  disabled={!isDirty}
+                  loading={isSaving}
+                  onClick={onSave}
+                >
+                  Save
+                </Button>
+              </Tooltip>
+            )}
+            {!isPublished && (
+              <Button type="primary" loading={isPublishing} onClick={onPublish}>
+                Publish
+              </Button>
+            )}
           </>
         }
       />

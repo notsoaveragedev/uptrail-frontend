@@ -1,25 +1,29 @@
-import { HOUR_MS } from "@/lib/dates";
+import { DAY_MS, HOUR_MS, startOfDay } from "@/lib/dates";
 import { currentOccurrence, nextOccurrences } from "@/lib/maintenance";
+import { allComponents, averageUptime, overallStatus } from "@/lib/publicStatus";
 import type { Incident } from "@/types/incident";
+import type { MaintenanceWindow } from "@/types/maintenance";
 import type { Monitor } from "@/types/monitor";
 import type {
   ComponentStatus,
-  OverallStatus,
   PublicIncident,
   ScheduledMaintenance,
   SnapshotComponent,
+  SnapshotDay,
+  StatusComponentConfig,
   StatusPage,
   StatusSnapshot,
 } from "@/types/statusPage";
-import { buildMonitorDetail } from "./monitorDetail";
 import { maintenanceStore } from "./settingsStore";
 
-function overallStatus(statuses: ComponentStatus[]): OverallStatus {
-  if (statuses.length > 0 && statuses.every((status) => status === "maintenance")) return "maintenance";
-  const down = statuses.filter((status) => status === "down").length;
-  if (down > 0) return down >= Math.ceil(statuses.length / 2) ? "major_outage" : "partial_outage";
-  if (statuses.includes("degraded")) return "degraded";
-  return "operational";
+const RULER_DAYS = 90;
+const MAINTENANCE_AHEAD_DAYS = 14;
+const DOWNTIME_WEIGHT = { critical: 1, major: 0.1, minor: 0.1 };
+
+function publicUpdates(incident: Incident) {
+  return incident.timeline.flatMap(({ id, isPublic, kind, status, message, at }) =>
+    isPublic && kind === "update" && status && message ? [{ id, status, message, at }] : [],
+  );
 }
 
 function toPublicIncident(incident: Incident, names: Map<string, string>): PublicIncident {
@@ -31,48 +35,44 @@ function toPublicIncident(incident: Incident, names: Map<string, string>): Publi
     components: incident.monitorIds.flatMap((id) => names.get(id) ?? []),
     startedAt: incident.startedAt,
     resolvedAt: incident.resolvedAt,
-    updates: incident.timeline
-      .filter((entry) => entry.isPublic && entry.kind === "update" && entry.status && entry.message)
-      .map((entry) => ({ id: entry.id, status: entry.status!, message: entry.message!, at: entry.at })),
+    updates: publicUpdates(incident),
   };
 }
 
-function component(monitor: Monitor, name: string, showChart: boolean, showResponseTimes: boolean): SnapshotComponent {
-  const detail = buildMonitorDetail(monitor);
-  return {
-    id: monitor.id,
-    name,
-    status: monitor.status === "paused" ? "maintenance" : monitor.status,
-    uptime90d: detail.uptime.quarter,
-    days: detail.days,
-    latency: showChart && showResponseTimes ? monitor.latencyHistory : null,
-  };
+function overlapMs(incident: Incident, start: number, end: number) {
+  return Math.max(0, Math.min(incident.resolvedAt ?? end, end) - Math.max(incident.startedAt, start));
 }
 
-export function buildStatusSnapshot(page: StatusPage, monitors: Monitor[], incidents: Incident[]): StatusSnapshot {
-  const byId = new Map(monitors.map((monitor) => [monitor.id, monitor]));
-  const names = new Map(
-    page.groups.flatMap((group) => group.components.map((item) => [item.monitorId, item.displayName])),
-  );
-  const groups = page.groups
-    .map((group) => ({
-      id: group.id,
-      name: group.name,
-      components: group.components.flatMap((item) => {
-        const monitor = byId.get(item.monitorId);
-        return monitor ? [component(monitor, item.displayName, item.showChart, page.options.showResponseTimes)] : [];
-      }),
-    }))
-    .filter((group) => group.components.length > 0);
-  const related = incidents.filter((incident) => incident.monitorIds.some((id) => names.has(id)));
-  const historyStart = Date.now() - page.options.historyDays * 24 * HOUR_MS;
-  const now = Date.now();
-  const maintenance: ScheduledMaintenance[] = maintenanceStore
-    .list()
-    .filter((entry) => entry.project === page.project && entry.showOnStatusPage)
-    .flatMap((entry) => {
+function buildDays(monitor: Monitor, incidents: Incident[], now: number): SnapshotDay[] {
+  const own = incidents.filter((incident) => incident.monitorIds.includes(monitor.id));
+  return Array.from({ length: RULER_DAYS }, (_, index) => {
+    const date = startOfDay(startOfDay(now) - (RULER_DAYS - 1 - index) * DAY_MS + DAY_MS / 2);
+    const end = Math.min(date + DAY_MS, now);
+    const during = own.filter((incident) => overlapMs(incident, date, end) > 0);
+    const downMs = during.reduce(
+      (sum, incident) => sum + overlapMs(incident, date, end) * DOWNTIME_WEIGHT[incident.severity],
+      0,
+    );
+    const isPausedToday = monitor.status === "paused" && index === RULER_DAYS - 1;
+    const hasHistory = monitor.uptime30d !== null;
+    const uptime = Math.max(0, 100 - (downMs / Math.max(end - date, HOUR_MS)) * 100);
+    return {
+      date,
+      uptime: isPausedToday || !hasHistory ? null : uptime,
+      incidentIds: during.filter((incident) => publicUpdates(incident).length > 0).map((incident) => incident.id),
+    };
+  });
+}
+
+function componentStatus(monitor: Monitor, underMaintenance: Set<string>): ComponentStatus {
+  return underMaintenance.has(monitor.id) ? "maintenance" : monitor.status;
+}
+
+function scheduledMaintenance(windows: MaintenanceWindow[], names: Map<string, string>, now: number) {
+  return windows
+    .flatMap((entry): ScheduledMaintenance[] => {
       const occurrence = currentOccurrence(entry, now) ?? nextOccurrences(entry, now, 1)[0];
-      if (!occurrence || occurrence.start - now > 14 * 24 * HOUR_MS) return [];
+      if (!occurrence || occurrence.start - now > MAINTENANCE_AHEAD_DAYS * DAY_MS) return [];
       return [
         {
           id: entry.id,
@@ -84,6 +84,55 @@ export function buildStatusSnapshot(page: StatusPage, monitors: Monitor[], incid
       ];
     })
     .sort((a, b) => a.startsAt - b.startsAt);
+}
+
+export function buildStatusSnapshot(
+  page: StatusPage,
+  monitors: Monitor[],
+  incidents: Incident[],
+  now = Date.now(),
+): StatusSnapshot {
+  const byId = new Map(monitors.map((monitor) => [monitor.id, monitor]));
+  const names = new Map(
+    page.groups.flatMap((group) =>
+      group.components.map((item) => [
+        item.monitorId,
+        item.displayName.trim() || byId.get(item.monitorId)?.name || "Component",
+      ]),
+    ),
+  );
+  const related = incidents.filter((incident) => incident.monitorIds.some((id) => names.has(id)));
+  const publicWindows = maintenanceStore
+    .list()
+    .filter((entry) => entry.showOnStatusPage && entry.monitorIds.some((id) => names.has(id)));
+  const underMaintenance = new Set(
+    publicWindows.filter((entry) => currentOccurrence(entry, now)).flatMap((entry) => entry.monitorIds),
+  );
+
+  function toComponent(item: StatusComponentConfig): SnapshotComponent[] {
+    const monitor = byId.get(item.monitorId);
+    if (!monitor) return [];
+    const days = buildDays(monitor, related, now);
+    return [
+      {
+        id: monitor.id,
+        name: names.get(monitor.id)!,
+        status: componentStatus(monitor, underMaintenance),
+        uptime: averageUptime(days.slice(-page.options.historyDays)),
+        days,
+        latency: item.showChart && page.options.showResponseTimes ? monitor.latencyHistory : null,
+      },
+    ];
+  }
+
+  const groups = page.groups
+    .map((group) => ({ id: group.id, name: group.name, components: group.components.flatMap(toComponent) }))
+    .filter((group) => group.components.length > 0);
+  const historyStart = now - page.options.historyDays * DAY_MS;
+  const shared = related.filter((incident) => publicUpdates(incident).length > 0);
+  const activeIncidents = shared
+    .filter((incident) => incident.status !== "resolved")
+    .map((incident) => toPublicIncident(incident, names));
 
   return {
     slug: page.slug,
@@ -91,16 +140,17 @@ export function buildStatusSnapshot(page: StatusPage, monitors: Monitor[], incid
     description: page.description,
     logoUrl: page.logoUrl,
     theme: page.theme,
-    overall: overallStatus(groups.flatMap((group) => group.components.map((item) => item.status))),
+    overall: overallStatus(
+      allComponents({ groups }).map((item) => item.status),
+      activeIncidents.length > 0,
+    ),
     groups,
-    activeIncidents: related
-      .filter((incident) => incident.status !== "resolved")
-      .map((incident) => toPublicIncident(incident, names)),
-    maintenance,
-    history: related
+    activeIncidents,
+    maintenance: scheduledMaintenance(publicWindows, names, now),
+    history: shared
       .filter((incident) => incident.status === "resolved" && incident.startedAt >= historyStart)
       .map((incident) => toPublicIncident(incident, names)),
     options: page.options,
-    generatedAt: Date.now(),
+    generatedAt: now,
   };
 }

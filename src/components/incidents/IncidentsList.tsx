@@ -1,6 +1,6 @@
 import { Button } from "antd";
 import { useState } from "react";
-import { responseScale, responseText } from "@/lib/incidentPhases";
+import { incidentPhases, responseScale, responseText } from "@/lib/incidentPhases";
 import type { Incident } from "@/types/incident";
 import { IncidentDuration } from "./IncidentDuration";
 import { IncidentStatusLabel } from "./IncidentStatusLabel";
@@ -25,9 +25,9 @@ export function IncidentsList({ incidents, now }: { incidents: Incident[]; now: 
             />
             <div className="overflow-hidden bg-panel">
               <PhaseBar
-                incident={incident}
+                segments={incidentPhases(incident, now)}
+                resolvedAt={incident.resolvedAt}
                 window={{ start: incident.startedAt, end: incident.startedAt + scaleMs }}
-                now={now}
                 label={responseText(incident, now)}
               />
             </div>

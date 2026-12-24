@@ -4,15 +4,17 @@ import { PublicIncidentView } from "@/components/public-status/PublicIncidentVie
 import { StatusPageNotFound } from "@/components/public-status/StatusPageNotFound";
 import { StatusLink } from "@/components/public-status/StatusLink";
 import { StatusPageSkeleton } from "@/components/public-status/StatusPageSkeleton";
+import { StatusUnavailable } from "@/components/public-status/StatusUnavailable";
 import { useStatusSnapshot } from "@/components/public-status/useStatusSnapshot";
 import { paths } from "@/lib/paths";
 import { findIncident, isNotFoundError } from "@/lib/publicStatus";
 
 export function PublicIncidentPage() {
   const { slug = "", incidentId = "" } = useParams();
-  const { data, error } = useStatusSnapshot(slug);
+  const { data, error, isError } = useStatusSnapshot(slug);
 
   if (isNotFoundError(error)) return <StatusPageNotFound />;
+  if (!data && isError) return <StatusUnavailable />;
   if (!data) return <StatusPageSkeleton />;
 
   const incident = findIncident(data.snapshot, incidentId);
@@ -32,6 +34,7 @@ export function PublicIncidentPage() {
       <PublicIncidentView
         snapshot={data.snapshot}
         incident={incident}
+        isStale={isError}
         onSubscribe={(email) => subscribeToStatus(slug, email)}
       />
     </>

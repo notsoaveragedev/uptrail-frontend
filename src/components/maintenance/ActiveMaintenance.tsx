@@ -5,13 +5,13 @@ import { Link, useParams } from "react-router";
 import { monitorsQuery } from "@/api/monitors";
 import { StatusIcon } from "@/components/monitors/StatusIcon";
 import { formatElapsed, formatTime, plural } from "@/lib/format";
-import { lanePercent } from "@/lib/incidentLane";
 import { currentOccurrence } from "@/lib/maintenance";
 import { projectLabel } from "@/lib/monitors";
 import { paths } from "@/lib/paths";
 import { STATUS_LABELS } from "@/lib/status";
 import type { MaintenanceWindow } from "@/types/maintenance";
 import type { Monitor } from "@/types/monitor";
+import { ProgressTrack } from "./ProgressTrack";
 import { useMaintenanceActions } from "./useMaintenanceActions";
 
 export function ActiveMaintenance({ entry, now }: { entry: MaintenanceWindow; now: number }) {
@@ -72,8 +72,6 @@ function SilencedMonitors({ monitors, orgSlug }: { monitors: Monitor[]; orgSlug:
 }
 
 function Progress({ start, end, now }: { start: number; end: number; now: number }) {
-  const elapsed = `${lanePercent(now, { start, end })}%`;
-
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex justify-between font-mono text-xs text-muted">
@@ -83,10 +81,7 @@ function Progress({ start, end, now }: { start: number; end: number; now: number
         </span>
         <span>{formatTime(end)}</span>
       </div>
-      <div aria-hidden className="relative h-2 bg-maintenance-soft">
-        <span className="absolute inset-y-0 left-0 bg-maintenance" style={{ width: elapsed }} />
-        <span className="absolute -inset-y-1 w-px bg-ink" style={{ left: elapsed }} />
-      </div>
+      <ProgressTrack start={start} end={end} now={now} />
     </div>
   );
 }

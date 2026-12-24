@@ -42,6 +42,7 @@ export function DomainSection({ domain, onChange }: DomainSectionProps) {
         label="Domain"
         size="middle"
         value={host}
+        readOnly={verify.isPending}
         placeholder="status.yourcompany.com"
         spellCheck={false}
         onChange={(event) => changeHost(event.target.value)}

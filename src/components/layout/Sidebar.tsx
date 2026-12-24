@@ -29,7 +29,7 @@ export function Sidebar({ onNavigate, onShowShortcuts }: SidebarProps) {
       <div className="flex-1 overflow-y-auto px-3 py-4">
         <SidebarNav onNavigate={onNavigate} />
       </div>
-      <StatusPageCard />
+      <StatusPageCard orgSlug={orgSlug} />
       <div className="border-t border-line p-2">
         <UserMenu onShowShortcuts={onShowShortcuts} />
       </div>

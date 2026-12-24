@@ -1,23 +1,17 @@
-import { Collapse } from "antd";
-import type { ReactNode } from "react";
+import { Segmented } from "antd";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
-import { CountBadge } from "@/components/ui/CountBadge";
+import { SaveBar } from "@/components/ui/SaveBar";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useWindowKeydown } from "@/hooks/useWindowKeydown";
 import { paths } from "@/lib/paths";
-import { componentCount } from "@/lib/statusPages";
+import { buildStatusSnapshot } from "@/mocks/statusSnapshot";
 import type { Incident } from "@/types/incident";
 import type { Monitor } from "@/types/monitor";
 import type { StatusPage } from "@/types/statusPage";
-import { BrandingSection } from "./BrandingSection";
-import { StatusPageDangerZone } from "./StatusPageDangerZone";
-import { ComponentsSection } from "./ComponentsSection";
-import { DisplaySection } from "./DisplaySection";
-import { DomainSection } from "./DomainSection";
 import { EditorHeader } from "./EditorHeader";
+import { EditorSettings } from "./EditorSettings";
 import { PreviewPane } from "./PreviewPane";
-import { SubscriberCount } from "./SubscriberCount";
-import { SubscribersSection } from "./SubscribersSection";
 import { useStatusPageEditor } from "./useStatusPageEditor";
 
 type StatusPageEditorProps = {
@@ -27,12 +21,25 @@ type StatusPageEditorProps = {
   incidents: Incident[];
 };
 
-const OPEN_SECTIONS = ["branding", "components"];
+type Pane = "settings" | "preview";
+
+const PANE_OPTIONS = [
+  { value: "settings" as const, label: "Settings" },
+  { value: "preview" as const, label: "Preview" },
+];
 
 export function StatusPageEditor({ orgSlug, page, monitors, incidents }: StatusPageEditorProps) {
   const navigate = useNavigate();
   const editor = useStatusPageEditor(orgSlug, page, () => navigate(paths.statusPages(orgSlug)));
-  const { draft, update, change } = editor;
+  const isStacked = useMediaQuery("(max-width: 1023px)");
+  const [pane, setPane] = useState<Pane>("settings");
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const { draft } = editor;
+  const deferredDraft = useDeferredValue(draft);
+  const snapshot = useMemo(
+    () => buildStatusSnapshot(deferredDraft, monitors, incidents),
+    [deferredDraft, monitors, incidents],
+  );
 
   useWindowKeydown((event) => {
     if (event.key.toLowerCase() !== "s" || !(event.metaKey || event.ctrlKey)) return;
@@ -40,55 +47,8 @@ export function StatusPageEditor({ orgSlug, page, monitors, incidents }: StatusP
     if (editor.isDirty) editor.save();
   });
 
-  const sections = [
-    {
-      key: "branding",
-      label: "Branding",
-      children: <BrandingSection page={draft} onChange={update} />,
-    },
-    {
-      key: "components",
-      label: (
-        <SectionLabel title="Components">
-          <CountBadge count={componentCount(draft)} isMuted />
-        </SectionLabel>
-      ),
-      children: <ComponentsSection page={draft} monitors={monitors} onChange={change} />,
-    },
-    {
-      key: "display",
-      label: "Display",
-      children: <DisplaySection options={draft.options} onChange={(options) => update({ options })} />,
-    },
-    {
-      key: "domain",
-      label: "Custom domain",
-      children: <DomainSection domain={draft.customDomain} onChange={(customDomain) => update({ customDomain })} />,
-    },
-    {
-      key: "subscribers",
-      label: (
-        <SectionLabel title="Subscribers">
-          <SubscriberCount orgSlug={orgSlug} pageId={page.id} />
-        </SectionLabel>
-      ),
-      children: <SubscribersSection orgSlug={orgSlug} pageId={page.id} slug={draft.slug} />,
-    },
-    {
-      key: "danger",
-      label: <span className="text-down">Danger zone</span>,
-      children: (
-        <StatusPageDangerZone
-          isPublished={editor.isPublished}
-          onUnpublish={editor.togglePublish}
-          onDelete={editor.remove}
-        />
-      ),
-    },
-  ].map((section) => ({ ...section, children: <SectionErrorBoundary>{section.children}</SectionErrorBoundary> }));
-
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-6.5rem)] lg:min-h-[36rem]">
+    <div className="flex flex-col gap-5 lg:h-[calc(100dvh-6.5rem)] lg:min-h-144">
       <title>{`${draft.title.trim() || "Untitled page"} · Status pages · Uptrail`}</title>
       <EditorHeader
         orgSlug={orgSlug}
@@ -97,27 +57,35 @@ export function StatusPageEditor({ orgSlug, page, monitors, incidents }: StatusP
         isDirty={editor.isDirty}
         isSaving={editor.isSaving}
         isPublishing={editor.isPublishing}
+        hasSaveButton={!isStacked}
         onSave={editor.save}
-        onTogglePublish={editor.togglePublish}
+        onPublish={editor.togglePublish}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-        <aside
-          aria-label="Page settings"
-          className="shrink-0 overflow-y-auto rounded-lg border border-line bg-card lg:w-104"
-        >
-          <Collapse ghost defaultActiveKey={OPEN_SECTIONS} items={sections} className="status-page-settings" />
-        </aside>
-        <PreviewPane page={draft} monitors={monitors} incidents={incidents} />
+      {isStacked && (
+        <Segmented<Pane> block aria-label="Editor view" value={pane} onChange={setPane} options={PANE_OPTIONS} />
+      )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-card lg:flex-row">
+        {(!isStacked || pane === "settings") && (
+          <EditorSettings
+            orgSlug={orgSlug}
+            editor={editor}
+            monitors={monitors}
+            status={snapshot.overall}
+            onFocusComponent={setFocusedId}
+          />
+        )}
+        {(!isStacked || pane === "preview") && (
+          <PreviewPane snapshot={snapshot} theme={draft.theme} highlightedId={focusedId} />
+        )}
       </div>
+      <SaveBar
+        isVisible={isStacked && editor.isDirty}
+        summary="Unsaved changes"
+        saveLabel="Save"
+        isSaving={editor.isSaving}
+        onDiscard={editor.discard}
+        onSave={editor.save}
+      />
     </div>
-  );
-}
-
-function SectionLabel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-2">
-      {title}
-      {children}
-    </span>
   );
 }

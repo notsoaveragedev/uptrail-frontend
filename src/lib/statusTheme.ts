@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { palettes } from "@/theme/palette";
+import { palettes, type Palette } from "@/theme/palette";
 import type { OverallStatus, StatusTheme } from "@/types/statusPage";
 import type { Tone } from "./status";
 
@@ -15,19 +15,13 @@ const BLACK: Rgb = [0, 0, 0];
 const MID_LUMINANCE = 0.179;
 
 export const OVERALL_STATUS_LABELS: Record<OverallStatus, string> = {
-  operational: "All systems operational",
-  degraded: "Degraded performance",
+  operational: "Working",
+  degraded: "Degraded",
   partial_outage: "Partial outage",
   major_outage: "Major outage",
-  maintenance: "Under maintenance",
-};
-
-export const OVERALL_STATUS_SHORT_LABELS: Record<OverallStatus, string> = {
-  operational: "operational",
-  degraded: "degraded",
-  partial_outage: "partial outage",
-  major_outage: "major outage",
-  maintenance: "maintenance",
+  incident: "Incident open",
+  maintenance: "Maintenance",
+  paused: "Not monitored",
 };
 
 export const OVERALL_STATUS_TONE: Record<OverallStatus, Tone> = {
@@ -35,7 +29,9 @@ export const OVERALL_STATUS_TONE: Record<OverallStatus, Tone> = {
   degraded: "degraded",
   partial_outage: "down",
   major_outage: "down",
+  incident: "degraded",
   maintenance: "info",
+  paused: "paused",
 };
 
 function parseHex(color: string): Rgb | null {
@@ -99,29 +95,66 @@ export function resolveScheme(mode: StatusTheme["mode"], prefersDark = false): C
   return mode;
 }
 
+export function readableOn(color: string) {
+  return contrastRatio(color, "#FFFFFF") >= contrastRatio(color, "#000000") ? "#FFFFFF" : "#000000";
+}
+
+function blend(from: string, to: string, amount: number) {
+  return toHex(mix(parseHex(from)!, parseHex(to)!, amount));
+}
+
+const STATUS_COLORS = ["up", "down", "degraded", "paused", "maintenance"] as const;
+
 export function resolveStatusTheme(theme: StatusTheme, prefersDark = false) {
   const scheme = resolveScheme(theme.mode, prefersDark);
   const defaults = palettes[scheme];
   const fitsScheme = isHexColor(theme.background) && isDarkColor(theme.background) === (scheme === "dark");
   const background = fitsScheme ? theme.background : defaults.canvas;
-  const surface = fitsScheme && isHexColor(theme.surface) ? theme.surface : defaults.card;
   const text = fitsScheme && contrastRatio(theme.text, background) >= MIN_TEXT_CONTRAST ? theme.text : defaults.ink;
   const primary = contrastRatio(theme.primary, background) >= MIN_PRIMARY_CONTRAST ? theme.primary : defaults.accent;
-  const onPrimary = contrastRatio(primary, "#FFFFFF") >= contrastRatio(primary, "#000000") ? "#FFFFFF" : "#000000";
+  const link = suggestReadable(primary, background);
+  const statusColors = Object.fromEntries(
+    STATUS_COLORS.map((key) => [key, suggestReadable(defaults[key], background)]),
+  ) as Pick<Palette, (typeof STATUS_COLORS)[number]>;
 
-  return { scheme, background, surface, text, primary, onPrimary };
+  const palette: Palette = {
+    ...defaults,
+    ...statusColors,
+    canvas: background,
+    card: background,
+    panel: blend(background, text, 0.02),
+    hover: blend(background, text, 0.05),
+    line: blend(background, text, 0.14),
+    lineStrong: blend(background, text, 0.3),
+    ink: text,
+    muted: suggestReadable(blend(background, text, 0.7), background),
+    subtle: suggestReadable(blend(background, text, 0.6), background),
+    faint: blend(background, text, 0.4),
+    accent: link,
+    accentHover: link,
+    accentSoft: blend(background, link, 0.1),
+  };
+
+  return { scheme, palette, primary, primaryHover: blend(primary, text, 0.12), onPrimary: readableOn(primary) };
 }
 
-export function themeVariables(theme: StatusTheme, prefersDark = false) {
-  const resolved = resolveStatusTheme(theme, prefersDark);
+export function themeVariables(palette: Palette) {
+  const softColors = STATUS_COLORS.map((key) => [`--${key}-soft`, blend(palette.canvas, palette[key], 0.12)]);
   return {
-    "--sp-primary": resolved.primary,
-    "--sp-on-primary": resolved.onPrimary,
-    "--sp-bg": resolved.background,
-    "--sp-surface": resolved.surface,
-    "--sp-text": resolved.text,
-    "--canvas": "var(--sp-bg)",
-    "--card": "var(--sp-surface)",
-    "--ink": "var(--sp-text)",
+    "--canvas": palette.canvas,
+    "--panel": palette.panel,
+    "--card": palette.card,
+    "--hover": palette.hover,
+    "--line": palette.line,
+    "--line-strong": palette.lineStrong,
+    "--ink": palette.ink,
+    "--muted": palette.muted,
+    "--subtle": palette.subtle,
+    "--faint": palette.faint,
+    "--accent": palette.accent,
+    "--accent-hover": palette.accentHover,
+    "--accent-soft": palette.accentSoft,
+    ...Object.fromEntries(STATUS_COLORS.map((key) => [`--${key}`, palette[key]])),
+    ...Object.fromEntries(softColors),
   } as CSSProperties;
 }

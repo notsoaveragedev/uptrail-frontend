@@ -1,28 +1,19 @@
 import { Button } from "antd";
-import { LuGlobe, LuPlus } from "react-icons/lu";
+
+const DAYS = Array.from({ length: 60 }, (_, index) => index);
 
 export function StatusPagesEmpty({ onCreate }: { onCreate: () => void }) {
   return (
-    <section
-      aria-labelledby="status-pages-empty-title"
-      className="flex items-start gap-3 rounded-lg border border-line p-6"
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line text-muted">
-        <LuGlobe aria-hidden className="size-4" />
+    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+      <span aria-hidden className="phase-bar flex h-7 w-full max-w-120 gap-px">
+        {DAYS.map((day) => (
+          <span key={day} className="min-w-0 flex-1 border border-line-strong" />
+        ))}
       </span>
-      <div className="flex flex-col items-start gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 id="status-pages-empty-title" className="text-md font-medium">
-            No status pages yet
-          </h2>
-          <p className="text-muted">
-            Give customers one place to check uptime and follow incidents. Free on every plan.
-          </p>
-        </div>
-        <Button type="primary" icon={<LuPlus />} onClick={onCreate}>
-          New status page
-        </Button>
-      </div>
-    </section>
+      <p className="max-w-96 text-muted">Give customers one address to check when something looks wrong.</p>
+      <Button type="primary" onClick={onCreate}>
+        New status page
+      </Button>
+    </div>
   );
 }

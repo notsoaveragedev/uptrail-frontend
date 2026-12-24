@@ -1,67 +1,78 @@
 import { Button } from "antd";
-import { useState } from "react";
-import { MetaList } from "@/components/ui/MetaList";
 import { formatDay, formatTime } from "@/lib/format";
-import { formatSpanShort, INCIDENT_STATUS_LABELS } from "@/lib/incidents";
+import { formatSpanShort } from "@/lib/incidents";
 import { paths } from "@/lib/paths";
-import { HISTORY_PAGE_DAYS, historyByDay } from "@/lib/publicStatus";
+import { historyEntries, incidentAnchorId, quietRangeText } from "@/lib/publicStatus";
 import type { PublicIncident } from "@/types/statusPage";
+import { FRAME, noticeGrid } from "./layout";
 import { StatusLink } from "./StatusLink";
 
 type PastIncidentsProps = {
   history: PublicIncident[];
   slug: string;
+  shownDays: number;
   historyDays: number;
   now: number;
   isPreview: boolean;
   isMobile: boolean;
+  onLoadOlder: () => void;
 };
 
-export function PastIncidents({ history, slug, historyDays, now, isPreview, isMobile }: PastIncidentsProps) {
-  const [dayCount, setDayCount] = useState(HISTORY_PAGE_DAYS);
-  const days = historyByDay(history, Math.min(dayCount, historyDays), now);
-
+export function PastIncidents({
+  history,
+  slug,
+  shownDays,
+  historyDays,
+  now,
+  isPreview,
+  isMobile,
+  onLoadOlder,
+}: PastIncidentsProps) {
   return (
-    <section aria-labelledby="past-incidents" className="flex flex-col gap-3">
-      <h2 id="past-incidents" className="text-md font-medium">
+    <section aria-labelledby="past-incidents" className={FRAME}>
+      <h2 id="past-incidents" className={`py-3.5 text-md font-medium ${isMobile ? "px-4" : "px-5"}`}>
         Past incidents
       </h2>
-      <ol className="flex flex-col divide-y divide-line border-y border-line">
-        {days.map((day) => (
-          <li key={day.date} className={`grid gap-x-4 gap-y-1.5 py-3 ${isMobile ? "" : "grid-cols-[4.5rem_1fr]"}`}>
-            <h3 className="pt-0.5 font-mono text-xs font-medium text-subtle uppercase">{formatDay(day.date)}</h3>
-            {day.incidents.length === 0 ? (
-              <p className="text-subtle">No incidents reported</p>
-            ) : (
-              <ul className="flex flex-col gap-2.5">
-                {day.incidents.map((incident) => (
-                  <li key={incident.id} className="flex flex-col gap-0.5">
-                    <StatusLink
-                      to={paths.publicIncident(slug, incident.id)}
-                      isPreview={isPreview}
-                      className="w-fit font-medium"
-                    >
-                      {incident.title}
-                    </StatusLink>
-                    <MetaList className="text-xs text-subtle">
-                      <span>{INCIDENT_STATUS_LABELS[incident.status]}</span>
-                      {incident.resolvedAt && (
-                        <span>Lasted {formatSpanShort(incident.resolvedAt - incident.startedAt)}</span>
-                      )}
-                      <span className="font-mono">{formatTime(incident.startedAt)}</span>
-                      {incident.components.length > 0 && <span>{incident.components.join(", ")}</span>}
-                    </MetaList>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
+      <ol>
+        {historyEntries(history, Math.min(shownDays, historyDays), now).map((entry) =>
+          entry.kind === "quiet" ? (
+            <li key={entry.to} className={`${noticeGrid(isMobile)} py-2.5! text-muted`}>
+              <span>{quietRangeText(entry)}</span>
+              <span>No incidents</span>
+            </li>
+          ) : (
+            entry.incidents.map((incident) => (
+              <li key={incident.id} id={incidentAnchorId(incident.id)} className={noticeGrid(isMobile)}>
+                <span>
+                  {formatDay(incident.startedAt)}
+                  <span className="ml-2 font-mono text-xs text-muted">{formatTime(incident.startedAt)}</span>
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <StatusLink
+                    to={paths.publicIncident(slug, incident.id)}
+                    isPreview={isPreview}
+                    className="w-fit font-medium text-ink hover:text-ink"
+                  >
+                    {incident.title}
+                  </StatusLink>
+                  <span className="text-muted">{incident.components.join(", ")}</span>
+                </span>
+                {incident.resolvedAt && (
+                  <span className="text-muted">
+                    Lasted <span className="text-ink">{formatSpanShort(incident.resolvedAt - incident.startedAt)}</span>
+                  </span>
+                )}
+              </li>
+            ))
+          ),
+        )}
       </ol>
-      {dayCount < historyDays && (
-        <Button className="self-center" onClick={() => setDayCount((count) => count + HISTORY_PAGE_DAYS)}>
-          Load older
-        </Button>
+      {shownDays < historyDays && (
+        <div className="border-t border-line p-2">
+          <Button type="text" block onClick={onLoadOlder}>
+            Load older
+          </Button>
+        </div>
       )}
     </section>
   );

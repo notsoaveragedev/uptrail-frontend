@@ -1,33 +1,29 @@
 import { useEffect, useState } from "react";
-import { changedComponentIds, FLASH_MS } from "@/lib/publicStatus";
+import { changeAnnouncement, changedComponentIds, FLASH_MS } from "@/lib/publicStatus";
 import type { StatusSnapshot } from "@/types/statusPage";
-
-type SnapshotChange = { ids: Set<string>; at: number };
 
 const NO_CHANGES = new Set<string>();
 
 export function useSnapshotChanges(snapshot: StatusSnapshot, isEnabled: boolean) {
   const [previous, setPrevious] = useState(snapshot);
-  const [change, setChange] = useState<SnapshotChange | null>(null);
-  const [isFlashing, setIsFlashing] = useState(false);
+  const [flashingIds, setFlashingIds] = useState(NO_CHANGES);
+  const [announcement, setAnnouncement] = useState("");
 
   if (previous !== snapshot) {
     setPrevious(snapshot);
-    const ids = changedComponentIds(previous, snapshot);
-    if (isEnabled && (ids.size > 0 || previous.overall !== snapshot.overall)) {
-      setChange({ ids, at: snapshot.generatedAt });
-      setIsFlashing(true);
+    if (isEnabled) {
+      const ids = changedComponentIds(previous, snapshot);
+      const text = changeAnnouncement(previous, snapshot);
+      if (ids.size > 0) setFlashingIds(ids);
+      if (text) setAnnouncement(text);
     }
   }
 
   useEffect(() => {
-    if (!isFlashing) return;
-    const timer = setTimeout(() => setIsFlashing(false), FLASH_MS);
+    if (flashingIds.size === 0) return;
+    const timer = setTimeout(() => setFlashingIds(NO_CHANGES), FLASH_MS);
     return () => clearTimeout(timer);
-  }, [isFlashing, change]);
+  }, [flashingIds]);
 
-  return {
-    flashingIds: isFlashing && change ? change.ids : NO_CHANGES,
-    changedAt: change?.at ?? null,
-  };
+  return { flashingIds, announcement };
 }

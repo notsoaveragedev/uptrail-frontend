@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { PersonAvatar } from "@/components/ui/PersonAvatar";
 import { isRowControl } from "@/lib/dom";
-import { responseScale, responseText, scaleTicks } from "@/lib/incidentPhases";
+import { incidentPhases, responseScale, responseText, scaleTicks } from "@/lib/incidentPhases";
 import { isIncidentOpen } from "@/lib/incidents";
 import { paths } from "@/lib/paths";
 import type { Incident } from "@/types/incident";
@@ -60,9 +60,9 @@ export function IncidentsTable({ incidents, selectedIds, onSelect, now }: Incide
             />
           ))}
           <PhaseBar
-            incident={incident}
+            segments={incidentPhases(incident, now)}
+            resolvedAt={incident.resolvedAt}
             window={{ start: incident.startedAt, end: incident.startedAt + scaleMs }}
-            now={now}
             label={responseText(incident, now)}
             delayMs={Math.min(index, STAGGERED_ROWS) * 20}
             className="h-2 w-full"

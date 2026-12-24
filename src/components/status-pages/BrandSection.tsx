@@ -2,20 +2,20 @@ import { Input, Segmented } from "antd";
 import { useId } from "react";
 import { CustomInput } from "@/components/ui/CustomInput";
 import { FieldShell } from "@/components/ui/FieldShell";
-import { COLOR_PRESETS, MODE_OPTIONS, modeHint } from "@/lib/statusPages";
+import { COLOR_PRESETS, contrastChecks, MODE_OPTIONS, modeHint } from "@/lib/statusPages";
 import type { StatusPage, StatusTheme } from "@/types/statusPage";
-import { ColorField } from "./ColorField";
-import { ContrastChecks } from "./ContrastChecks";
+import { ColorRow } from "./ColorRow";
 import { LogoUpload } from "./LogoUpload";
 
-type BrandingSectionProps = {
+type BrandSectionProps = {
   page: StatusPage;
   onChange: (patch: Partial<StatusPage>) => void;
 };
 
-export function BrandingSection({ page, onChange }: BrandingSectionProps) {
+export function BrandSection({ page, onChange }: BrandSectionProps) {
   const ids = { description: useId(), mode: useId() };
   const { theme } = page;
+  const [textCheck, primaryCheck] = contrastChecks(theme);
 
   function changeTheme(patch: Partial<StatusTheme>) {
     onChange({ theme: { ...theme, ...patch } });
@@ -23,14 +23,6 @@ export function BrandingSection({ page, onChange }: BrandingSectionProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <FieldShell label="Logo">
-        <LogoUpload
-          title={page.title}
-          logoUrl={page.logoUrl}
-          color={theme.primary}
-          onChange={(logoUrl) => onChange({ logoUrl })}
-        />
-      </FieldShell>
       <CustomInput
         label="Title"
         size="middle"
@@ -44,29 +36,43 @@ export function BrandingSection({ page, onChange }: BrandingSectionProps) {
           id={ids.description}
           value={page.description}
           maxLength={160}
-          showCount
           autoSize={{ minRows: 2, maxRows: 4 }}
           onChange={(event) => onChange({ description: event.target.value })}
         />
       </FieldShell>
-      <ColorField
-        label="Primary"
-        value={theme.primary}
-        presets={COLOR_PRESETS.primary}
-        onChange={(primary) => changeTheme({ primary })}
-      />
-      <ColorField
-        label="Background"
-        value={theme.background}
-        presets={COLOR_PRESETS.background}
-        onChange={(background) => changeTheme({ background })}
-      />
-      <ColorField
-        label="Text"
-        value={theme.text}
-        presets={COLOR_PRESETS.text}
-        onChange={(text) => changeTheme({ text })}
-      />
+      <FieldShell label="Logo">
+        <LogoUpload
+          title={page.title}
+          logoUrl={page.logoUrl}
+          color={theme.primary}
+          onChange={(logoUrl) => onChange({ logoUrl })}
+        />
+      </FieldShell>
+      <FieldShell label="Colours">
+        <div className="divide-y divide-line rounded-md border border-line">
+          <ColorRow
+            label="Background"
+            value={theme.background}
+            presets={COLOR_PRESETS.background}
+            hint="Lines and greys follow it"
+            onChange={(background) => changeTheme({ background })}
+          />
+          <ColorRow
+            label="Text"
+            value={theme.text}
+            presets={COLOR_PRESETS.text}
+            check={textCheck}
+            onChange={(text) => changeTheme({ text })}
+          />
+          <ColorRow
+            label="Primary"
+            value={theme.primary}
+            presets={COLOR_PRESETS.primary}
+            check={primaryCheck}
+            onChange={(primary) => changeTheme({ primary })}
+          />
+        </div>
+      </FieldShell>
       <FieldShell label="Mode" labelId={ids.mode} hint={modeHint(theme)}>
         <Segmented<StatusTheme["mode"]>
           block
@@ -76,7 +82,6 @@ export function BrandingSection({ page, onChange }: BrandingSectionProps) {
           options={MODE_OPTIONS}
         />
       </FieldShell>
-      <ContrastChecks theme={theme} onFix={changeTheme} />
     </div>
   );
 }

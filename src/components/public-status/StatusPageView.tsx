@@ -1,24 +1,26 @@
-import type { ReactNode } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { fakeRequest } from "@/lib/fakeRequest";
-import { MOBILE_STRIP_DAYS, worstStatus } from "@/lib/publicStatus";
+import { MOBILE_STRIP_DAYS } from "@/lib/publicStatus";
 import type { StatusSnapshot } from "@/types/statusPage";
-import { ActiveIncidentCard } from "./ActiveIncidentCard";
-import { ComponentGroup } from "./ComponentGroup";
-import { MaintenanceCard } from "./MaintenanceCard";
-import { OverallBanner } from "./OverallBanner";
+import { AnswerRow } from "./AnswerRow";
+import { ComponentRuler } from "./ComponentRuler";
+import { FRAME } from "./layout";
+import { MaintenanceRow } from "./MaintenanceRow";
+import { OpenIncidentRow } from "./OpenIncidentRow";
 import { PastIncidents } from "./PastIncidents";
 import { StatusFooter } from "./StatusFooter";
 import { StatusHeader } from "./StatusHeader";
 import { StatusThemeScope } from "./StatusThemeScope";
+import { useIncidentReveal } from "./useIncidentReveal";
 import { useSnapshotChanges } from "./useSnapshotChanges";
 
 type StatusPageViewProps = {
   snapshot: StatusSnapshot;
   isPreview?: boolean;
   viewport?: "desktop" | "mobile";
-  lastCheckedAt?: number;
-  notice?: ReactNode;
+  highlightedId?: string | null;
+  checkedAt?: number;
+  isStale?: boolean;
   onSubscribe?: (email: string) => Promise<void>;
 };
 
@@ -30,61 +32,53 @@ export function StatusPageView({
   snapshot,
   isPreview = false,
   viewport,
-  lastCheckedAt = snapshot.generatedAt,
-  notice,
+  highlightedId = null,
+  checkedAt = snapshot.generatedAt,
+  isStale = false,
   onSubscribe = simulateSubscribe,
 }: StatusPageViewProps) {
-  const isNarrow = useMediaQuery("(max-width: 40rem)");
+  const isNarrow = useMediaQuery("(max-width: 767px)");
   const isMobile = (viewport ?? (isNarrow ? "mobile" : "desktop")) === "mobile";
-  const { flashingIds, changedAt } = useSnapshotChanges(snapshot, !isPreview);
-  const { historyDays, showUptimeBars } = snapshot.options;
-  const dayCount = isMobile ? Math.min(MOBILE_STRIP_DAYS, historyDays) : historyDays;
+  const { flashingIds, announcement } = useSnapshotChanges(snapshot, !isPreview);
+  const { shownDays, reveal, loadOlder } = useIncidentReveal(snapshot);
+  const { historyDays } = snapshot.options;
   const Column = isPreview ? "div" : "main";
-  const hasIssues = snapshot.groups.some((group) => worstStatus(group.components) !== "up");
+  const layout = { isPreview, isMobile };
 
   return (
     <StatusThemeScope theme={snapshot.theme} className={isPreview ? "" : "min-h-dvh"}>
-      <Column className={`mx-auto flex w-full max-w-180 flex-col ${isMobile ? "gap-6 px-4 py-6" : "gap-8 px-6 py-12"}`}>
+      <Column className={`mx-auto flex w-full max-w-240 flex-col gap-6 ${isMobile ? "px-4 py-6" : "px-6 py-12"}`}>
         <StatusHeader snapshot={snapshot} isMobile={isMobile} onSubscribe={onSubscribe} />
-        {notice}
-        <OverallBanner snapshot={snapshot} />
-        {(snapshot.activeIncidents.length > 0 || snapshot.maintenance.length > 0) && (
-          <div className="flex flex-col gap-3">
-            {snapshot.activeIncidents.map((incident) => (
-              <ActiveIncidentCard key={incident.id} incident={incident} slug={snapshot.slug} isPreview={isPreview} />
-            ))}
-            {snapshot.maintenance.map((item) => (
-              <MaintenanceCard key={item.id} maintenance={item} />
-            ))}
-          </div>
-        )}
-        <section aria-label="Components" className="flex flex-col gap-3">
-          {snapshot.groups.map((group) => (
-            <ComponentGroup
-              key={group.id}
-              name={group.name}
-              components={group.components}
-              isInitiallyOpen={!hasIssues || worstStatus(group.components) !== "up"}
-              dayCount={dayCount}
-              showBars={showUptimeBars}
-              flashingIds={flashingIds}
-            />
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+        <div className={FRAME}>
+          <AnswerRow snapshot={snapshot} checkedAt={checkedAt} isStale={isStale} isMobile={isMobile} />
+          {snapshot.activeIncidents.map((incident) => (
+            <OpenIncidentRow key={incident.id} incident={incident} slug={snapshot.slug} {...layout} />
           ))}
-        </section>
+          {snapshot.maintenance.map((item) => (
+            <MaintenanceRow key={item.id} item={item} isMobile={isMobile} />
+          ))}
+          <ComponentRuler
+            snapshot={snapshot}
+            dayCount={isMobile ? Math.min(MOBILE_STRIP_DAYS, historyDays) : historyDays}
+            isMobile={isMobile}
+            flashingIds={flashingIds}
+            highlightedId={highlightedId}
+            onOpenIncident={reveal}
+          />
+        </div>
         <PastIncidents
           history={snapshot.history}
           slug={snapshot.slug}
+          shownDays={shownDays}
           historyDays={historyDays}
           now={snapshot.generatedAt}
-          isPreview={isPreview}
-          isMobile={isMobile}
+          onLoadOlder={loadOlder}
+          {...layout}
         />
-        <StatusFooter
-          lastCheckedAt={lastCheckedAt}
-          changedAt={changedAt}
-          overall={snapshot.overall}
-          isPreview={isPreview}
-        />
+        <StatusFooter isPreview={isPreview} />
       </Column>
     </StatusThemeScope>
   );

@@ -56,24 +56,40 @@ describe("resolveStatusTheme", () => {
   const theme = {
     primary: "#2563EB",
     background: "#FFFFFF",
-    surface: "#F7F7F5",
     text: "#16171A",
     mode: "light" as const,
   };
 
   it("keeps brand colours that pass", () => {
-    expect(resolveStatusTheme(theme)).toMatchObject({ primary: "#2563EB", text: "#16171A", onPrimary: "#FFFFFF" });
+    expect(resolveStatusTheme(theme)).toMatchObject({
+      primary: "#2563EB",
+      palette: { ink: "#16171A" },
+      onPrimary: "#FFFFFF",
+    });
   });
 
   it("falls back to default tokens when contrast fails", () => {
     const resolved = resolveStatusTheme({ ...theme, primary: "#FDE68A", text: "#D4D4D4" });
     expect(resolved.primary).not.toBe("#FDE68A");
-    expect(resolved.text).not.toBe("#D4D4D4");
+    expect(resolved.palette.ink).not.toBe("#D4D4D4");
   });
 
   it("uses dark defaults for a light brand in auto mode when the viewer prefers dark", () => {
     const resolved = resolveStatusTheme({ ...theme, mode: "auto" }, true);
     expect(resolved.scheme).toBe("dark");
-    expect(resolved.background).not.toBe("#FFFFFF");
+    expect(resolved.palette.canvas).not.toBe("#FFFFFF");
+  });
+
+  it("derives readable greys, links and status colours from a dark brand", () => {
+    const { palette } = resolveStatusTheme({
+      primary: "#2563EB",
+      background: "#111827",
+      text: "#E5E7EB",
+      mode: "dark",
+    });
+    expect(palette.card).toBe("#111827");
+    for (const color of [palette.muted, palette.subtle, palette.accent, palette.up, palette.down, palette.degraded]) {
+      expect(contrastRatio(color, "#111827")).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

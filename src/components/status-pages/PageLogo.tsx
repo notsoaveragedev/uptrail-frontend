@@ -1,4 +1,5 @@
 import { initials } from "@/lib/people";
+import { readableOn } from "@/lib/statusTheme";
 
 type PageLogoProps = {
   title: string;
@@ -12,8 +13,8 @@ export function PageLogo({ title, logoUrl, color }: PageLogoProps) {
   return (
     <span
       aria-hidden
-      style={{ backgroundColor: color }}
-      className="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-medium text-white"
+      style={{ backgroundColor: color, color: readableOn(color) }}
+      className="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-medium"
     >
       {initials(title)}
     </span>
