@@ -1,8 +1,8 @@
-import { Button } from "antd";
 import { useState } from "react";
 import { LuPlus } from "react-icons/lu";
 import { useParams } from "react-router";
 import { SectionErrorBoundary } from "@/components/errors/SectionErrorBoundary";
+import { PermissionButton } from "@/components/rbac/PermissionButton";
 import { NewStatusPageModal } from "@/components/status-pages/NewStatusPageModal";
 import { StatusPagesEmpty } from "@/components/status-pages/StatusPagesEmpty";
 import { StatusPagesList } from "@/components/status-pages/StatusPagesList";
@@ -30,9 +30,14 @@ export function StatusPagesPage() {
           title="Status pages"
           meta={rows && rows.length > 0 && <StatusPagesSummary rows={rows} />}
           actions={
-            <Button type="primary" icon={<LuPlus />} onClick={() => setIsCreating(true)}>
+            <PermissionButton
+              permission="statuspage:edit"
+              type="primary"
+              icon={<LuPlus />}
+              onClick={() => setIsCreating(true)}
+            >
               New status page
-            </Button>
+            </PermissionButton>
           }
         />
         <div className="overflow-hidden rounded-lg border border-line bg-card">

@@ -154,13 +154,13 @@ const routes: RouteObject[] = [
                         path: "status-pages",
                         lazy: lazyPage(() => import("@/pages/status-pages/StatusPagesPage"), "StatusPagesPage"),
                       },
-                      {
+                      guarded("statuspage:edit", {
                         path: "status-pages/:pageId/edit",
                         lazy: lazyPage(
                           () => import("@/pages/status-pages/StatusPageEditorPage"),
                           "StatusPageEditorPage",
                         ),
-                      },
+                      }),
                       {
                         path: "dashboards",
                         lazy: lazyPage(() => import("@/pages/dashboards/DashboardsPage"), "DashboardsPage"),
@@ -188,14 +188,14 @@ const routes: RouteObject[] = [
                           },
                         ],
                       },
-                      {
+                      guarded("alert:manage", {
                         path: "alerts/rules/new",
                         lazy: lazyPage(() => import("@/pages/alerts/AlertRulePage"), "AlertRulePage"),
-                      },
-                      {
+                      }),
+                      guarded("alert:manage", {
                         path: "alerts/rules/:ruleId",
                         lazy: lazyPage(() => import("@/pages/alerts/AlertRulePage"), "AlertRulePage"),
-                      },
+                      }),
                       guarded("project:read", {
                         path: "projects",
                         lazy: lazyPage(() => import("@/pages/projects/ProjectsPage"), "ProjectsPage"),

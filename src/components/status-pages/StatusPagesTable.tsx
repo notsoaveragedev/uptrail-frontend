@@ -6,6 +6,7 @@ import { UptimeValue } from "@/components/monitors/UptimeValue";
 import type { PageWithSnapshot } from "@/hooks/useStatusSnapshots";
 import { isRowControl } from "@/lib/dom";
 import { formatDay } from "@/lib/format";
+import { usePermission } from "@/hooks/usePermission";
 import { paths } from "@/lib/paths";
 import {
   allComponents,
@@ -27,6 +28,7 @@ type StatusPagesTableProps = { rows: PageWithSnapshot[]; onDelete: (page: Status
 
 export function StatusPagesTable({ rows, onDelete }: StatusPagesTableProps) {
   const navigate = useNavigate();
+  const canEdit = usePermission("statuspage:edit").allowed;
   const { orgSlug = "" } = useParams();
   const [cursorDay, setCursorDay] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -114,12 +116,12 @@ export function StatusPagesTable({ rows, onDelete }: StatusPagesTableProps) {
         scroll={{ x: 1040 }}
         pagination={false}
         className="[&_tbody>tr:last-child>td]:border-b-0!"
-        rowClassName="group h-18 cursor-pointer"
+        rowClassName={`group h-18 ${canEdit ? "cursor-pointer" : ""}`}
         onRow={({ page }) => ({
           onMouseEnter: () => setActiveId(page.id),
           onFocus: () => setActiveId(page.id),
           onClick: (event) => {
-            if (!isRowControl(event.target)) navigate(paths.statusPageEdit(orgSlug, page.id));
+            if (canEdit && !isRowControl(event.target)) navigate(paths.statusPageEdit(orgSlug, page.id));
           },
         })}
       />

@@ -1,6 +1,7 @@
 import { Button, Dropdown } from "antd";
 import { LuBadgeCheck, LuCircleAlert, LuEllipsis, LuPencil, LuSend, LuTrash2 } from "react-icons/lu";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
+import { PermissionLink } from "@/components/rbac/PermissionLink";
 import { TimeAgo } from "@/components/monitors/TimeAgo";
 import { useChannelTest } from "@/hooks/useChannelTest";
 import { useToast } from "@/hooks/useToast";
@@ -103,9 +104,13 @@ function UsedBy({ rules }: { rules: AlertRule[] }) {
       Used by
       {rules.slice(0, MAX_RULES).map((rule, index) => (
         <span key={rule.id}>
-          <Link to={paths.alertRule(orgSlug, rule.id)} className="text-ink hover:text-ink hover:underline">
+          <PermissionLink
+            permission="alert:manage"
+            to={paths.alertRule(orgSlug, rule.id)}
+            className="text-ink hover:text-ink hover:underline"
+          >
             {rule.name}
-          </Link>
+          </PermissionLink>
           {index < Math.min(rules.length, MAX_RULES) - 1 && ","}
         </span>
       ))}

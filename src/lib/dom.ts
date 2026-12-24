@@ -1,5 +1,6 @@
 export function isTypingTarget(target: EventTarget | null) {
   const element = target as HTMLElement | null;
+  if (element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type)) return false;
   return !!element && (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName));
 }
 

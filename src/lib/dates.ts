@@ -25,7 +25,7 @@ function dayLabel(timestamp: number, now: number) {
   return formatDay(timestamp);
 }
 
-type DayGroup<Item> = { key: string; label: string; items: Item[] };
+export type DayGroup<Item> = { key: string; label: string; items: Item[] };
 
 export function groupByDay<Item>(items: Item[], readAt: (item: Item) => number, now: number): DayGroup<Item>[] {
   const days: DayGroup<Item>[] = [];
@@ -36,6 +36,11 @@ export function groupByDay<Item>(items: Item[], readAt: (item: Item) => number, 
     else days.push({ key, label: dayLabel(readAt(item), now), items: [item] });
   }
   return days;
+}
+
+export function recentDays(now: number, count: number) {
+  const today = startOfDay(now);
+  return Array.from({ length: count }, (_, index) => addDays(today, index - count + 1));
 }
 
 export function formatRemaining(ms: number) {

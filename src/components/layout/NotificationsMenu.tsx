@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LuBell } from "react-icons/lu";
 import { Link, useParams } from "react-router";
 import { notificationsQuery } from "@/api/notifications";
-import { NotificationRow } from "@/components/notifications/NotificationRow";
+import { NotificationMenuItem } from "@/components/notifications/NotificationMenuItem";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { paths } from "@/lib/paths";
 import type { AppNotification } from "@/types/workspace";
@@ -30,17 +30,17 @@ export function NotificationsMenu() {
       open={isOpen}
       onOpenChange={setIsOpen}
       popupRender={() => (
-        <div className="w-96 overflow-hidden rounded-lg border border-line bg-card shadow-overlay">
+        <div className="w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-line bg-card shadow-overlay">
           <div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4">
             <span className="font-medium">Notifications</span>
             <Button size="small" type="text" disabled={unread.length === 0} onClick={() => actions.markAllRead(unread)}>
               Mark all read
             </Button>
           </div>
-          <ul className="max-h-96 overflow-y-auto">
-            {notifications.length === 0 && <li className="px-4 py-6 text-center text-subtle">No notifications yet</li>}
+          <ul className="max-h-96 divide-y divide-line overflow-y-auto">
+            {notifications.length === 0 && <li className="px-4 py-6 text-center text-muted">No notifications yet</li>}
             {notifications.slice(0, PREVIEW_COUNT).map((item) => (
-              <NotificationRow key={item.id} item={item} isCompact onOpen={() => openItem(item)} />
+              <NotificationMenuItem key={item.id} item={item} onOpen={() => openItem(item)} />
             ))}
           </ul>
           <Link

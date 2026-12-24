@@ -1,4 +1,4 @@
-import { Button } from "antd";
+import { PermissionButton } from "@/components/rbac/PermissionButton";
 
 const DAYS = Array.from({ length: 60 }, (_, index) => index);
 
@@ -11,9 +11,9 @@ export function StatusPagesEmpty({ onCreate }: { onCreate: () => void }) {
         ))}
       </span>
       <p className="max-w-96 text-muted">Give customers one address to check when something looks wrong.</p>
-      <Button type="primary" onClick={onCreate}>
+      <PermissionButton permission="statuspage:edit" type="primary" onClick={onCreate}>
         New status page
-      </Button>
+      </PermissionButton>
     </div>
   );
 }

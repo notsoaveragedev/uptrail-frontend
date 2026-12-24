@@ -1,5 +1,6 @@
 import { LuExternalLink } from "react-icons/lu";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
+import { PermissionLink } from "@/components/rbac/PermissionLink";
 import { paths } from "@/lib/paths";
 import { pageAddress } from "@/lib/statusPages";
 import type { StatusPage } from "@/types/statusPage";
@@ -12,12 +13,13 @@ export function PageTitle({ page }: { page: StatusPage }) {
     <div className="flex min-w-0 items-center gap-3">
       <PageLogo title={page.title} logoUrl={page.logoUrl} color={page.theme.primary} />
       <div className="flex min-w-0 flex-col">
-        <Link
+        <PermissionLink
+          permission="statuspage:edit"
           to={paths.statusPageEdit(orgSlug, page.id)}
           className="truncate font-medium text-ink hover:text-ink hover:underline"
         >
           {page.title}
-        </Link>
+        </PermissionLink>
         {page.published ? (
           <a
             href={paths.publicStatus(page.slug)}

@@ -38,6 +38,8 @@ export function shortcutGroups(granted: Set<string>): { title: string; shortcuts
       title: "Lists and logs",
       shortcuts: [
         { keys: ["↑", "↓"], label: "Move between log rows" },
+        { keys: ["J", "K"], label: "Move between notifications" },
+        { keys: ["E"], label: "Mark a notification read or unread" },
         { keys: ["↵"], label: "Open the selected row" },
         { keys: ["Esc"], label: "Clear selection or close a panel" },
       ],

@@ -13,7 +13,7 @@ import type { NotificationPreference } from "@/types/account";
 import type { AppNotification, NotificationType } from "@/types/workspace";
 import { paths } from "./paths";
 import { readList } from "./searchParams";
-import { DAY_MS } from "./dates";
+import { DAY_MS, recentDays, startOfDay } from "./dates";
 import type { TimeWindow } from "./incidentLane";
 import type { Tone } from "./status";
 import { matchesAny, matchesText } from "./list";
@@ -31,7 +31,7 @@ export const NOTIFICATION_META: Record<NotificationType, { label: string; icon: 
 
 export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_META) as NotificationType[];
 
-export const NOTIFICATION_FILTER_KEYS = ["q", "type", "project", "unread"];
+export const NOTIFICATION_FILTER_KEYS = ["q", "type", "project", "unread", "day"];
 
 export function readNotificationFilters(params: URLSearchParams) {
   return {
@@ -39,17 +39,42 @@ export function readNotificationFilters(params: URLSearchParams) {
     types: readList(params, "type"),
     projects: readList(params, "project"),
     isUnreadOnly: params.get("unread") === "1",
+    day: readDay(params.get("day")),
   };
 }
 
-export function filterNotifications(items: AppNotification[], filters: ReturnType<typeof readNotificationFilters>) {
+export type NotificationFilters = ReturnType<typeof readNotificationFilters>;
+
+export function dayParam(day: number) {
+  const date = new Date(day);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function readDay(value: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const day = new Date(`${value}T00:00:00`).getTime();
+  return Number.isNaN(day) ? null : day;
+}
+
+export function filterNotifications(items: AppNotification[], filters: NotificationFilters) {
   return items.filter(
     (item) =>
       (!filters.isUnreadOnly || item.isUnread) &&
       matchesAny(filters.types, item.type) &&
       matchesAny(filters.projects, item.project ?? []) &&
+      (filters.day === null || startOfDay(item.at) === filters.day) &&
       matchesText(filters.query, item.title, item.detail),
   );
+}
+
+export const STRIP_DAYS = 14;
+
+export function dayStacks(items: AppNotification[], now: number) {
+  return recentDays(now, STRIP_DAYS).map((day) => ({
+    day,
+    items: items.filter((item) => startOfDay(item.at) === day).toSorted((a, b) => a.at - b.at),
+  }));
 }
 
 export function notificationPath(orgSlug: string, item: AppNotification) {

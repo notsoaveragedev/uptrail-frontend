@@ -1,7 +1,7 @@
-import { Button } from "antd";
 import { LuPlus } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router";
 import { FacetFilter } from "@/components/monitors-list/FacetFilter";
+import { PermissionButton } from "@/components/rbac/PermissionButton";
 import { ResetFiltersButton } from "@/components/ui/ResetFiltersButton";
 import { ToolbarSearch } from "@/components/ui/ToolbarSearch";
 import { useAlertRuleFilters } from "@/hooks/useAlertRuleFilters";
@@ -60,14 +60,15 @@ export function RulesToolbar({ rules }: { rules: AlertRule[] }) {
         }))}
       />
       <ResetFiltersButton isVisible={hasFilters} onClick={clear} />
-      <Button
+      <PermissionButton
+        permission="alert:manage"
         type="primary"
         icon={<LuPlus />}
         className="ml-auto"
         onClick={() => navigate(paths.alertRuleNew(orgSlug))}
       >
         New rule
-      </Button>
+      </PermissionButton>
     </div>
   );
 }

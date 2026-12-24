@@ -6,6 +6,7 @@ import { firingCounts, lastDays, openEventFor } from "@/lib/alertStats";
 import { startOfDay } from "@/lib/dates";
 import { isRowControl } from "@/lib/dom";
 import { formatDay, plural } from "@/lib/format";
+import { usePermission } from "@/hooks/usePermission";
 import { paths } from "@/lib/paths";
 import type { AlertChannel, AlertEvent, AlertRule } from "@/types/alerts";
 import { FiringStrip } from "./FiringStrip";
@@ -25,6 +26,7 @@ type RulesTableProps = {
 
 export function RulesTable({ rules, events, channels, selectedIds, onSelect }: RulesTableProps) {
   const navigate = useNavigate();
+  const canEdit = usePermission("alert:manage").allowed;
   const { orgSlug = "" } = useParams();
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
   const days = lastDays(useNow(60_000));
@@ -95,11 +97,12 @@ export function RulesTable({ rules, events, channels, selectedIds, onSelect }: R
       dataSource={rules}
       tableLayout="fixed"
       scroll={{ x: 1060 }}
-      rowClassName={(rule) => `group cursor-pointer ${rule.enabled ? "" : "text-muted [&_td]:opacity-70"}`}
+      rowClassName={(rule) =>
+        `group ${canEdit ? "cursor-pointer" : ""} ${rule.enabled ? "" : "text-muted [&_td]:opacity-70"}`
+      }
       onRow={(rule) => ({
         onClick: (event) => {
-          if (isRowControl(event.target)) return;
-          navigate(paths.alertRule(orgSlug, rule.id));
+          if (canEdit && !isRowControl(event.target)) navigate(paths.alertRule(orgSlug, rule.id));
         },
       })}
       rowSelection={{
