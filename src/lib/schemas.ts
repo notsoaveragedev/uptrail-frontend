@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS } from "./dates";
 import { RESERVED_ORG_SLUGS } from "./reservedSlugs";
 import { isFutureExpiry, isLuhnValid, parseExpiry } from "./billing";
 import { isPublicUrl, withScheme } from "./landing";
@@ -208,6 +209,10 @@ export const maintenanceSchema = z
   .refine((values) => values.freq !== "weekly" || values.weekdays.length > 0, {
     message: "Pick at least one weekday.",
     path: ["weekdays"],
+  })
+  .refine((values) => values.freq === "none" || values.endsAt - values.startsAt <= DAY_MS, {
+    message: "A repeating window can last 24 hours at most.",
+    path: ["endsAt"],
   })
   .refine((values) => !values.until || values.until > values.startsAt, {
     message: "Repeat until must be after the start.",

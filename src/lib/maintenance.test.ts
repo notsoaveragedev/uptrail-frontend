@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { MaintenanceWindow } from "@/types/maintenance";
 import { DAY_MS, HOUR_MS } from "./dates";
-import { maintenancePhase, nextOccurrences, occurrences, overlapping } from "./maintenance";
+import {
+  alignToWeekday,
+  defaultStart,
+  maintenancePhase,
+  nextOccurrences,
+  nextStart,
+  occurrences,
+  overlapping,
+} from "./maintenance";
+import { laneDayLabels, laneDays, laneRuns, rhythmText, upcomingLane } from "./maintenanceLane";
 
 const monday = new Date(2026, 9, 5, 2, 0).getTime();
 
@@ -76,5 +85,49 @@ describe("long-running and far-future windows", () => {
   it("treats a one-off window months away as upcoming", () => {
     const later = windowAt({ startsAt: monday + 200 * DAY_MS, endsAt: monday + 200 * DAY_MS + HOUR_MS });
     expect(maintenancePhase(later, monday)).toBe("upcoming");
+  });
+});
+
+describe("overlaps of repeating windows", () => {
+  const nightly = windowAt({ recurrence: { freq: "daily", weekdays: [], until: null } });
+  const friday = windowAt({ id: "m2", startsAt: monday + 4 * DAY_MS, endsAt: monday + 4 * DAY_MS + HOUR_MS });
+
+  it("finds a clash on a later run", () => {
+    expect(overlapping(nightly, [friday])).toEqual([friday]);
+  });
+
+  it("marks only the clashing run on the lane", () => {
+    const runs = laneRuns(nightly, [friday], upcomingLane(monday));
+    expect(runs).toHaveLength(14);
+    expect(runs.flatMap((run, index) => (run.isClash ? [index] : []))).toEqual([4]);
+  });
+});
+
+describe("dates people see", () => {
+  it("moves a weekly start to the first chosen weekday and keeps the length", () => {
+    const aligned = alignToWeekday(monday, monday + HOUR_MS, [3]);
+    expect(aligned).toEqual({ startsAt: monday + 2 * DAY_MS, endsAt: monday + 2 * DAY_MS + HOUR_MS });
+    expect(alignToWeekday(monday, monday + HOUR_MS, []).startsAt).toBe(monday);
+  });
+
+  it("shows the last run of a finished repeating window", () => {
+    const done = windowAt({ recurrence: { freq: "daily", weekdays: [], until: monday + 2 * DAY_MS } });
+    expect(nextStart(done, monday + 20 * DAY_MS)).toBe(monday + 2 * DAY_MS);
+  });
+
+  it("never suggests a start in the past", () => {
+    expect(defaultStart(Date.now())).toBeGreaterThanOrEqual(Date.now());
+  });
+
+  it("draws one column per day and labels every second one", () => {
+    const lane = upcomingLane(monday);
+    expect(laneDays(lane)).toHaveLength(14);
+    expect(laneDayLabels(lane, monday).map(({ label }) => label)).toEqual(["Today", "7", "9", "11", "13", "15", "17"]);
+  });
+
+  it("describes the rhythm in words", () => {
+    const daily = windowAt({ recurrence: { freq: "daily", weekdays: [], until: null } });
+    expect(rhythmText(daily, monday - HOUR_MS)).toBe("14 runs in 14 days, next in 1h 0m");
+    expect(rhythmText(windowAt({}), monday + 1)).toBe("One run, running now");
   });
 });

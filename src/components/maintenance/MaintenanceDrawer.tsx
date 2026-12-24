@@ -19,12 +19,13 @@ import { useProjectOptions } from "@/hooks/useProject";
 import { useToast } from "@/hooks/useToast";
 import { HOUR_MS } from "@/lib/dates";
 import { formatDateTime, formatElapsed } from "@/lib/format";
-import { buildMaintenance, nextOccurrences, overlapping, recurrenceFrom, type RepeatFreq } from "@/lib/maintenance";
+import { alignToWeekday, buildMaintenance, recurrenceFrom, type RepeatFreq } from "@/lib/maintenance";
 import { maintenanceSchema } from "@/lib/schemas";
 import { STATUS_FILL } from "@/lib/status";
-import { formatInZone, localTimezone, timezoneOptions } from "@/lib/timezones";
+import { formatInZone, localTimezone, offsetLabel, timezoneOptions } from "@/lib/timezones";
 import { currentUser } from "@/mocks/workspace";
 import type { MaintenanceWindow } from "@/types/maintenance";
+import { SchedulePreview } from "./SchedulePreview";
 import { WeekdayPicker } from "./WeekdayPicker";
 
 export type MaintenanceDraft = { entry: MaintenanceWindow | null; copyOf?: MaintenanceWindow; startsAt?: number };
@@ -82,14 +83,11 @@ function MaintenanceForm({ draft, onClose }: { draft: MaintenanceDraft; onClose:
     id: entry?.id ?? "",
     project,
     monitorIds,
-    startsAt,
-    endsAt,
+    ...alignToWeekday(startsAt, endsAt, freq === "weekly" ? weekdays.map(Number) : []),
     timezone,
     recurrence: recurrenceFrom(freq, weekdays, until),
     showOnStatusPage,
   };
-  const upcoming = freq === "none" ? [] : nextOccurrences(preview, Math.min(now, startsAt), 3);
-  const conflicts = monitorIds.length && endsAt > startsAt ? overlapping(preview, windows) : [];
   const local = localTimezone();
 
   const { formProps, fieldErrors, formError, isPending } = useForm({
@@ -227,6 +225,7 @@ function MaintenanceForm({ draft, onClose }: { draft: MaintenanceDraft; onClose:
             />
           </FieldShell>
         </div>
+        <p className="text-xs text-muted">Start and end are in your local time, {offsetLabel(local)}.</p>
         <CustomSelect
           label="Timezone"
           size="middle"
@@ -240,7 +239,7 @@ function MaintenanceForm({ draft, onClose }: { draft: MaintenanceDraft; onClose:
               <span>
                 <span className="font-mono text-ink">{formatElapsed(endsAt - startsAt)}</span> ·{" "}
                 {formatInZone(startsAt, timezone, true)}–{formatInZone(endsAt, timezone)} there
-                {timezone !== local && (
+                {offsetLabel(timezone) !== offsetLabel(local) && (
                   <>
                     {" "}
                     · {formatInZone(startsAt, local)}–{formatInZone(endsAt, local)} your time
@@ -288,16 +287,12 @@ function MaintenanceForm({ draft, onClose }: { draft: MaintenanceDraft; onClose:
                 onChange={(value) => setUntil(value ? value.endOf("day").valueOf() : 0)}
               />
             </FieldShell>
-            {upcoming.length > 0 && (
-              <p className="text-xs text-muted">
-                Next:{" "}
-                <span className="font-mono text-ink">
-                  {upcoming.map((item) => formatDateTime(item.start)).join(" · ")}
-                </span>
-              </p>
-            )}
           </>
         )}
+      </DrawerSection>
+
+      <DrawerSection title="What this looks like">
+        <SchedulePreview entry={preview} windows={windows} now={now} />
       </DrawerSection>
 
       <DrawerSection title="Visibility">
@@ -309,14 +304,6 @@ function MaintenanceForm({ draft, onClose }: { draft: MaintenanceDraft; onClose:
           checked={showOnStatusPage}
           onChange={setShowOnStatusPage}
         />
-        {conflicts.length > 0 && (
-          <Alert
-            type="warning"
-            showIcon
-            title={`Overlaps with ${conflicts.map((item) => item.title).join(", ")}`}
-            description="Some of these monitors are already in maintenance then. That's fine, but check it's intended."
-          />
-        )}
       </DrawerSection>
       <div className="sticky bottom-0 mt-auto flex justify-end gap-2 border-t border-line bg-card px-5 py-3">
         <Button onClick={onClose}>Cancel</Button>

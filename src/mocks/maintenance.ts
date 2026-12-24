@@ -17,7 +17,8 @@ function nextWeekday(weekday: number, hour: number) {
 }
 
 function maintenanceWindow(
-  fields: Omit<MaintenanceWindow, "timezone" | "createdAt" | "description"> & { description?: string },
+  fields: Omit<MaintenanceWindow, "timezone" | "createdAt" | "description"> &
+    Partial<Pick<MaintenanceWindow, "timezone" | "description">>,
 ) {
   return { timezone: "Asia/Kolkata", description: "", createdAt: fields.startsAt - 6 * DAY_MS, ...fields };
 }
@@ -26,9 +27,9 @@ export const MAINTENANCE_WINDOWS: MaintenanceWindow[] = [
   maintenanceWindow({
     id: "mnt_payments",
     title: "Payments provider upgrade",
-    description: "Razorpay is moving us to their v2 API. Checkout may return 503s for a few minutes.",
+    description: "Razorpay is moving us to their v2 API. Payment events may arrive a few minutes late.",
     project: "shopnest",
-    monitorIds: ["mon_payments", "mon_checkout"],
+    monitorIds: ["mon_payments"],
     startsAt: now - 20 * MINUTE_MS,
     endsAt: now + 40 * MINUTE_MS,
     recurrence: null,
@@ -41,8 +42,8 @@ export const MAINTENANCE_WINDOWS: MaintenanceWindow[] = [
     description: "Moving bookings to the new Postgres cluster.",
     project: "bluepeak",
     monitorIds: ["mon_client_portal", "mon_booking_form"],
-    startsAt: now + 26 * HOUR_MS,
-    endsAt: now + 27 * HOUR_MS,
+    startsAt: atHour(1, 2),
+    endsAt: atHour(1, 3),
     recurrence: null,
     showOnStatusPage: true,
     createdBy: "Ananya Das",
@@ -50,9 +51,9 @@ export const MAINTENANCE_WINDOWS: MaintenanceWindow[] = [
   maintenanceWindow({
     id: "mnt_patch",
     title: "Weekly patch window",
-    description: "OS and dependency updates on the API hosts.",
+    description: "OS and dependency updates on the API and search hosts.",
     project: "pixelcraft",
-    monitorIds: ["mon_auth", "mon_public_api", "mon_graphql_gateway"],
+    monitorIds: ["mon_auth", "mon_public_api", "mon_search"],
     startsAt: nextWeekday(0, 2),
     endsAt: nextWeekday(0, 2) + HOUR_MS,
     recurrence: { freq: "weekly", weekdays: [0], until: null },
@@ -65,7 +66,7 @@ export const MAINTENANCE_WINDOWS: MaintenanceWindow[] = [
     project: "pixelcraft",
     monitorIds: ["mon_search"],
     startsAt: atHour(1, 1, 30),
-    endsAt: atHour(1, 1, 45),
+    endsAt: atHour(1, 2, 15),
     recurrence: { freq: "daily", weekdays: [], until: atHour(30, 0) },
     showOnStatusPage: false,
     createdBy: "Dev Patel",
@@ -75,6 +76,7 @@ export const MAINTENANCE_WINDOWS: MaintenanceWindow[] = [
     title: "CDN certificate rotation",
     project: "pixelcraft",
     monitorIds: ["mon_cdn", "mon_pixelcraft_ssl"],
+    timezone: "Europe/London",
     startsAt: atHour(3, 23),
     endsAt: atHour(3, 23, 30),
     recurrence: null,

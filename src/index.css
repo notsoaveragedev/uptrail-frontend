@@ -222,6 +222,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
@@ -286,6 +287,32 @@
     mask-image: repeating-linear-gradient(to right, #000 0 0.1875rem, transparent 0.1875rem 0.3125rem);
     transform-origin: left;
     animation: trail-grow 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  .maintenance-calendar {
+    .ant-picker-panel {
+      border: 0;
+    }
+
+    .ant-picker-body {
+      padding: 0 !important;
+    }
+
+    .ant-picker-content th {
+      @apply h-8 border-b border-line pr-0 pl-2 text-left text-xs text-muted;
+    }
+
+    .ant-picker-content td {
+      @apply cursor-pointer border-r border-b border-line p-0 transition-colors last:border-r-0 hover:bg-hover;
+    }
+
+    .ant-picker-content tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .ant-picker-cell::before {
+      display: none;
+    }
   }
 
   .phase-bar {

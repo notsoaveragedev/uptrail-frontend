@@ -1,99 +1,108 @@
-import { Calendar, Popover } from "antd";
+import { Button, Calendar } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { useMemo, useState } from "react";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { useMaintenanceFilters } from "@/hooks/useMaintenanceFilters";
 import { addDays, startOfDay } from "@/lib/dates";
-import { formatTime } from "@/lib/format";
 import { occurrences, type Occurrence } from "@/lib/maintenance";
 import type { MaintenanceWindow } from "@/types/maintenance";
+import { CalendarAgenda } from "./CalendarAgenda";
+import { CalendarDay } from "./CalendarDay";
 
 type MaintenanceCalendarProps = {
   windows: MaintenanceWindow[];
+  now: number;
+  isPhone: boolean;
   onOpen: (entry: MaintenanceWindow) => void;
   onCreate: (day: number) => void;
 };
 
-const VISIBLE_PER_DAY = 2;
-
-export function MaintenanceCalendar({ windows, onOpen, onCreate }: MaintenanceCalendarProps) {
-  const [month, setMonth] = useState(() => dayjs());
-  const byDay = useMemo(() => {
-    const from = month.startOf("month").subtract(7, "day").valueOf();
-    const to = month.endOf("month").add(7, "day").valueOf();
-    const map = new Map<number, Occurrence[]>();
-    for (const item of windows.flatMap((entry) => occurrences(entry, from, to))) {
-      for (let day = startOfDay(item.start); day < item.end; day = addDays(day, 1)) {
-        map.set(day, [...(map.get(day) ?? []), item]);
-      }
+function groupRunsByDay(windows: MaintenanceWindow[], month: Dayjs) {
+  const from = month.startOf("month").subtract(7, "day").valueOf();
+  const to = month.endOf("month").add(14, "day").valueOf();
+  const runs = windows.flatMap((entry) => occurrences(entry, from, to)).sort((a, b) => a.start - b.start);
+  const byDay = new Map<number, Occurrence[]>();
+  for (const run of runs) {
+    for (let day = startOfDay(run.start); day < run.end; day = addDays(day, 1)) {
+      byDay.set(day, [...(byDay.get(day) ?? []), run]);
     }
-    return map;
-  }, [windows, month]);
-
-  function renderDay(date: Dayjs) {
-    const items = byDay.get(startOfDay(date.valueOf())) ?? [];
-    const hidden = items.slice(VISIBLE_PER_DAY);
-    return (
-      <ul className="flex flex-col gap-0.5">
-        {items.slice(0, VISIBLE_PER_DAY).map((item) => (
-          <li key={`${item.entry.id}-${item.start}`}>
-            <OccurrenceChip item={item} onOpen={onOpen} />
-          </li>
-        ))}
-        {hidden.length > 0 && (
-          <li>
-            <Popover
-              trigger="click"
-              content={
-                <ul className="flex w-56 flex-col gap-1">
-                  {items.map((item) => (
-                    <li key={`${item.entry.id}-${item.start}`}>
-                      <OccurrenceChip item={item} onOpen={onOpen} />
-                    </li>
-                  ))}
-                </ul>
-              }
-            >
-              <button
-                type="button"
-                onClick={(event) => event.stopPropagation()}
-                className="cursor-pointer px-1 text-xs text-subtle hover:text-ink"
-              >
-                +{hidden.length} more
-              </button>
-            </Popover>
-          </li>
-        )}
-      </ul>
-    );
   }
+  return byDay;
+}
+
+export function MaintenanceCalendar({ windows, now, isPhone, onOpen, onCreate }: MaintenanceCalendarProps) {
+  const [selected, setSelected] = useState(() => dayjs());
+  const byDay = useMemo(() => groupRunsByDay(windows, selected), [windows, selected]);
+  const today = startOfDay(now);
+  const selectedDay = startOfDay(selected.valueOf());
 
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-card px-3 pb-2">
+    <>
       <Calendar
-        value={month}
-        onPanelChange={(value) => setMonth(value)}
-        onSelect={(value, info) => {
-          setMonth(value);
-          if (info.source === "date" && value.valueOf() >= startOfDay(Date.now())) onCreate(value.valueOf());
+        value={selected}
+        onSelect={(date, { source }) => {
+          setSelected(date);
+          const day = startOfDay(date.valueOf());
+          if (source === "date" && !isPhone && day >= today) onCreate(day);
         }}
-        cellRender={(date, info) => (info.type === "date" ? renderDay(date) : info.originNode)}
+        headerRender={() => <CalendarHeader month={selected} hasRuns={windows.length > 0} onChange={setSelected} />}
+        fullCellRender={(date) => {
+          const day = startOfDay(date.valueOf());
+          return (
+            <CalendarDay
+              day={day}
+              runs={byDay.get(day) ?? []}
+              isToday={day === today}
+              isDimmed={day < today || !date.isSame(selected, "month")}
+              isSelected={isPhone && day === selectedDay}
+              isPhone={isPhone}
+              onOpen={onOpen}
+              onCreate={day >= today ? onCreate : undefined}
+            />
+          );
+        }}
+        className="maintenance-calendar"
       />
-    </div>
+      {isPhone && (
+        <CalendarAgenda
+          day={selectedDay}
+          runs={byDay.get(selectedDay) ?? []}
+          onOpen={onOpen}
+          onCreate={selectedDay >= today ? onCreate : undefined}
+        />
+      )}
+    </>
   );
 }
 
-function OccurrenceChip({ item, onOpen }: { item: Occurrence; onOpen: (entry: MaintenanceWindow) => void }) {
+type CalendarHeaderProps = { month: Dayjs; hasRuns: boolean; onChange: (month: Dayjs) => void };
+
+function CalendarHeader({ month, hasRuns, onChange }: CalendarHeaderProps) {
+  const { hasFilters } = useMaintenanceFilters();
+
   return (
-    <button
-      type="button"
-      title={`${item.entry.title} · ${formatTime(item.start)}–${formatTime(item.end)}`}
-      onClick={(event) => {
-        event.stopPropagation();
-        onOpen(item.entry);
-      }}
-      className="flex w-full cursor-pointer items-center gap-1.5 truncate rounded-sm bg-maintenance-soft px-1.5 py-0.5 text-left text-xs text-maintenance hover:brightness-125"
-    >
-      <span className="shrink-0 font-mono">{formatTime(item.start)}</span>
-      <span className="truncate">{item.entry.title}</span>
-    </button>
+    <div className="flex h-12 items-center gap-1 border-b border-line px-3">
+      <Button
+        type="text"
+        size="small"
+        aria-label="Previous month"
+        icon={<LuChevronLeft />}
+        onClick={() => onChange(month.subtract(1, "month"))}
+      />
+      <Button
+        type="text"
+        size="small"
+        aria-label="Next month"
+        icon={<LuChevronRight />}
+        onClick={() => onChange(month.add(1, "month"))}
+      />
+      <h2 aria-live="polite" className="ml-1 font-medium text-ink">
+        {month.format("MMMM YYYY")}
+      </h2>
+      {hasFilters && !hasRuns && <span className="ml-3 truncate text-muted">No windows match these filters</span>}
+      <Button size="small" className="ml-auto" onClick={() => onChange(dayjs())}>
+        Today
+      </Button>
+    </div>
   );
 }

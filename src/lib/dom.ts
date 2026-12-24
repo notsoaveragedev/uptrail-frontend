@@ -16,7 +16,9 @@ export function rootFontSize() {
 }
 
 export function isRowControl(target: EventTarget | null) {
-  return !!(target as HTMLElement | null)?.closest("a, button, input, label, .ant-table-selection-column");
+  return !!(target as HTMLElement | null)?.closest(
+    "a, button, input, label, .ant-dropdown, .ant-table-selection-column",
+  );
 }
 
 export function scrollToElement(element: HTMLElement) {

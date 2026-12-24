@@ -26,3 +26,7 @@ export function formatInZone(timestamp: number, timeZone: string, withDate = fal
     ...(withDate ? { weekday: "short", month: "short", day: "numeric" } : {}),
   }).format(timestamp);
 }
+
+export function zoneCity(timeZone: string) {
+  return timeZone.split("/").at(-1)!.replaceAll("_", " ");
+}

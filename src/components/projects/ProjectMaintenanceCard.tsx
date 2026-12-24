@@ -11,7 +11,7 @@ const MAX_WINDOWS = 3;
 
 export function ProjectMaintenanceCard({ projectSlug, now }: { projectSlug: string; now: number }) {
   const { orgSlug = "" } = useParams();
-  const { data: windows = [] } = useQuery(maintenanceQuery(orgSlug));
+  const { data: windows = [], isPending } = useQuery(maintenanceQuery(orgSlug));
   const upcoming = windows
     .filter((entry) => entry.project === projectSlug && maintenancePhase(entry, now) !== "past")
     .sort((a, b) => nextStart(a, now) - nextStart(b, now))
@@ -20,11 +20,13 @@ export function ProjectMaintenanceCard({ projectSlug, now }: { projectSlug: stri
   return (
     <Card
       title="Maintenance"
-      extra={<Link to={paths.maintenance(orgSlug, { project: projectSlug })}>Schedule</Link>}
+      extra={<Link to={paths.maintenance(orgSlug, { project: projectSlug })}>View all</Link>}
       className="overflow-hidden"
     >
       {upcoming.length === 0 ? (
-        <p className="border-t border-line px-4 py-4 text-muted">Nothing scheduled. Alerts fire normally.</p>
+        <p className="border-t border-line px-4 py-4 text-muted">
+          {isPending ? "Loading maintenance" : "Nothing scheduled. Alerts fire normally."}
+        </p>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
           {upcoming.map((entry) => (
